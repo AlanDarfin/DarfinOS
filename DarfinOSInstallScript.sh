@@ -127,7 +127,7 @@ declare -A STEP_INFO=(
   [sysupgrade]="Sincroniza e atualiza todos os pacotes do sistema com pacman -Syu."
   [base]="Instala utilitários essenciais para administrar e recuperar o Arch."
   [aur_helper]="Configura yay ou paru para instalar pacotes do AUR."
-  [fonts]="Instala famílias de fontes para aplicações e a interface."
+  [fonts]="Instala OpenMono/OpenMono Nerd e fontes alternativas; define a tipografia do sistema e terminal."
   [hardware]="Configura microcode, drivers e recursos de memória conforme o hardware."
   [xlibre]="Substitui componentes X.Org pelo servidor XLibre, quando selecionado."
   [sonicde]="Instala e configura o ambiente gráfico SonicDE e serviços associados."
@@ -399,6 +399,7 @@ usage() {
 DarfinOS · instalador modular de pós-instalação para Arch Linux
 Uso: bash DarfinOSInstallScript.sh [opções]
   --list                 Lista etapas disponíveis (somente leitura).
+  --distribution         Detecta distribuição e compatibilidade (TSV, sem sudo).
   --labs                 Catálogo dos projetos Labs, sem sudo.
   --lab-info NOME        Detalhes e URL original de um projeto Labs.
   --preflight            Verifica requisitos básicos sem sudo nem alterações.
@@ -735,6 +736,17 @@ module_probe() {
 }
 list_module_status() {
   local step
+  if [[ "$(local_distribution)" == termux ]]; then
+    printf 'module\tstatus\treason\n'
+    for step in "${STEPS[@]}"; do
+      if [[ -n "$(compatibility_reason termux "$step")" ]]; then
+        printf '%s\tunknown\tBloqueado no Termux\n' "$step"
+      else
+        printf '%s\tunknown\tTermux: configuração será revisada; nenhuma consulta pacman\n' "$step"
+      fi
+    done
+    return 0
+  fi
   modules_refresh
   printf 'module\tstatus\treason\n'
   for step in "${STEPS[@]}"; do
@@ -746,13 +758,17 @@ list_module_status() {
 preflight() {
   local errors=0 tool
   echo "DarfinOS · Pré-verificação (somente leitura)"
-  if [[ -f /etc/arch-release ]]; then
-    echo "OK: Arch Linux / derivado detectado"
+  local distro
+  distro=$(local_distribution)
+  if [[ "$distro" != unsupported ]]; then
+    echo "OK: distribuição detectada: $distro (veja --distribution)"
   else
-    echo "ERRO: /etc/arch-release não encontrado"
+    echo "ERRO: distribuição não suportada"
     errors=1
   fi
-  for tool in pacman sudo curl; do
+  local -a tools=(pacman sudo curl)
+  if [[ "$distro" == termux ]]; then tools=(pkg curl bash); fi
+  for tool in "${tools[@]}"; do
     if command -v "$tool" >/dev/null 2>&1; then
       echo "OK: $tool disponível"
     else
@@ -812,6 +828,85 @@ validate_steps() {
   done
 }
 
+# Never source os-release. Only read its ID field.
+detect_distribution() {
+  local file="$1" marker="$2" id
+  id=$(awk -F= '$1=="ID" {gsub(/["\047]/,"",$2); print tolower($2); exit}' "$file" 2>/dev/null || true)
+  case "$id" in
+    omarchy) echo omarchy ;;
+    arch|cachyos) if [[ "$marker" == yes ]]; then echo omarchy; else echo "$id"; fi ;;
+    *) echo unsupported ;;
+  esac
+}
+local_distribution() {
+  # Native Termux, not an Arch/Ubuntu proot with inherited environment.
+  if [[ -n "${PREFIX:-}" && "$PREFIX" == /data/*/files/usr && -x "$PREFIX/bin/pkg" && "$(command -v pkg || true)" == "$PREFIX/bin/pkg" && ! -f /etc/arch-release ]] && [[ -n "${TERMUX_VERSION:-}" || -x /system/bin/getprop ]]; then
+    echo termux; return 0
+  fi
+  local marker=no
+  if [[ -d /usr/share/omarchy || -d /opt/omarchy || -f /etc/omarchy-release ]] ||
+     command -v omarchy >/dev/null 2>&1 || command -v omarchy-update >/dev/null 2>&1 ||
+     { command -v pacman >/dev/null 2>&1 && { pacman -Q omarchy >/dev/null 2>&1 || pacman -Q omarchy-dev >/dev/null 2>&1; }; } ||
+     [[ -x "$HOME/.local/share/omarchy/bin/omarchy-update" ]]; then
+    marker=yes
+  fi
+  detect_distribution /etc/os-release "$marker"
+}
+compatibility_reason() {
+  case "$1" in
+    arch) ;;
+    termux)
+      case "$2" in
+        fonts|cli_tools|dev_tools|shells|terminal_extras) ;;
+        *) echo "Termux: somente fontes, tema, shell e ferramentas de terminal; sem sudo/pacman/desktop." ;;
+      esac ;;
+    cachyos)
+      case "$2" in
+        pacman_conf|mirrors|repo_cachyos) echo "CachyOS gerencia pacman, mirrors e repositórios nativamente." ;;
+        hardware|lab_booster) echo "Preserve kernel, initramfs e drivers; use as ferramentas CachyOS." ;;
+        bedrock) echo "Bedrock não suportado sobre CachyOS." ;;
+      esac ;;
+    omarchy)
+      case "$2" in
+        fonts|cli_tools|dev_tools|git_setup|flatpak|gaming|sysupgrade|maintenance) ;;
+        repo_*|pacman_conf|mirrors) echo "Pacman, mirrors e repositórios gerenciados pelo Omarchy." ;;
+        xlibre|sonicde|desktop_extras|i3|xfce|lab_i3_notebook) echo "Omarchy usa Hyprland/Wayland; troca do desktop bloqueada." ;;
+        *) echo "Módulo não homologado no Omarchy; preserve a configuração nativa." ;;
+      esac
+      if [[ "$2" == gaming && "$(uname -m)" != x86_64 ]]; then echo "Steam/Wine deste módulo exige x86_64."; fi ;;
+    *) echo "Distribuição não suportada; somente leitura." ;;
+  esac
+  return 0
+}
+compatibility_warning() {
+  case "$1:$2" in
+    termux:fonts) echo "Fonte do aplicativo Termux; backup e recarga das configurações." ;;
+    termux:shells) echo "Fish, Starship e Zoxide; sem trocar automaticamente o shell padrão." ;;
+    termux:terminal_extras) echo "Tema preto/amarelo e prompt compacto; backup local." ;;
+    termux:dev_tools) echo "Opcional: compiladores e linguagens podem ocupar bastante armazenamento." ;;
+    cachyos:repo_xlibre|cachyos:repo_sonicde|cachyos:repo_chaotic|cachyos:xlibre|cachyos:sonicde|cachyos:desktop_extras|cachyos:lab_trinity)
+      echo "Opcional: pode conflitar com pacotes CachyOS. Revise a transação; selecione explicitamente." ;;
+    cachyos:sysupgrade) echo "Prefira o atualizador nativo se houver pacotes configurados para atualização offline." ;;
+    cachyos:gaming) echo "Use ferramentas CachyOS para instalar drivers de 32 bits e habilitar multilib." ;;
+    omarchy:sysupgrade|omarchy:maintenance) echo "Use atualização nativa Omarchy com snapshots e migrações; não Topgrade." ;;
+    omarchy:fonts) echo "OpenMono via seletor de fontes nativo; sem alterações de tema X11/KDE." ;;
+    omarchy:flatpak|omarchy:gaming) echo "Opcional: revise a disponibilidade e a transação de pacotes." ;;
+  esac
+  return 0
+}
+distribution_report() {
+  local distro step reason caution
+  distro=$(local_distribution)
+  printf 'distribution\t%s\n' "$distro"
+  for step in "${STEPS[@]}"; do
+    reason=$(compatibility_reason "$distro" "$step")
+    caution=$(compatibility_warning "$distro" "$step")
+    if [[ -n "$reason" ]]; then printf '%s\tblocked\t%s\n' "$step" "$reason"
+    elif [[ -n "$caution" ]]; then printf '%s\twarning\t%s\n' "$step" "$caution"
+    else printf '%s\tavailable\t-\n' "$step"; fi
+  done
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -y|--yes)  ASSUME_YES=1 ;;
@@ -820,6 +915,7 @@ while [[ $# -gt 0 ]]; do
     --all)     EXPLICIT_ALL=1 ;;
     --reinstall) FORCE_MODULES=1 ;;
     --check-modules) list_module_status; exit $? ;;
+    --distribution|--compatibility) distribution_report; exit 0 ;;
     --list)    list_steps; exit 0 ;;
     --labs)    list_labs; exit 0 ;;
     --lab-info) [[ -n "${2:-}" ]] || die "--lab-info exige um nome"; lab_info "$2"; exit $? ;;
@@ -848,7 +944,25 @@ fi
 # Pré-requisitos e log
 # ----------------------------------------------------------
 [[ $EUID -eq 0 ]] && { echo "Não rode como root. O script usa sudo quando necessário." >&2; exit 1; }
-[[ -f /etc/arch-release ]] || { echo "Este script é para Arch Linux ou derivado compatível com pacman." >&2; exit 1; }
+DARFINOS_DISTRO=$(local_distribution)
+[[ "$DARFINOS_DISTRO" != unsupported ]] || die "Distribuição não suportada. Consulte --distribution."
+info "Distribuição detectada: $DARFINOS_DISTRO"
+if [[ -n "$ONLY" ]]; then
+  IFS=',' read -ra requested_steps <<<"$ONLY"
+  for requested in "${requested_steps[@]}"; do
+    reason=$(compatibility_reason "$DARFINOS_DISTRO" "$requested")
+    [[ -z "$reason" ]] || die "Etapa '$requested' bloqueada em $DARFINOS_DISTRO: $reason"
+    caution=$(compatibility_warning "$DARFINOS_DISTRO" "$requested")
+    [[ -z "$caution" ]] || warn "$requested: $caution"
+  done
+fi
+if [[ "$DARFINOS_DISTRO" == termux ]]; then
+  script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+  [[ -f "$script_dir/scripts/termux.sh" ]] || die "Use o bootstrap install.sh ou clone o projeto completo para Termux."
+  termux_args=()
+  if [[ -n "$ONLY" ]]; then termux_args+=(--only "$ONLY"); elif [[ -n "$SKIP" ]]; then termux_args+=(--skip "$SKIP"); else termux_args+=(--all); fi
+  exec bash "$script_dir/scripts/termux.sh" "${termux_args[@]}"
+fi
 command -v sudo >/dev/null 2>&1 || { echo "sudo não está instalado." >&2; exit 1; }
 
 # O log é criado antes das alterações. Em modo não interativo, HOME precisa
@@ -1104,6 +1218,10 @@ step_enabled() {
     [[ ",$ONLY," == *",$name,"* ]]
   else
     # --all / --skip nunca selecionam lab_* sem --only explícito.
+    [[ -z "$(compatibility_reason "$DARFINOS_DISTRO" "$name")" ]] || return 1
+    case "$DARFINOS_DISTRO:$name" in
+      cachyos:repo_xlibre|cachyos:repo_sonicde|cachyos:repo_chaotic|cachyos:xlibre|cachyos:sonicde|cachyos:desktop_extras|omarchy:sysupgrade) return 1 ;;
+    esac
     [[ "$name" != lab_* ]] && [[ ",$SKIP," != *",$name,"* ]]
   fi
 }
@@ -1347,6 +1465,11 @@ step_repo_chaotic() {
 }
 
 step_sysupgrade() {
+  if [[ "$DARFINOS_DISTRO" == omarchy ]]; then
+    if command -v omarchy >/dev/null; then omarchy update; return $?;
+    elif command -v omarchy-update >/dev/null; then omarchy-update; return $?;
+    else warn "Use o atualizador nativo Omarchy; sem fallback pacman."; return 1; fi
+  fi
   info "Sincronizando bancos de dados e atualizando o sistema..."
   sudo pacman -Syu
 }
@@ -1888,6 +2011,8 @@ step_lab_i3_notebook() {
     brightnessctl xss-lock flameshot xterm ttf-dejavu libpulse libnotify feh zenity xorg-xrandr xorg-xrdb xorg-xsetroot xsettingsd \
     polybar xdotool ttf-jetbrains-mono-nerd powerline-fonts librsvg xdg-utils gtk3 python-gobject \
     pavucontrol network-manager-applet bluez-utils blueman polkit-gnome fastfetch chafa python-xlib playerctl arandr lxappearance thunar gvfs adwaita-icon-theme papirus-icon-theme kvantum kvantum-qt5 curl tar xz || return 1
+  install_pkgs fontconfig python || return 1
+  install_openmono assets-only || return 1
   notebook_install_cursor || return 1
   notebook_papirus --assets-only || return 1
   notebook_adwaita || return 1
@@ -1989,10 +2114,132 @@ step_aur_helper() {
   esac
 }
 
+# OpenMono is distributed under SIL OFL 1.1. Pin both official release assets.
+install_openmono() {
+  local mode="${1:-defaults}"
+  local version=1.001 family digest archive stage dest
+  dest=/usr/local/share/fonts/darfinos-openmono
+  stage=$(mktemp -d "$TMP_DIR/openmono.XXXXXXXX") || return 1
+  for family in OpenMono OpenMonoNerd; do
+    case "$family" in
+      OpenMono) digest=9432b508cb1e7a839262616e6967c58cdafcf18d1ef6dba46d11ac3695637477 ;;
+      OpenMonoNerd) digest=1ce41fc09ec180244ecc1c15d01da2b755fe49128c47964b8a23e7631dc0e667 ;;
+    esac
+    archive="$stage/$family.zip"
+    if ! curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --connect-timeout 15 --max-time 300 \
+      -o "$archive" "https://github.com/anomalyco/openmono/releases/download/v$version/$family-$version.zip"; then
+      warn "Não foi possível obter $family; fontes existentes preservadas."
+      return 1
+    fi
+    if ! printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status; then
+      warn "SHA-256 inválido para $family."
+      return 1
+    fi
+    # Select only known TTFs and license; never extract archive paths.
+    python3 - "$archive" "$family" "$stage" <<'PY' || return 1
+import pathlib, sys, zipfile
+archive, family, stage = sys.argv[1:]
+stage = pathlib.Path(stage)
+with zipfile.ZipFile(archive) as z:
+    for name in [f"{family}-{style}.ttf" for style in ("Regular", "Bold", "Italic", "BoldItalic")] + ["OFL.txt"]:
+        candidates = [i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name == name]
+        if len(candidates) != 1 or candidates[0].file_size > 16 * 1024 * 1024:
+            raise SystemExit(f"Arquivo ausente ou ambíguo: {name}")
+        target = stage / (f"{family}-OFL.txt" if name == "OFL.txt" else name)
+        target.write_bytes(z.read(candidates[0]))
+PY
+  done
+  sudo install -d -m 755 "$dest" || return 1
+  sudo install -m 644 "$stage"/*.ttf "$dest/" || return 1
+  sudo install -m 644 "$stage"/*-OFL.txt "$dest/" || return 1
+  fc-cache -f "$dest" || return 1
+  if [[ "$mode" == assets-only ]]; then
+    return 0
+  fi
+  # Generic font families are shared by GTK, Qt, editors and terminal emulators.
+  cat > "$stage/99-darfinos-openmono.conf" <<'XML'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <match target="pattern">
+    <test name="family" qual="any" compare="eq"><string>sans-serif</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>OpenMono</string></edit>
+  </match>
+  <match target="pattern">
+    <test name="family" qual="any" compare="eq"><string>monospace</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>OpenMono Nerd</string></edit>
+  </match>
+</fontconfig>
+XML
+  sudo install -m 644 "$stage/99-darfinos-openmono.conf" /etc/fonts/conf.d/99-darfinos-openmono.conf || return 1
+  # Explicit desktop preferences beat generic aliases. Preserve other settings.
+  python3 - <<'PY' || return 1
+import os, pathlib, re, shutil, tempfile
+home = pathlib.Path.home()
+config = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+data = pathlib.Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+def set_keys(path, section, values):
+    if path.is_symlink():
+        raise SystemExit(f"Configuração simbólica não alterada: {path}")
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    lines = old.splitlines()
+    header = f"[{section}]"
+    try:
+        start = lines.index(header)
+    except ValueError:
+        if lines and lines[-1]:
+            lines.append("")
+        start = len(lines)
+        lines.append(header)
+    end = next((i for i in range(start+1, len(lines)) if re.match(r"^\s*\[", lines[i])), len(lines))
+    keys = set(values)
+    kept = [line for line in lines[start+1:end] if line.split("=", 1)[0].strip() not in keys]
+    lines[start+1:end] = kept + [f"{k}={v}" for k, v in values.items()]
+    new = "\n".join(lines) + "\n"
+    if new == old:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    backup = path.with_name(path.name + ".pre-openmono")
+    if path.exists() and not backup.exists() and not backup.is_symlink():
+        shutil.copy2(path, backup)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
+        tmp.write(new)
+        staged = pathlib.Path(tmp.name)
+    if path.exists():
+        staged.chmod(path.stat().st_mode & 0o777)
+    os.replace(staged, path)
+for gtk in ("gtk-3.0", "gtk-4.0"):
+    set_keys(config / gtk / "settings.ini", "Settings", {"gtk-font-name": "OpenMono 10", "gtk-monospace-font-name": "OpenMono Nerd 10"})
+# KConfig's serialized QFont format; only the font keys are changed.
+set_keys(config / "kdeglobals", "General", {"font": "OpenMono,10,-1,5,50,0,0,0,0,0", "fixed": "OpenMono Nerd,10,-1,5,50,0,0,0,0,0", "menuFont": "OpenMono,10,-1,5,50,0,0,0,0,0", "toolBarFont": "OpenMono,10,-1,5,50,0,0,0,0,0", "smallestReadableFont": "OpenMono,9,-1,5,50,0,0,0,0,0"})
+set_keys(config / "kdeglobals", "WM", {"activeFont": "OpenMono,10,-1,5,50,0,0,0,0,0"})
+profile = data / "konsole" / "DarfinOS-OpenMono.profile"
+set_keys(profile, "General", {"Name": "DarfinOS OpenMono", "Parent": "FALLBACK/"})
+set_keys(profile, "Appearance", {"Font": "OpenMono Nerd,11,-1,5,50,0,0,0,0,0"})
+set_keys(config / "konsolerc", "Desktop Entry", {"DefaultProfile": profile.name})
+PY
+  fc-cache -f || return 1
+  info "OpenMono instalada. Abra um novo terminal ou reinicie a sessão para atualizar a tipografia."
+}
+
 step_fonts() {
+  if [[ "$DARFINOS_DISTRO" == omarchy ]]; then
+    install_pkgs fontconfig curl python || return 1
+    install_openmono assets-only || return 1
+    local family config
+    family=$(fc-scan --format '%{family[0]}' /usr/local/share/fonts/darfinos-openmono/OpenMonoNerd-Regular.ttf) || return 1
+    [[ -n "$family" ]] || return 1
+    config="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/fonts.conf"
+    if [[ -f "$config" && ! -L "$config" && ! -e "$config.pre-openmono" ]]; then cp -p -- "$config" "$config.pre-openmono" || return 1; fi
+    if command -v omarchy >/dev/null; then omarchy font set "$family" || return 1
+    elif command -v omarchy-font-set >/dev/null; then omarchy-font-set "$family" || return 1
+    else warn "Fonte instalada; selecione em Aparência > Fonte."; return 1; fi
+    return 0
+  fi
   install_pkgs \
     noto-fonts noto-fonts-cjk noto-fonts-emoji \
-    ttf-dejavu ttf-liberation ttf-jetbrains-mono-nerd
+    ttf-dejavu ttf-liberation ttf-jetbrains-mono-nerd fontconfig curl python || return 1
+  install_openmono
 }
 
 step_hardware() {
@@ -2164,7 +2411,7 @@ step_cli_tools() {
   install_pkgs \
     zoxide fzf bat eza fd ripgrep btop ncdu tldr jq \
     lazygit nmap yazi starship
-  aur_install doggo
+  if [[ "$DARFINOS_DISTRO" != omarchy ]]; then aur_install doggo; else info "Omarchy: doggo/AUR omitido."; fi
 }
 
 step_dev_tools() {
@@ -2499,7 +2746,7 @@ step_flatpak() {
     it.mijorus.gearlever \
     io.github.zarestia_dev.rclone-manager
 
-  aur_install linuxtoys-bin
+  if [[ "$DARFINOS_DISTRO" != omarchy ]]; then aur_install linuxtoys-bin; fi
 }
 
 step_apps() {
@@ -2596,7 +2843,9 @@ step_apps() {
   fi
 }
 step_gaming() {
-  has_pkg lib32-mesa || warn "Instale o driver de vídeo 32 bits (etapa 'hardware') para Steam/Wine."
+  if ! has_pkg lib32-mesa; then
+    warn "Instale drivers 32 bits para Steam/Wine pelas ferramentas nativas da distribuição."
+  fi
   install_pkgs steam retroarch wine winetricks wine-mono wine-gecko gamemode lib32-gamemode mangohud
 }
 
@@ -2632,6 +2881,11 @@ step_browser() {
 # ==========================================================
 
 step_maintenance() {
+  if [[ "$DARFINOS_DISTRO" == omarchy ]]; then
+    info "Use omarchy update ou menu nativo. Topgrade e timers DarfinOS não serão instalados."; return 0
+  elif [[ "$DARFINOS_DISTRO" == cachyos ]]; then
+    info "Use CachyOS Hello/Package Manager; preserve atualizações offline e timers existentes."; return 0
+  fi
   local incomplete=0
   info "Instalando ferramentas padrão de atualização: Topgrade e Arch-Update com tray..."
   if [[ -z "$(detect_aur_helper)" ]]; then

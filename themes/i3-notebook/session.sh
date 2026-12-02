@@ -125,7 +125,7 @@ notebook_terminal() {
     instance=$1 title=$2
     shift 2
     exec xterm -name "$instance" -title "$title" -bg '#171a1f' -fg '#f2f2f2' \
-        -fa 'JetBrainsMono Nerd Font Mono' -fs 11 "$@"
+        -fa 'OpenMono Nerd' -fs 11 "$@"
 }
 
 network_running() {
@@ -429,7 +429,7 @@ case "${1:-}" in
             exec i3-msg '[con_mark="^darfinos-pocket$"] scratchpad show'
         fi
         xterm -name darfinos-pocket -title 'DarfinOS · Terminal de bolso' \
-            -bg '#171a1f' -fg '#f2f2f2' -fa 'JetBrainsMono Nerd Font Mono' -fs 11 9>&- &
+            -bg '#171a1f' -fg '#f2f2f2' -fa 'OpenMono Nerd' -fs 11 9>&- &
         if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
             for tick in 1 2 3 4 5 6 7 8 9 10; do
                 i3-msg -t get_marks | grep -Fq '"darfinos-pocket"' && break

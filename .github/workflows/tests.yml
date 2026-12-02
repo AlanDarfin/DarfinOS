@@ -34,7 +34,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Verificar sintaxe do Bash
-        run: bash -n DarfinOSInstallScript.sh
+        run: |
+          bash -n DarfinOSInstallScript.sh
+          bash -n install.sh
+          bash -n scripts/termux.sh
 
       - name: Verificar compilação Python
         run: python -m py_compile DarfinOSInstallScript-TUI.py darfinos_control.py

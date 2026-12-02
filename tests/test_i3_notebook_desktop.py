@@ -241,7 +241,7 @@ HDMI-1 connected 1920x1080+1440+0
             desktop.apply_cursor()
         settings = (self.profile / "cursor.xsettings").read_text()
         self.assertIn('Net/ThemeName "DarfinOS-Notebook"', settings)
-        self.assertIn('Gtk/FontName "DejaVu Sans 10"', settings)
+        self.assertIn('Gtk/FontName "OpenMono 10"', settings)
         self.assertIn('Gtk/ApplicationPreferDarkTheme 1', settings)
         self.assertIn('Xft/HintStyle "hintslight"', settings)
 

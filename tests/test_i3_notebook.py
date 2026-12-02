@@ -157,7 +157,7 @@ esac
         self.stub("xterm", 'printf "<%s>\n" "$@"')
         self.assertIn("Wi-Fi", self.run_entry("network-status").stdout.decode())
         args = self.run_entry("network-terminal").stdout.decode().splitlines()
-        self.assertIn("<JetBrainsMono Nerd Font Mono>", args)
+        self.assertIn("<OpenMono Nerd>", args)
         self.assertEqual(args[-2:], ["<-e>", "<nmtui>"])
         self.stub("nmcli", "exit 1")
         self.assertIn("NetworkManager não está ativo", self.run_entry("network-terminal").stderr.decode())
@@ -203,6 +203,7 @@ info() { :; }
 notebook_install_cursor() { [[ "$approved" == 1 ]]; }
 notebook_papirus() { [[ "$1" == --assets-only && "$approved" == 1 ]]; }
 notebook_adwaita() { [[ "$approved" == 1 ]]; }
+install_openmono() { [[ "$1" == assets-only && "$approved" == 1 ]]; }
 install_pkgs() { darfinos_event "PKG:pacman:$*"; }
 lab_confirm() { [[ "$1" == i3_notebook && "$approved" == 1 ]]; }
 approved=0

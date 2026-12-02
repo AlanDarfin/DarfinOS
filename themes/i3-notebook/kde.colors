@@ -1,11 +1,11 @@
 [General]
 Name=DarfinOS Notebook
 ColorScheme=DarfinOSNotebook
-font=DejaVu Sans,10,-1,5,50,0,0,0,0,0
-menuFont=DejaVu Sans,10,-1,5,50,0,0,0,0,0
-smallestReadableFont=DejaVu Sans,9,-1,5,50,0,0,0,0,0
-toolBarFont=DejaVu Sans,10,-1,5,50,0,0,0,0,0
-fixed=JetBrainsMono Nerd Font Mono,11,-1,5,50,0,0,0,0,0
+font=OpenMono,10,-1,5,50,0,0,0,0,0
+menuFont=OpenMono,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=OpenMono,9,-1,5,50,0,0,0,0,0
+toolBarFont=OpenMono,10,-1,5,50,0,0,0,0,0
+fixed=OpenMono Nerd,11,-1,5,50,0,0,0,0,0
 
 [Icons]
 Theme=Papirus-Yellow

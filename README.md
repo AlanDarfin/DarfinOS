@@ -179,3 +179,18 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [issues](https://github.com/AlanDarfin/D
 ---
 
 *Your Arch, my rules. The decision to run each command is still yours.*
+
+### Quick start with curl
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --bash --distribution
+curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --preset cachyos
+curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --preset omarchy
+```
+
+The bootstrap downloads the complete development snapshot to a temporary directory and opens the TUI (or forwards `--bash` options). No automatic package installation. Review the [bootstrap source](https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh) before piping it to Bash. For an inspectable alternative, download with `curl -fsSLo install.sh https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh`, read the file, then run `bash install.sh`. `--ref FULL_COMMIT_SHA` pins the source snapshot; the main branch remains development code, not a stable release. See [distribution compatibility](docs/DISTRIBUTIONS.md).
+
+### Termux (Android)
+
+Native terminal-only preset; see [Termux guide](docs/TERMUX.md). Run `pkg install curl tar python` and use the curl bootstrap with `--preset termux`. No sudo, pacman or desktop.

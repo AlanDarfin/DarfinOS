@@ -31,7 +31,7 @@ class ManifestPresetTests(unittest.TestCase):
         self.assertIn({'manager': 'pacman', 'name': 'git'}, base['packages'])
 
     def test_preset_names_and_risk(self):
-        self.assertEqual(set(TUI.PRESETS), {'minimal', 'desktop', 'i3', 'retro', 'workstation', 'gaming', 'full'})
+        self.assertEqual(set(TUI.PRESETS), {'minimal', 'desktop', 'i3', 'retro', 'workstation', 'gaming', 'full', 'cachyos', 'omarchy', 'termux'})
         for preset in ('desktop', 'i3', 'gaming', 'full'):
             self.assertIn('icons', TUI.preset_selection(preset, self.steps))
         self.assertNotIn('icons', TUI.preset_selection('retro', self.steps))
