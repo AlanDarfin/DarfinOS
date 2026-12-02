@@ -7,6 +7,7 @@ Execute --help para opções e teclas disponíveis.
 from __future__ import annotations
 
 import argparse
+import bisect
 import curses
 import darfinos_control as control
 import hashlib
@@ -625,15 +626,32 @@ def safe_maintenance(command_: list[str]) -> str:
 def scroll_screen(win, title: str, content: str) -> None:
     lines = content.expandtabs(4).splitlines() or ['(vazio)']
     offset = 0
+    width = None
+    wrapped, positions = [], []
     while True:
         h, w = win.getmaxyx()
+        text_width = max(1, w - 4)
+        if width != text_width:
+            # Anchor to source text so reflow keeps the reader's place.
+            anchor = positions[offset] if positions else (0, 0)
+            wrapped, positions = [], []
+            for index, row in enumerate(lines):
+                start = 0
+                for part in textwrap.wrap(row, text_width, replace_whitespace=False,
+                                          drop_whitespace=False, break_on_hyphens=False) or ['']:
+                    positions.append((index, start))
+                    wrapped.append(part)
+                    start += len(part)
+            offset = max(0, bisect.bisect_right(positions, anchor) - 1)
+            width = text_width
+        height = max(1, h - 4)
+        offset = max(0, min(offset, max(0, len(wrapped) - height)))
         win.erase()
         put(win, 0, 2, title, curses.A_BOLD | colors('pink'))
         line(win, 1)
-        height = max(1, h - 4)
-        for y, row in enumerate(lines[offset:offset + height], 2):
+        for y, row in enumerate(wrapped[offset:offset + height], 2):
             put(win, y, 2, row)
-        put(win, h - 1, 2, '↑↓/PgUp/PgDn rolar · Esc/Q voltar', colors('muted'))
+        put(win, h - 1, 2, '↑↓/PgUp/PgDn · Home/End · Esc/Q voltar', colors('muted'))
         win.refresh()
         key = win.getch()
         if key in (27, ord('q'), ord('Q')):
@@ -642,7 +660,9 @@ def scroll_screen(win, title: str, content: str) -> None:
         if key in (curses.KEY_UP, ord('k')): offset -= 1
         if key == curses.KEY_NPAGE: offset += height
         if key == curses.KEY_PPAGE: offset -= height
-        offset = max(0, min(offset, max(0, len(lines) - height)))
+        if key == curses.KEY_HOME: offset = 0
+        if key == curses.KEY_END: offset = max(0, len(wrapped) - height)
+        offset = max(0, min(offset, max(0, len(wrapped) - height)))
 
 
 def control_center_screen(win) -> None:
@@ -865,8 +885,12 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
                 missing = [dep for dep in st.required_deps(step) if dep not in st.selected]
                 if missing:
                     put(win, h-4, 2, 'Dependências pendentes: ' + ', '.join(missing), colors('yellow'))
-        put(win, h-2, 2, '↑↓ navegar · Espaço marcar · G grupo · A/N todos/nenhum · / busca · F filtro', colors('muted'))
-        put(win, h-1, 2, 'R revisar · I checar · X reinstalar · L Labs · C sistema · W temas · Q sair', colors('muted'))
+        navigation = ('↑↓ navegar · Espaço marcar · ? detalhes · G grupo · A/N todos/nenhum · / busca · F filtro'
+                      if wide else '↑↓ mover · Espaço marcar · / busca · ? detalhes')
+        actions = ('R revisar · I checar · X reinstalar · L Labs · C sistema · W temas · Q sair'
+                   if wide else 'R revisar · L Labs · C sistema · W temas · Q sair')
+        put(win, h-2, 2, navigation, colors('muted'))
+        put(win, h-1, 2, actions, colors('muted'))
     else:
         put(win, 5, 2, '02  REVISÃO DA INSTALAÇÃO  /  ENTER CONFIRMA', curses.A_BOLD | colors('pink'))
         chosen = [step for step in st.steps if step.name in st.selected]
@@ -1101,6 +1125,8 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         key = win.getch()
         if key == curses.KEY_RESIZE: continue
         if key in (ord('q'), ord('Q')): return 'quit'
+        if h < 16 or w < 54:
+            continue
         if mode == 'review':
             if key in (27, curses.KEY_LEFT): mode = 'list'
             elif key in (curses.KEY_DOWN, ord('j')): scroll += 1
@@ -1137,6 +1163,9 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
             st.message = 'Marcadas etapas tradicionais. Labs requer seleção individual.'
         elif key in (ord('n'), ord('N')): st.selected.clear()
         elif key in (ord('f'), ord('F')): st.show_selected = not st.show_selected; current = top = 0
+        elif key == ord('?') and visible:
+            step = st.steps[visible[current]]
+            scroll_screen(win, 'INSPEÇÃO · ' + step.name, '\n'.join(inspection_lines(st, step)))
         elif key == ord('/'):
             value = prompt(win, 'Buscar etapas:', st.search)
             if value is not None: st.search = value; current = top = 0
