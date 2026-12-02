@@ -144,7 +144,7 @@ def distribution_compatibility(script: Path):
                                 text=True, timeout=20, check=True)
         rows = result.stdout.splitlines()
         first = rows[0].split('\t') if rows else []
-        if len(first) != 2 or first[0] != 'distribution' or first[1] not in ('arch', 'cachyos', 'omarchy', 'unsupported'):
+        if len(first) != 2 or first[0] != 'distribution' or first[1] not in ('arch', 'cachyos', 'omarchy', 'termux', 'unsupported'):
             raise ValueError('Invalid distribution')
         blocked, warnings, seen = {}, {}, set()
         for row in rows[1:]:
@@ -797,6 +797,10 @@ def visual_status(flag: str) -> tuple[str, str]:
 
 
 def load_package_preview(st: State, script: Path) -> None:
+    if st.distribution == 'termux':
+        groups = {'fonts': 'curl python coreutils', 'cli_tools': 'git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh', 'dev_tools': 'python nodejs clang make cmake pkg-config rust golang neovim', 'shells': 'fish starship zoxide'}
+        st.packages = {name: [('pkg', p) for p in names.split()] for name, names in groups.items()}
+        return
     """Prévia estática e parcial: a instalação real pode variar com escolhas e condições."""
     grouped = {step.name: [] for step in st.steps}
     for step, manager, package in inventory(script, set(grouped)):
@@ -828,7 +832,7 @@ def inspection_lines(st: State, step: Step) -> list[str]:
     packages = st.packages.get(step.name, [])
     lines.extend(['', f'PACOTES PREVISTOS (PARCIAL · {len(packages)})'])
     if packages:
-        for manager in ('pacman', 'aur', 'flatpak'):
+        for manager in ('pacman', 'aur', 'flatpak', 'pkg'):
             names = [name for kind, name in packages if kind == manager]
             if names:
                 lines.append(manager.upper() + ': ' + ', '.join(names))
@@ -1023,8 +1027,8 @@ def profile_screen(win, st: State) -> None:
 
 
 def styles_screen(win, st: State, allow_changes: bool) -> None:
-    if st.distribution in ('omarchy', 'unsupported'):
-        st.message = 'Use os temas nativos; a Oficina está desabilitada nesta distribuição.'
+    if st.distribution in ('omarchy', 'termux', 'unsupported'):
+        st.message = 'Termux: selecione terminal_extras e fonts.' if st.distribution == 'termux' else 'Use os temas nativos; a Oficina está desabilitada nesta distribuição.'
         return
     profiles = list(control.STYLE_PROFILES)
     options = {str(i): key for i, key in enumerate(profiles, 1)}
@@ -1194,7 +1198,9 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
             st.force_modules = not st.force_modules
             st.message = 'Reinstalação: ' + ('FORÇADA' if st.force_modules else 'com detecção automática')
         elif key in (ord('b'), ord('B')): apps_screen(win, st, CURRENT_SCRIPT)
-        elif key in (ord('m'), ord('M')): maintenance_screen(win)
+        elif key in (ord('m'), ord('M')):
+            if st.distribution == 'termux': st.message = 'Termux: use pkg update / pkg upgrade; sem pacman ou systemd.'
+            else: maintenance_screen(win)
         elif key in (ord('l'), ord('L')): labs_screen(win, st, CURRENT_SCRIPT)
         elif key in (ord('c'), ord('C')): control_center_screen(win)
         elif key in (ord('w'), ord('W')): styles_screen(win, st, allow_updates)
@@ -1361,6 +1367,7 @@ def recovery_screen(win, st: State, script: Path):
 
 # Presets versionados: etapas explicitamente listadas, sem comandos arbitrários.
 PRESETS = {
+    'termux': ('Termux · fonte, tema, Fish, Starship e ferramentas CLI', ('fonts', 'cli_tools', 'shells', 'terminal_extras')),
     'cachyos': ('CachyOS · preserva otimizações e desktop', ('base', 'aur_helper', 'fonts', 'cli_tools', 'dev_tools', 'flatpak', 'gaming', 'maintenance')),
     'omarchy': ('Omarchy · complementos Hyprland/Wayland', ('fonts', 'cli_tools', 'dev_tools', 'maintenance')),
     'minimal': ('Base enxuta', ('pacman_conf', 'mirrors', 'sysupgrade', 'base', 'aur_helper', 'fonts', 'hardware', 'cli_tools', 'maintenance')),
@@ -1401,6 +1408,8 @@ def compare_presets(steps: list[Step], base: str, target: str) -> dict:
 
 
 def apply_preset(st: State, name: str) -> None:
+    if name == 'termux' and st.distribution != 'termux':
+        raise ValueError('Preset Termux exige Termux nativo.')
     st.selected = preset_selection(name, st.steps)
     if st.distribution != 'arch' and name in ('full', 'desktop', 'i3', 'gaming', 'minimal'):
         st.selected -= {n for n in st.warnings if n.startswith('repo_') or n in ('xlibre', 'sonicde', 'desktop_extras', 'sysupgrade')}
@@ -1416,7 +1425,7 @@ def preset_screen(win, st: State) -> None:
     lines.extend(['', 'Full inclui Bedrock, mas NÃO inclui módulos Labs (Chicago95 incluso).',
                   'Todos os presets exigem revisão antes de executar.'])
     scroll_screen(win, 'PRESETS', '\n'.join(lines))
-    value = prompt(win, 'Preset (minimal/desktop/i3/retro/workstation/gaming/full/cachyos/omarchy):')
+    value = prompt(win, 'Preset (minimal/desktop/i3/retro/workstation/gaming/full/cachyos/omarchy/termux):')
     if value:
         try:
             apply_preset(st, value.strip().lower())
@@ -1663,7 +1672,7 @@ def main() -> int:
         steps = parse_script(script)
         # Nunca marcar Bedrock, firewall ou alterações avançadas por padrão.
         distro, blocked, warnings = distribution_compatibility(script)
-        initial = distro if distro in ('cachyos', 'omarchy') else 'minimal'
+        initial = distro if distro in ('cachyos', 'omarchy', 'termux') else 'minimal'
         st = State(steps=steps, source=origin,
                    selected=set() if args.empty else preset_selection(initial, steps),
                    profile_name='manual' if args.empty else 'preset:' + initial,

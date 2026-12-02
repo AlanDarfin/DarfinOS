@@ -569,3 +569,7 @@ curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh
 ```
 
 O bootstrap baixa uma cópia completa do código em desenvolvimento em diretório temporário e abre a TUI, sem instalação automática. `--bash` encaminha opções ao instalador. Revise o [script](https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh) antes de executá-lo; alternativa: `curl -fsSLo install.sh https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh`, leia o arquivo e execute `bash install.sh`. `--ref SHA_COMPLETO` fixa a revisão do código. Veja [compatibilidade](docs/DISTRIBUTIONS.md).
+
+### Termux (Android)
+
+Perfil nativo exclusivo de terminal; veja [guia Termux](docs/TERMUX.md). Instale `pkg install curl tar python` e use o bootstrap com `--preset termux`. Sem sudo, pacman ou desktop.

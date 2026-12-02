@@ -736,6 +736,17 @@ module_probe() {
 }
 list_module_status() {
   local step
+  if [[ "$(local_distribution)" == termux ]]; then
+    printf 'module\tstatus\treason\n'
+    for step in "${STEPS[@]}"; do
+      if [[ -n "$(compatibility_reason termux "$step")" ]]; then
+        printf '%s\tunknown\tBloqueado no Termux\n' "$step"
+      else
+        printf '%s\tunknown\tTermux: configuração será revisada; nenhuma consulta pacman\n' "$step"
+      fi
+    done
+    return 0
+  fi
   modules_refresh
   printf 'module\tstatus\treason\n'
   for step in "${STEPS[@]}"; do
@@ -755,7 +766,9 @@ preflight() {
     echo "ERRO: distribuição não suportada"
     errors=1
   fi
-  for tool in pacman sudo curl; do
+  local -a tools=(pacman sudo curl)
+  if [[ "$distro" == termux ]]; then tools=(pkg curl bash); fi
+  for tool in "${tools[@]}"; do
     if command -v "$tool" >/dev/null 2>&1; then
       echo "OK: $tool disponível"
     else
@@ -826,6 +839,10 @@ detect_distribution() {
   esac
 }
 local_distribution() {
+  # Native Termux, not an Arch/Ubuntu proot with inherited environment.
+  if [[ -n "${PREFIX:-}" && "$PREFIX" == /data/*/files/usr && -x "$PREFIX/bin/pkg" && "$(command -v pkg || true)" == "$PREFIX/bin/pkg" && ! -f /etc/arch-release ]] && [[ -n "${TERMUX_VERSION:-}" || -x /system/bin/getprop ]]; then
+    echo termux; return 0
+  fi
   local marker=no
   if [[ -d /usr/share/omarchy || -d /opt/omarchy || -f /etc/omarchy-release ]] ||
      command -v omarchy >/dev/null 2>&1 || command -v omarchy-update >/dev/null 2>&1 ||
@@ -838,6 +855,11 @@ local_distribution() {
 compatibility_reason() {
   case "$1" in
     arch) ;;
+    termux)
+      case "$2" in
+        fonts|cli_tools|dev_tools|shells|terminal_extras) ;;
+        *) echo "Termux: somente fontes, tema, shell e ferramentas de terminal; sem sudo/pacman/desktop." ;;
+      esac ;;
     cachyos)
       case "$2" in
         pacman_conf|mirrors|repo_cachyos) echo "CachyOS gerencia pacman, mirrors e repositórios nativamente." ;;
@@ -858,6 +880,10 @@ compatibility_reason() {
 }
 compatibility_warning() {
   case "$1:$2" in
+    termux:fonts) echo "Fonte do aplicativo Termux; backup e recarga das configurações." ;;
+    termux:shells) echo "Fish, Starship e Zoxide; sem trocar automaticamente o shell padrão." ;;
+    termux:terminal_extras) echo "Tema preto/amarelo e prompt compacto; backup local." ;;
+    termux:dev_tools) echo "Opcional: compiladores e linguagens podem ocupar bastante armazenamento." ;;
     cachyos:repo_xlibre|cachyos:repo_sonicde|cachyos:repo_chaotic|cachyos:xlibre|cachyos:sonicde|cachyos:desktop_extras|cachyos:lab_trinity)
       echo "Opcional: pode conflitar com pacotes CachyOS. Revise a transação; selecione explicitamente." ;;
     cachyos:sysupgrade) echo "Prefira o atualizador nativo se houver pacotes configurados para atualização offline." ;;
@@ -929,6 +955,13 @@ if [[ -n "$ONLY" ]]; then
     caution=$(compatibility_warning "$DARFINOS_DISTRO" "$requested")
     [[ -z "$caution" ]] || warn "$requested: $caution"
   done
+fi
+if [[ "$DARFINOS_DISTRO" == termux ]]; then
+  script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+  [[ -f "$script_dir/scripts/termux.sh" ]] || die "Use o bootstrap install.sh ou clone o projeto completo para Termux."
+  termux_args=()
+  if [[ -n "$ONLY" ]]; then termux_args+=(--only "$ONLY"); elif [[ -n "$SKIP" ]]; then termux_args+=(--skip "$SKIP"); else termux_args+=(--all); fi
+  exec bash "$script_dir/scripts/termux.sh" "${termux_args[@]}"
 fi
 command -v sudo >/dev/null 2>&1 || { echo "sudo não está instalado." >&2; exit 1; }
 
