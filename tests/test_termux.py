@@ -10,9 +10,9 @@ BACKEND = (ROOT / 'scripts/termux.sh').read_text()
 
 class TermuxTests(unittest.TestCase):
     def test_allowlist(self):
-        for step in ('fonts','cli_tools','dev_tools','shells','terminal_extras','base','sysupgrade','xlibre','sonicde','hardware','lab_i3_notebook'):
+        for step in ('fonts','cli_tools','dev_tools','shells','terminal_extras','termux_pyroclear','termux_ollama','termux_opencode','base','sysupgrade','xlibre','sonicde','hardware','lab_i3_notebook'):
             result = subprocess.run(['bash','-c',POLICY + '\ncompatibility_reason termux "$1"','test',step], capture_output=True,text=True,check=True)
-            self.assertEqual(not result.stdout.strip(), step in ('fonts','cli_tools','dev_tools','shells','terminal_extras'))
+            self.assertEqual(not result.stdout.strip(), step in ('fonts','cli_tools','dev_tools','shells','terminal_extras','termux_pyroclear','termux_ollama','termux_opencode'))
 
     def test_backend_syntax(self):
         subprocess.run(['bash','-n',str(ROOT / 'scripts/termux.sh')],check=True)
@@ -48,3 +48,10 @@ class TermuxTests(unittest.TestCase):
         self.assertIn('put_config "$theme_source" .config/fish/themes/DarfinOS.theme', BACKEND)
         self.assertIn('source "$HOME/.config/fish/themes/DarfinOS.theme"', BACKEND)
         self.assertIn('/themes/fish/DarfinOS.theme', BACKEND)
+
+    def test_optional_tools_excluded_from_broad_modes(self):
+        self.assertIn('dev_tools,termux_pyroclear,termux_ollama,termux_opencode', BACKEND)
+        self.assertIn('cargo install --locked pyroclear', BACKEND)
+        self.assertIn('packages ollama', BACKEND)
+        self.assertIn('8d5dec3eca5e087df6fddc30d86dda58be4029b866d55e71bb10eb209d5eb6f5', BACKEND)
+        self.assertIn('dpkg --print-architecture', BACKEND)

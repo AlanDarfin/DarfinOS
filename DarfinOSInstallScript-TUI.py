@@ -798,7 +798,7 @@ def visual_status(flag: str) -> tuple[str, str]:
 
 def load_package_preview(st: State, script: Path) -> None:
     if st.distribution == 'termux':
-        groups = {'fonts': 'curl python coreutils', 'cli_tools': 'git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh', 'dev_tools': 'python nodejs clang make cmake pkg-config rust golang neovim', 'shells': 'fish starship zoxide'}
+        groups = {'fonts': 'curl python coreutils', 'cli_tools': 'git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh', 'dev_tools': 'python nodejs clang make cmake pkg-config rust golang neovim', 'shells': 'fish starship zoxide fzf', 'termux_pyroclear': 'rust clang', 'termux_ollama': 'ollama', 'termux_opencode': 'opencode'}
         st.packages = {name: [('pkg', p) for p in names.split()] for name, names in groups.items()}
         return
     """Prévia estática e parcial: a instalação real pode variar com escolhas e condições."""
@@ -1390,7 +1390,7 @@ def preset_selection(name: str, steps: list[Step]) -> set[str]:
     if name not in PRESETS:
         raise ValueError('Preset desconhecido: ' + name)
     known = {step.name for step in steps}
-    chosen = set((step for step in known if not step.startswith('lab_')) if name == 'full' else PRESETS[name][1])
+    chosen = set((step for step in known if not step.startswith(('lab_', 'termux_'))) if name == 'full' else PRESETS[name][1])
     unknown = chosen - known
     if unknown:
         raise ValueError('Preset incompatível com o Bash: ' + ', '.join(sorted(unknown)))
@@ -1414,6 +1414,8 @@ def compare_presets(steps: list[Step], base: str, target: str) -> dict:
 
 
 def apply_preset(st: State, name: str) -> None:
+    if st.distribution == 'termux' and name != 'termux':
+        raise ValueError('Use preset termux e selecione módulos opcionais manualmente.')
     if name == 'termux' and st.distribution != 'termux':
         raise ValueError('Preset Termux exige Termux nativo.')
     st.selected = preset_selection(name, st.steps)

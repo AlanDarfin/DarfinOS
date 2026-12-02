@@ -144,7 +144,7 @@ await_result cursor_loaded
 # through two different Qt ABIs. The tests share the real Notebook environment.
 dump_xsettings | grep -F 'Net/ThemeName "DarfinOS-Notebook"'
 dump_xsettings | grep -F 'Net/IconThemeName "Papirus-Yellow"'
-dump_xsettings | grep -F 'Gtk/FontName "DejaVu Sans 10"'
+dump_xsettings | grep -F 'Gtk/FontName "OpenMono 10"'
 dump_xsettings | grep -F 'Gtk/ApplicationPreferDarkTheme 1'
 dump_xsettings | grep -F 'Gtk/CursorThemeName "Bibata-NotebookTest"'
 dump_xsettings | grep -F 'Gtk/CursorThemeSize 32'
@@ -166,11 +166,11 @@ window = Gtk.Window()
 assert Gtk.Settings.get_default().get_property("gtk-theme-name") == "DarfinOS-Notebook"
 settings = Gtk.Settings.get_default()
 assert settings.get_property("gtk-icon-theme-name") == "Papirus-Yellow"
-assert settings.get_property("gtk-font-name") == "DejaVu Sans 10", settings.get_property("gtk-font-name")
+assert settings.get_property("gtk-font-name") == "OpenMono 10", settings.get_property("gtk-font-name")
 assert settings.get_property("gtk-cursor-theme-name") == "Bibata-NotebookTest"
 assert settings.get_property("gtk-cursor-theme-size") == 32
 font = window.get_pango_context().get_font_description()
-assert font.get_family() == "DejaVu Sans", font.to_string()
+assert font.get_family() == "OpenMono", font.to_string()
 if major == 4:
     icons = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     path = icons.lookup_icon("folder", None, 48, 1, Gtk.TextDirection.NONE,
@@ -194,7 +194,7 @@ qt = importlib.import_module(f"PyQt{sys.argv[1]}.QtWidgets")
 gui = importlib.import_module(f"PyQt{sys.argv[1]}.QtGui")
 app = qt.QApplication(["notebook-theme-probe"])
 window = qt.QWidget()
-assert app.font().family() == "DejaVu Sans", app.font().toString()
+assert app.font().family() == "OpenMono", app.font().toString()
 assert app.font().pointSize() == 10, app.font().toString()
 assert gui.QIcon.themeName() == "Papirus-Yellow", gui.QIcon.themeName()
 assert not gui.QIcon.fromTheme("folder").isNull()
