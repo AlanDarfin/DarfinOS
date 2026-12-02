@@ -399,6 +399,7 @@ usage() {
 DarfinOS · instalador modular de pós-instalação para Arch Linux
 Uso: bash DarfinOSInstallScript.sh [opções]
   --list                 Lista etapas disponíveis (somente leitura).
+  --distribution         Detecta distribuição e compatibilidade (TSV, sem sudo).
   --labs                 Catálogo dos projetos Labs, sem sudo.
   --lab-info NOME        Detalhes e URL original de um projeto Labs.
   --preflight            Verifica requisitos básicos sem sudo nem alterações.
@@ -746,10 +747,12 @@ list_module_status() {
 preflight() {
   local errors=0 tool
   echo "DarfinOS · Pré-verificação (somente leitura)"
-  if [[ -f /etc/arch-release ]]; then
-    echo "OK: Arch Linux / derivado detectado"
+  local distro
+  distro=$(local_distribution)
+  if [[ "$distro" != unsupported ]]; then
+    echo "OK: distribuição detectada: $distro (veja --distribution)"
   else
-    echo "ERRO: /etc/arch-release não encontrado"
+    echo "ERRO: distribuição não suportada"
     errors=1
   fi
   for tool in pacman sudo curl; do
@@ -812,6 +815,72 @@ validate_steps() {
   done
 }
 
+# Never source os-release. Only read its ID field.
+detect_distribution() {
+  local file="$1" marker="$2" id
+  id=$(awk -F= '$1=="ID" {gsub(/["\047]/,"",$2); print tolower($2); exit}' "$file" 2>/dev/null || true)
+  case "$id" in
+    omarchy) echo omarchy ;;
+    arch|cachyos) if [[ "$marker" == yes ]]; then echo omarchy; else echo "$id"; fi ;;
+    *) echo unsupported ;;
+  esac
+}
+local_distribution() {
+  local marker=no
+  if [[ -d /usr/share/omarchy || -d /opt/omarchy || -f /etc/omarchy-release ]] ||
+     command -v omarchy >/dev/null 2>&1 || command -v omarchy-update >/dev/null 2>&1 ||
+     { command -v pacman >/dev/null 2>&1 && { pacman -Q omarchy >/dev/null 2>&1 || pacman -Q omarchy-dev >/dev/null 2>&1; }; } ||
+     [[ -x "$HOME/.local/share/omarchy/bin/omarchy-update" ]]; then
+    marker=yes
+  fi
+  detect_distribution /etc/os-release "$marker"
+}
+compatibility_reason() {
+  case "$1" in
+    arch) ;;
+    cachyos)
+      case "$2" in
+        pacman_conf|mirrors|repo_cachyos) echo "CachyOS gerencia pacman, mirrors e repositórios nativamente." ;;
+        hardware|lab_booster) echo "Preserve kernel, initramfs e drivers; use as ferramentas CachyOS." ;;
+        bedrock) echo "Bedrock não suportado sobre CachyOS." ;;
+      esac ;;
+    omarchy)
+      case "$2" in
+        fonts|cli_tools|dev_tools|git_setup|flatpak|gaming|sysupgrade|maintenance) ;;
+        repo_*|pacman_conf|mirrors) echo "Pacman, mirrors e repositórios gerenciados pelo Omarchy." ;;
+        xlibre|sonicde|desktop_extras|i3|xfce|lab_i3_notebook) echo "Omarchy usa Hyprland/Wayland; troca do desktop bloqueada." ;;
+        *) echo "Módulo não homologado no Omarchy; preserve a configuração nativa." ;;
+      esac
+      if [[ "$2" == gaming && "$(uname -m)" != x86_64 ]]; then echo "Steam/Wine deste módulo exige x86_64."; fi ;;
+    *) echo "Distribuição não suportada; somente leitura." ;;
+  esac
+  return 0
+}
+compatibility_warning() {
+  case "$1:$2" in
+    cachyos:repo_xlibre|cachyos:repo_sonicde|cachyos:repo_chaotic|cachyos:xlibre|cachyos:sonicde|cachyos:desktop_extras|cachyos:lab_trinity)
+      echo "Opcional: pode conflitar com pacotes CachyOS. Revise a transação; selecione explicitamente." ;;
+    cachyos:sysupgrade) echo "Prefira o atualizador nativo se houver pacotes configurados para atualização offline." ;;
+    cachyos:gaming) echo "Use ferramentas CachyOS para instalar drivers de 32 bits e habilitar multilib." ;;
+    omarchy:sysupgrade|omarchy:maintenance) echo "Use atualização nativa Omarchy com snapshots e migrações; não Topgrade." ;;
+    omarchy:fonts) echo "OpenMono via seletor de fontes nativo; sem alterações de tema X11/KDE." ;;
+    omarchy:flatpak|omarchy:gaming) echo "Opcional: revise a disponibilidade e a transação de pacotes." ;;
+  esac
+  return 0
+}
+distribution_report() {
+  local distro step reason caution
+  distro=$(local_distribution)
+  printf 'distribution\t%s\n' "$distro"
+  for step in "${STEPS[@]}"; do
+    reason=$(compatibility_reason "$distro" "$step")
+    caution=$(compatibility_warning "$distro" "$step")
+    if [[ -n "$reason" ]]; then printf '%s\tblocked\t%s\n' "$step" "$reason"
+    elif [[ -n "$caution" ]]; then printf '%s\twarning\t%s\n' "$step" "$caution"
+    else printf '%s\tavailable\t-\n' "$step"; fi
+  done
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -y|--yes)  ASSUME_YES=1 ;;
@@ -820,6 +889,7 @@ while [[ $# -gt 0 ]]; do
     --all)     EXPLICIT_ALL=1 ;;
     --reinstall) FORCE_MODULES=1 ;;
     --check-modules) list_module_status; exit $? ;;
+    --distribution|--compatibility) distribution_report; exit 0 ;;
     --list)    list_steps; exit 0 ;;
     --labs)    list_labs; exit 0 ;;
     --lab-info) [[ -n "${2:-}" ]] || die "--lab-info exige um nome"; lab_info "$2"; exit $? ;;
@@ -848,7 +918,18 @@ fi
 # Pré-requisitos e log
 # ----------------------------------------------------------
 [[ $EUID -eq 0 ]] && { echo "Não rode como root. O script usa sudo quando necessário." >&2; exit 1; }
-[[ -f /etc/arch-release ]] || { echo "Este script é para Arch Linux ou derivado compatível com pacman." >&2; exit 1; }
+DARFINOS_DISTRO=$(local_distribution)
+[[ "$DARFINOS_DISTRO" != unsupported ]] || die "Distribuição não suportada. Consulte --distribution."
+info "Distribuição detectada: $DARFINOS_DISTRO"
+if [[ -n "$ONLY" ]]; then
+  IFS=',' read -ra requested_steps <<<"$ONLY"
+  for requested in "${requested_steps[@]}"; do
+    reason=$(compatibility_reason "$DARFINOS_DISTRO" "$requested")
+    [[ -z "$reason" ]] || die "Etapa '$requested' bloqueada em $DARFINOS_DISTRO: $reason"
+    caution=$(compatibility_warning "$DARFINOS_DISTRO" "$requested")
+    [[ -z "$caution" ]] || warn "$requested: $caution"
+  done
+fi
 command -v sudo >/dev/null 2>&1 || { echo "sudo não está instalado." >&2; exit 1; }
 
 # O log é criado antes das alterações. Em modo não interativo, HOME precisa
@@ -1104,6 +1185,10 @@ step_enabled() {
     [[ ",$ONLY," == *",$name,"* ]]
   else
     # --all / --skip nunca selecionam lab_* sem --only explícito.
+    [[ -z "$(compatibility_reason "$DARFINOS_DISTRO" "$name")" ]] || return 1
+    case "$DARFINOS_DISTRO:$name" in
+      cachyos:repo_xlibre|cachyos:repo_sonicde|cachyos:repo_chaotic|cachyos:xlibre|cachyos:sonicde|cachyos:desktop_extras|omarchy:sysupgrade) return 1 ;;
+    esac
     [[ "$name" != lab_* ]] && [[ ",$SKIP," != *",$name,"* ]]
   fi
 }
@@ -1347,6 +1432,11 @@ step_repo_chaotic() {
 }
 
 step_sysupgrade() {
+  if [[ "$DARFINOS_DISTRO" == omarchy ]]; then
+    if command -v omarchy >/dev/null; then omarchy update; return $?;
+    elif command -v omarchy-update >/dev/null; then omarchy-update; return $?;
+    else warn "Use o atualizador nativo Omarchy; sem fallback pacman."; return 1; fi
+  fi
   info "Sincronizando bancos de dados e atualizando o sistema..."
   sudo pacman -Syu
 }
@@ -2100,6 +2190,19 @@ PY
 }
 
 step_fonts() {
+  if [[ "$DARFINOS_DISTRO" == omarchy ]]; then
+    install_pkgs fontconfig curl python || return 1
+    install_openmono assets-only || return 1
+    local family config
+    family=$(fc-scan --format '%{family[0]}' /usr/local/share/fonts/darfinos-openmono/OpenMonoNerd-Regular.ttf) || return 1
+    [[ -n "$family" ]] || return 1
+    config="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/fonts.conf"
+    if [[ -f "$config" && ! -L "$config" && ! -e "$config.pre-openmono" ]]; then cp -p -- "$config" "$config.pre-openmono" || return 1; fi
+    if command -v omarchy >/dev/null; then omarchy font set "$family" || return 1
+    elif command -v omarchy-font-set >/dev/null; then omarchy-font-set "$family" || return 1
+    else warn "Fonte instalada; selecione em Aparência > Fonte."; return 1; fi
+    return 0
+  fi
   install_pkgs \
     noto-fonts noto-fonts-cjk noto-fonts-emoji \
     ttf-dejavu ttf-liberation ttf-jetbrains-mono-nerd fontconfig curl python || return 1
@@ -2275,7 +2378,7 @@ step_cli_tools() {
   install_pkgs \
     zoxide fzf bat eza fd ripgrep btop ncdu tldr jq \
     lazygit nmap yazi starship
-  aur_install doggo
+  if [[ "$DARFINOS_DISTRO" != omarchy ]]; then aur_install doggo; else info "Omarchy: doggo/AUR omitido."; fi
 }
 
 step_dev_tools() {
@@ -2610,7 +2713,7 @@ step_flatpak() {
     it.mijorus.gearlever \
     io.github.zarestia_dev.rclone-manager
 
-  aur_install linuxtoys-bin
+  if [[ "$DARFINOS_DISTRO" != omarchy ]]; then aur_install linuxtoys-bin; fi
 }
 
 step_apps() {
@@ -2707,7 +2810,9 @@ step_apps() {
   fi
 }
 step_gaming() {
-  has_pkg lib32-mesa || warn "Instale o driver de vídeo 32 bits (etapa 'hardware') para Steam/Wine."
+  if ! has_pkg lib32-mesa; then
+    warn "Instale drivers 32 bits para Steam/Wine pelas ferramentas nativas da distribuição."
+  fi
   install_pkgs steam retroarch wine winetricks wine-mono wine-gecko gamemode lib32-gamemode mangohud
 }
 
@@ -2743,6 +2848,11 @@ step_browser() {
 # ==========================================================
 
 step_maintenance() {
+  if [[ "$DARFINOS_DISTRO" == omarchy ]]; then
+    info "Use omarchy update ou menu nativo. Topgrade e timers DarfinOS não serão instalados."; return 0
+  elif [[ "$DARFINOS_DISTRO" == cachyos ]]; then
+    info "Use CachyOS Hello/Package Manager; preserve atualizações offline e timers existentes."; return 0
+  fi
   local incomplete=0
   info "Instalando ferramentas padrão de atualização: Topgrade e Arch-Update com tray..."
   if [[ -z "$(detect_aur_helper)" ]]; then

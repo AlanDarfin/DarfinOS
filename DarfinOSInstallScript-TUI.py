@@ -137,6 +137,30 @@ def fetch_script() -> tuple[Path, str]:
         raise RuntimeError(f"Falha ao baixar o instalador: {exc}") from exc
 
 
+def distribution_compatibility(script: Path):
+    """Use the Bash policy for all actual installations."""
+    try:
+        result = subprocess.run(['bash', str(script), '--distribution'], capture_output=True,
+                                text=True, timeout=20, check=True)
+        rows = result.stdout.splitlines()
+        first = rows[0].split('\t') if rows else []
+        if len(first) != 2 or first[0] != 'distribution' or first[1] not in ('arch', 'cachyos', 'omarchy', 'unsupported'):
+            raise ValueError('Invalid distribution')
+        blocked, warnings, seen = {}, {}, set()
+        for row in rows[1:]:
+            name, status, reason = row.split('\t', 2)
+            if status not in ('available', 'blocked', 'warning') or name in seen:
+                raise ValueError('Invalid compatibility row')
+            seen.add(name)
+            if status == 'blocked': blocked[name] = reason
+            if status == 'warning': warnings[name] = reason
+        if seen != {s.name for s in parse_script(script)}:
+            raise ValueError('Incomplete compatibility policy')
+        return first[1], blocked, warnings
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 'unsupported', {s.name: 'Bash sem política válida; atualize o instalador.' for s in parse_script(script)}, {}
+
+
 @dataclass
 class State:
     steps: list[Step]
@@ -151,18 +175,26 @@ class State:
     statuses: dict[str, str] = field(default_factory=dict)
     packages: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     profile_name: str = "default"
+    distribution: str = "arch"
+    blocked: dict[str, str] = field(default_factory=dict)
+    warnings: dict[str, str] = field(default_factory=dict)
+
+    def enforce_compatibility(self):
+        rejected = self.selected & self.blocked.keys()
+        if rejected:
+            self.selected -= rejected
+            self.message = "Bloqueadas em " + self.distribution + ": " + ", ".join(sorted(rejected))
 
     @property
     def lookup(self):
         return {s.name: s for s in self.steps}
 
-    @staticmethod
-    def required_deps(step: Step) -> list[str]:
+    def required_deps(self, step: Step) -> list[str]:
         # Atualizar o Arch não exige ativar repositórios gráficos opcionais.
         # Se um repositório foi escolhido e falhou, o Bash ainda bloqueia sysupgrade.
         if step.name == 'sysupgrade':
-            return [dep for dep in step.deps if dep not in ('repo_xlibre', 'repo_sonicde')]
-        return step.deps
+            return [dep for dep in step.deps if dep not in ('repo_xlibre', 'repo_sonicde') and dep not in self.blocked]
+        return [dep for dep in step.deps if dep not in self.blocked]
 
     def missing(self) -> dict[str, list[str]]:
         result = {}
@@ -216,6 +248,8 @@ class State:
 
 
 def command(path: Path, state: State) -> list[str]:
+    if state.selected & state.blocked.keys():
+        raise ValueError("Seleção incompatível com " + state.distribution)
     ordered = [s.name for s in state.steps if s.name in state.selected]
     if not ordered:
         raise ValueError("Nenhuma etapa selecionada")
@@ -783,6 +817,8 @@ def package_summary(packages: list[tuple[str, str]], limit: int = 5) -> str:
 def inspection_lines(st: State, step: Step) -> list[str]:
     """Informações suficientes para a inspeção, sem mostrar dependências satisfeitas."""
     lines = [step.name.upper() + '  /  ' + step.group, '', step.desc]
+    if step.name in st.blocked: lines.extend(['', 'BLOQUEADO: ' + st.blocked[step.name]])
+    elif step.name in st.warnings: lines.extend(['', 'AVISO: ' + st.warnings[step.name]])
     if step.detail and step.detail != step.desc:
         lines.extend(['', step.detail])
     lines.extend(['', 'DETECÇÃO  ' + st.statuses.get(step.name, 'não consultado')])
@@ -817,7 +853,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
     put(win, 0, max(36, w - 20), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
     line(win, 1)
     profile = st.profile_name or 'personalizado'
-    put(win, 2, 2, f'FONTE  {st.source}  ·  PERFIL  {profile}'[:w-4], colors('muted'))
+    put(win, 2, 2, f'{st.distribution.upper()}  ·  {st.source}  ·  {profile}'[:w-4], colors('muted'))
     put(win, 3, 2, f'SHA {digest[:12]}  -y {"SIM" if st.yes else "NÃO"}  REINSTALAR {"SIM" if st.force_modules else "NÃO"}', colors('muted'))
     bar_width = max(8, w - 39)
     put(win, 3, min(w-2, 38), progress_meter(selected, len(st.steps), bar_width), colors('green'))
@@ -834,7 +870,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             attr = curses.A_REVERSE if active else 0
             if active:
                 put(win, y, 1, ' ' * (pane - 2), attr)
-            marker = '■' if checked else '□'
+            marker = '×' if step.name in st.blocked else '!' if step.name in st.warnings else '■' if checked else '□'
             status_tag = '✓ ' if st.statuses.get(step.name, '').startswith('installed:') else ''
             label = f'{marker} {status_tag}{step.name:<19} {step.desc}'
             put(win, y, 2, label[:pane-4], attr | (colors('green') if checked else 0))
@@ -860,7 +896,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             if visible:
                 step = st.steps[visible[cursor]]
                 put(win, h-7, 2, f'INSPEÇÃO  {step.name}  /  {step.group}', curses.A_BOLD | colors('pink'))
-                put(win, h-6, 2, step.detail or step.desc)
+                put(win, h-6, 2, st.blocked.get(step.name) or st.warnings.get(step.name) or step.detail or step.desc)
                 put(win, h-5, 2, 'Pacotes (prévia): ' + package_summary(st.packages.get(step.name, []), 3))
                 missing = [dep for dep in st.required_deps(step) if dep not in st.selected]
                 if missing:
@@ -959,6 +995,8 @@ def labs_screen(win, st: State, script: Path) -> None:
             step = current['step']
             if not step or step not in st.lookup:
                 st.message = current['id'] + ': somente guia manual.'
+            elif step in st.blocked:
+                st.message = st.blocked[step]
             elif step in st.selected:
                 st.selected.remove(step)
                 st.message = step + ' desmarcado.'
@@ -985,6 +1023,9 @@ def profile_screen(win, st: State) -> None:
 
 
 def styles_screen(win, st: State, allow_changes: bool) -> None:
+    if st.distribution in ('omarchy', 'unsupported'):
+        st.message = 'Use os temas nativos; a Oficina está desabilitada nesta distribuição.'
+        return
     profiles = list(control.STYLE_PROFILES)
     options = {str(i): key for i, key in enumerate(profiles, 1)}
     lines = [f"1–{len(profiles)}: prévia de perfil · P: paleta · H: histórico · U: desfazer · X: Xfce", ""]
@@ -1057,6 +1098,9 @@ def launch_topgrade(win, st: State, allow_updates: bool = True) -> None:
     if not allow_updates:
         st.message = 'Modo --dry-run ativo; Topgrade não será executado.'
         return
+    if st.distribution != 'arch':
+        st.message = 'Use o atualizador nativo da distribuição; Topgrade desabilitado aqui.'
+        return
     executable = shutil.which('topgrade')
     if not executable:
         st.message = 'Topgrade não instalado. Execute a etapa maintenance primeiro.'
@@ -1091,6 +1135,7 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
     mode, current, top, scroll = 'list', 0, 0, 0
     while True:
         h, w = win.getmaxyx()
+        st.enforce_compatibility()
         visible = st.filtered()
         current = max(0, min(current, len(visible)-1))
         height = max(1, h - (8 if w >= 100 else 15))
@@ -1123,17 +1168,18 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         elif key == curses.KEY_END: current = len(visible)-1
         elif key == ord(' ') and visible:
             name = st.steps[visible[current]].name
-            if name in st.selected: st.selected.remove(name)
+            if name in st.blocked: st.message = st.blocked[name]
+            elif name in st.selected: st.selected.remove(name)
             else: st.selected.add(name)
         elif key in (ord('g'), ord('G')) and visible:
             group = st.steps[visible[current]].group
-            names = {s.name for s in st.steps if s.group == group}
+            names = {s.name for s in st.steps if s.group == group and s.name not in st.blocked and s.name not in st.warnings}
             if group.startswith('DarfinOS Labs'):
                 st.message = 'Labs: selecione projetos individualmente com L ou Espaço.'
             elif names <= st.selected: st.selected -= names
             else: st.selected |= names
         elif key in (ord('a'), ord('A')):
-            st.selected = {name for name in st.lookup if not name.startswith('lab_')}
+            st.selected = {name for name in st.lookup if not name.startswith('lab_') and name not in st.blocked and name not in st.warnings}
             st.message = 'Marcadas etapas tradicionais. Labs requer seleção individual.'
         elif key in (ord('n'), ord('N')): st.selected.clear()
         elif key in (ord('f'), ord('F')): st.show_selected = not st.show_selected; current = top = 0
@@ -1315,6 +1361,8 @@ def recovery_screen(win, st: State, script: Path):
 
 # Presets versionados: etapas explicitamente listadas, sem comandos arbitrários.
 PRESETS = {
+    'cachyos': ('CachyOS · preserva otimizações e desktop', ('base', 'aur_helper', 'fonts', 'cli_tools', 'dev_tools', 'flatpak', 'gaming', 'maintenance')),
+    'omarchy': ('Omarchy · complementos Hyprland/Wayland', ('fonts', 'cli_tools', 'dev_tools', 'maintenance')),
     'minimal': ('Base enxuta', ('pacman_conf', 'mirrors', 'sysupgrade', 'base', 'aur_helper', 'fonts', 'hardware', 'cli_tools', 'maintenance')),
     'desktop': ('SonicDE + XLibre e desktop', ('pacman_conf', 'mirrors', 'repo_xlibre', 'repo_sonicde', 'sysupgrade', 'base', 'aur_helper', 'fonts', 'hardware', 'xlibre', 'sonicde', 'desktop_extras', 'bluetooth', 'icons', 'cli_tools', 'shells', 'flatpak', 'apps', 'maintenance')),
     'i3': ('i3 + XLibre, sem SonicDE', ('pacman_conf', 'mirrors', 'repo_xlibre', 'sysupgrade', 'base', 'aur_helper', 'fonts', 'hardware', 'xlibre', 'i3', 'icons', 'cli_tools', 'maintenance')),
@@ -1354,6 +1402,9 @@ def compare_presets(steps: list[Step], base: str, target: str) -> dict:
 
 def apply_preset(st: State, name: str) -> None:
     st.selected = preset_selection(name, st.steps)
+    if st.distribution != 'arch' and name in ('full', 'desktop', 'i3', 'gaming', 'minimal'):
+        st.selected -= {n for n in st.warnings if n.startswith('repo_') or n in ('xlibre', 'sonicde', 'desktop_extras', 'sysupgrade')}
+    st.enforce_compatibility()
     st.profile_name = 'preset:' + name
     st.message = f'Preset {name} aplicado: {len(st.selected)} etapas. Revise antes de instalar.'
 
@@ -1365,7 +1416,7 @@ def preset_screen(win, st: State) -> None:
     lines.extend(['', 'Full inclui Bedrock, mas NÃO inclui módulos Labs (Chicago95 incluso).',
                   'Todos os presets exigem revisão antes de executar.'])
     scroll_screen(win, 'PRESETS', '\n'.join(lines))
-    value = prompt(win, 'Preset (minimal/desktop/i3/retro/workstation/gaming/full):')
+    value = prompt(win, 'Preset (minimal/desktop/i3/retro/workstation/gaming/full/cachyos/omarchy):')
     if value:
         try:
             apply_preset(st, value.strip().lower())
@@ -1464,6 +1515,7 @@ def main() -> int:
     ap.add_argument('--resume', action='store_true', help='Pré-seleciona etapas não concluídas da última execução')
     ap.add_argument('--runs', action='store_true', help='Lista execuções registradas')
     ap.add_argument('--preset', choices=tuple(PRESETS), help='Pré-seleciona um preset oficial')
+    ap.add_argument('--distribution', action='store_true', help='Compatibilidade JSON sem sudo')
     ap.add_argument('--list-presets', action='store_true', help='Lista os presets sem abrir a TUI')
     ap.add_argument('--labs', action='store_true', help='Catálogo Labs JSON (somente leitura)')
     ap.add_argument('--lab-info', metavar='NOME', help='Dados de um projeto Labs em JSON')
@@ -1477,6 +1529,11 @@ def main() -> int:
                     help='Compara dois presets sem modificar o sistema')
     ap.add_argument('--plan', action='store_true', help='Mostra as etapas de um preset sem executar')
     args = ap.parse_args()
+    if args.distribution:
+        script = (args.script or LOCAL).expanduser().resolve()
+        distro, blocked, warnings = distribution_compatibility(script)
+        print(json.dumps({'distribution': distro, 'blocked': blocked, 'warnings': warnings}, ensure_ascii=False, indent=2))
+        return 0
     if args.check_modules:
         script = (args.script or LOCAL).expanduser().resolve()
         if not script.is_file(): ap.error(f'Não encontrado: {script}')
@@ -1557,6 +1614,12 @@ def main() -> int:
             steps = parse_script(script)
             selected = preset_selection(args.preset or 'minimal', steps)
             state = State(steps, 'Plano local', selected=selected)
+            distro, blocked, warnings = distribution_compatibility(script)
+            if distro != 'unsupported':
+                state.distribution, state.blocked, state.warnings = distro, blocked, warnings
+                apply_preset(state, args.preset or (distro if distro != 'arch' else 'minimal'))
+                selected = state.selected
+            print('Distribuição:', distro, '· consulte --distribution para restrições')
             load_package_preview(state, script)
             print(f"Plano DarfinOS · preset: {args.preset or 'minimal'} · {len(selected)} etapas")
             for step in steps:
@@ -1599,9 +1662,13 @@ def main() -> int:
         digest = sha(script)
         steps = parse_script(script)
         # Nunca marcar Bedrock, firewall ou alterações avançadas por padrão.
+        distro, blocked, warnings = distribution_compatibility(script)
+        initial = distro if distro in ('cachyos', 'omarchy') else 'minimal'
         st = State(steps=steps, source=origin,
-                   selected=set() if args.empty else preset_selection('minimal', steps),
-                   profile_name='manual' if args.empty else 'preset:minimal')
+                   selected=set() if args.empty else preset_selection(initial, steps),
+                   profile_name='manual' if args.empty else 'preset:' + initial,
+                   distribution=distro, blocked=blocked, warnings=warnings)
+        st.enforce_compatibility()
         load_package_preview(st, script)
         inspect_steps(st)
         if args.preset:
