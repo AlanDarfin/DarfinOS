@@ -127,7 +127,7 @@ declare -A STEP_INFO=(
   [sysupgrade]="Sincroniza e atualiza todos os pacotes do sistema com pacman -Syu."
   [base]="Instala utilitários essenciais para administrar e recuperar o Arch."
   [aur_helper]="Configura yay ou paru para instalar pacotes do AUR."
-  [fonts]="Instala famílias de fontes para aplicações e a interface."
+  [fonts]="Instala OpenMono/OpenMono Nerd e fontes alternativas; define a tipografia do sistema e terminal."
   [hardware]="Configura microcode, drivers e recursos de memória conforme o hardware."
   [xlibre]="Substitui componentes X.Org pelo servidor XLibre, quando selecionado."
   [sonicde]="Instala e configura o ambiente gráfico SonicDE e serviços associados."
@@ -1888,6 +1888,8 @@ step_lab_i3_notebook() {
     brightnessctl xss-lock flameshot xterm ttf-dejavu libpulse libnotify feh zenity xorg-xrandr xorg-xrdb xorg-xsetroot xsettingsd \
     polybar xdotool ttf-jetbrains-mono-nerd powerline-fonts librsvg xdg-utils gtk3 python-gobject \
     pavucontrol network-manager-applet bluez-utils blueman polkit-gnome fastfetch chafa python-xlib playerctl arandr lxappearance thunar gvfs adwaita-icon-theme papirus-icon-theme kvantum kvantum-qt5 curl tar xz || return 1
+  install_pkgs fontconfig python || return 1
+  install_openmono assets-only || return 1
   notebook_install_cursor || return 1
   notebook_papirus --assets-only || return 1
   notebook_adwaita || return 1
@@ -1989,10 +1991,119 @@ step_aur_helper() {
   esac
 }
 
+# OpenMono is distributed under SIL OFL 1.1. Pin both official release assets.
+install_openmono() {
+  local mode="${1:-defaults}"
+  local version=1.001 family digest archive stage dest
+  dest=/usr/local/share/fonts/darfinos-openmono
+  stage=$(mktemp -d "$TMP_DIR/openmono.XXXXXXXX") || return 1
+  for family in OpenMono OpenMonoNerd; do
+    case "$family" in
+      OpenMono) digest=9432b508cb1e7a839262616e6967c58cdafcf18d1ef6dba46d11ac3695637477 ;;
+      OpenMonoNerd) digest=1ce41fc09ec180244ecc1c15d01da2b755fe49128c47964b8a23e7631dc0e667 ;;
+    esac
+    archive="$stage/$family.zip"
+    if ! curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --connect-timeout 15 --max-time 300 \
+      -o "$archive" "https://github.com/anomalyco/openmono/releases/download/v$version/$family-$version.zip"; then
+      warn "Não foi possível obter $family; fontes existentes preservadas."
+      return 1
+    fi
+    if ! printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status; then
+      warn "SHA-256 inválido para $family."
+      return 1
+    fi
+    # Select only known TTFs and license; never extract archive paths.
+    python3 - "$archive" "$family" "$stage" <<'PY' || return 1
+import pathlib, sys, zipfile
+archive, family, stage = sys.argv[1:]
+stage = pathlib.Path(stage)
+with zipfile.ZipFile(archive) as z:
+    for name in [f"{family}-{style}.ttf" for style in ("Regular", "Bold", "Italic", "BoldItalic")] + ["OFL.txt"]:
+        candidates = [i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name == name]
+        if len(candidates) != 1 or candidates[0].file_size > 16 * 1024 * 1024:
+            raise SystemExit(f"Arquivo ausente ou ambíguo: {name}")
+        target = stage / (f"{family}-OFL.txt" if name == "OFL.txt" else name)
+        target.write_bytes(z.read(candidates[0]))
+PY
+  done
+  sudo install -d -m 755 "$dest" || return 1
+  sudo install -m 644 "$stage"/*.ttf "$dest/" || return 1
+  sudo install -m 644 "$stage"/*-OFL.txt "$dest/" || return 1
+  fc-cache -f "$dest" || return 1
+  if [[ "$mode" == assets-only ]]; then
+    return 0
+  fi
+  # Generic font families are shared by GTK, Qt, editors and terminal emulators.
+  cat > "$stage/99-darfinos-openmono.conf" <<'XML'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <match target="pattern">
+    <test name="family" qual="any" compare="eq"><string>sans-serif</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>OpenMono</string></edit>
+  </match>
+  <match target="pattern">
+    <test name="family" qual="any" compare="eq"><string>monospace</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>OpenMono Nerd</string></edit>
+  </match>
+</fontconfig>
+XML
+  sudo install -m 644 "$stage/99-darfinos-openmono.conf" /etc/fonts/conf.d/99-darfinos-openmono.conf || return 1
+  # Explicit desktop preferences beat generic aliases. Preserve other settings.
+  python3 - <<'PY' || return 1
+import os, pathlib, re, shutil, tempfile
+home = pathlib.Path.home()
+config = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+data = pathlib.Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+def set_keys(path, section, values):
+    if path.is_symlink():
+        raise SystemExit(f"Configuração simbólica não alterada: {path}")
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    lines = old.splitlines()
+    header = f"[{section}]"
+    try:
+        start = lines.index(header)
+    except ValueError:
+        if lines and lines[-1]:
+            lines.append("")
+        start = len(lines)
+        lines.append(header)
+    end = next((i for i in range(start+1, len(lines)) if re.match(r"^\s*\[", lines[i])), len(lines))
+    keys = set(values)
+    kept = [line for line in lines[start+1:end] if line.split("=", 1)[0].strip() not in keys]
+    lines[start+1:end] = kept + [f"{k}={v}" for k, v in values.items()]
+    new = "\n".join(lines) + "\n"
+    if new == old:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    backup = path.with_name(path.name + ".pre-openmono")
+    if path.exists() and not backup.exists() and not backup.is_symlink():
+        shutil.copy2(path, backup)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
+        tmp.write(new)
+        staged = pathlib.Path(tmp.name)
+    if path.exists():
+        staged.chmod(path.stat().st_mode & 0o777)
+    os.replace(staged, path)
+for gtk in ("gtk-3.0", "gtk-4.0"):
+    set_keys(config / gtk / "settings.ini", "Settings", {"gtk-font-name": "OpenMono 10", "gtk-monospace-font-name": "OpenMono Nerd 10"})
+# KConfig's serialized QFont format; only the font keys are changed.
+set_keys(config / "kdeglobals", "General", {"font": "OpenMono,10,-1,5,50,0,0,0,0,0", "fixed": "OpenMono Nerd,10,-1,5,50,0,0,0,0,0", "menuFont": "OpenMono,10,-1,5,50,0,0,0,0,0", "toolBarFont": "OpenMono,10,-1,5,50,0,0,0,0,0", "smallestReadableFont": "OpenMono,9,-1,5,50,0,0,0,0,0"})
+set_keys(config / "kdeglobals", "WM", {"activeFont": "OpenMono,10,-1,5,50,0,0,0,0,0"})
+profile = data / "konsole" / "DarfinOS-OpenMono.profile"
+set_keys(profile, "General", {"Name": "DarfinOS OpenMono", "Parent": "FALLBACK/"})
+set_keys(profile, "Appearance", {"Font": "OpenMono Nerd,11,-1,5,50,0,0,0,0,0"})
+set_keys(config / "konsolerc", "Desktop Entry", {"DefaultProfile": profile.name})
+PY
+  fc-cache -f || return 1
+  info "OpenMono instalada. Abra um novo terminal ou reinicie a sessão para atualizar a tipografia."
+}
+
 step_fonts() {
   install_pkgs \
     noto-fonts noto-fonts-cjk noto-fonts-emoji \
-    ttf-dejavu ttf-liberation ttf-jetbrains-mono-nerd
+    ttf-dejavu ttf-liberation ttf-jetbrains-mono-nerd fontconfig curl python || return 1
+  install_openmono
 }
 
 step_hardware() {

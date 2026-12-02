@@ -1,7 +1,7 @@
 # DarfinOS · i3 Notebook (720p)
 set $mod Mod4
 set $profile $HOME/.config/darfinos/i3-notebook
-font pango:JetBrainsMono Nerd Font Mono 10
+font pango:OpenMono Nerd 10
 default_border pixel 2
 default_floating_border pixel 2
 gaps inner 8
@@ -132,7 +132,7 @@ client.background       #171a1f
 bar {
     id notebook
     position top
-    font pango:DejaVu Sans Bold 10
+    font pango:OpenMono Bold 10
     padding 3px 5px
     mode invisible
     hidden_state hide

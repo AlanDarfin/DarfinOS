@@ -157,7 +157,7 @@ esac
         self.stub("xterm", 'printf "<%s>\n" "$@"')
         self.assertIn("Wi-Fi", self.run_entry("network-status").stdout.decode())
         args = self.run_entry("network-terminal").stdout.decode().splitlines()
-        self.assertIn("<JetBrainsMono Nerd Font Mono>", args)
+        self.assertIn("<OpenMono Nerd>", args)
         self.assertEqual(args[-2:], ["<-e>", "<nmtui>"])
         self.stub("nmcli", "exit 1")
         self.assertIn("NetworkManager não está ativo", self.run_entry("network-terminal").stderr.decode())

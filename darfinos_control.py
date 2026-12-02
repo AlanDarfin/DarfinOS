@@ -556,7 +556,7 @@ def _global_gtk_plan(root, current, source, accent):
         data = current[relative]
         # Upstream supplies GTK3; GTK4 is our explicit compatibility layer.
         for key, value in (("gtk-theme-name", "Adwaita-yellow-dark" if version == 3 else "Adwaita"),
-                           ("gtk-font-name", "DejaVu Sans 10"),
+                           ("gtk-font-name", "OpenMono 10"),
                            ("gtk-icon-theme-name", "Papirus-Yellow"),
                            ("gtk-application-prefer-dark-theme", "true")):
             data = _edit_ini(data, "Settings", key, value)
@@ -701,7 +701,7 @@ def _style_plan(profile: str, root: Path, accent: str) -> dict[str, tuple[bytes 
     elif profile == "i3-compacto":
         files = (_render_style('''# DarfinOS · i3 compacto
 set $mod Mod4
-font pango:monospace 9
+font pango:OpenMono 9
 default_border pixel 2
 default_floating_border pixel 2
 gaps inner 4
@@ -758,7 +758,7 @@ bar {
         rgb = ",".join(str(int(accent[j:j+2], 16)) for j in (1, 3, 5))
         kde = (theme / "kde.colors").read_text(encoding="utf-8").replace("{{ .accent }}", rgb)
         kde_globals = re.sub(r"(?m)^([^=\n]+)=", r"\1[$i]=", kde)
-        files += (kde_globals.encode(), kde.encode(),
+        kde_globals += "\n[General]\nfont=OpenMono,10,-1,5,50,0,0,0,0,0\nfixed=OpenMono Nerd,10,-1,5,50,0,0,0,0,0\n"\n        files += (kde_globals.encode(), kde.encode(),
                   b"[UiSettings]\nColorScheme[$i]=DarfinOSNotebook\n")
         # Kvantum reads the user's selector before XDG_CONFIG_DIRS. Update only
         # this one key, with the same preview, history and drift-aware undo as
