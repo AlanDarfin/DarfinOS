@@ -42,7 +42,7 @@ main() (
 
 event() {
   # Match the existing DarfinOS structured event protocol.
-  if [[ "${DARFINOS_TUI_PROTOCOL:-0}" == 1 ]]; then printf 'DARFINOS_EVENT:%s\n' "$1"; fi
+  if [[ "${DARFINOS_EVENT_FD:-}" =~ ^[0-9]+$ ]]; then printf '%s\n' "$1" >&"$DARFINOS_EVENT_FD" || true; fi
   printf '%s\n' "$1"
 }
 
