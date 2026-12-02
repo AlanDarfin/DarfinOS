@@ -19,6 +19,7 @@ python3 DarfinOSInstallScript-TUI.py --plan --preset retro
 | Arrow keys / j / k | Move between stages |
 | Space | Select or deselect the current stage |
 | / | Search stages by name and description |
+| ? | Read the highlighted stage's full details and package preview |
 | R or Enter | Review the plan before execution |
 | D | Add required dependencies to the selection |
 | O | Explore available presets |
@@ -35,6 +36,12 @@ python3 DarfinOSInstallScript-TUI.py --plan --preset retro
 The UI distinguishes **DONE** (executed now), **ALREADY** (a verified complete stage was skipped), **FAIL** (an execution failed) and **SKIP** (not selected or blocked).
 
 The **X** toggle forwards `--reinstall` to Bash. It does not disable pacman's `--needed`, third-party confirmation requirements or safeguards against overwriting user files.
+
+## Read details in a small terminal
+
+Highlight a stage and press **?** to open its description, local detection status, pending dependencies and partial package list in a scrollable view. Descriptions and long URLs wrap to the terminal width. Use arrows, **j/k**, **Page Up/Page Down** or **Home/End** to navigate, then **Esc** or **Q** to return to the stage list.
+
+The details view reflows when resized and keeps its position near the same source text. If the main interface shrinks below **54 columns × 16 rows**, restore its size before selecting stages or confirming execution. **Q** still exits from the size warning.
 
 ## Safe planning features
 

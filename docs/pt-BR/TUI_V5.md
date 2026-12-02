@@ -29,6 +29,12 @@ A TUI é a central de controle do instalador. Para ver o projeto em imagens e co
 - Painel ao vivo com barra de **etapas encerradas**, totais de `DONE`/`FAIL`/`SKIP`, destaque por estado e alternância entre eventos e logs com **L**.
 - Atalhos existentes preservados: **O** presets, **Z** retomada, **B** aplicativos, **P** perfis, **M** manutenção, **C** estado do sistema, **V** auditoria dos pacotes, **H** histórico. **T** inicia Topgrade na tela de seleção (após confirmação) e abre terminal integral durante instalação.
 
+## Ler detalhes em um terminal pequeno
+
+Selecione uma etapa e pressione **?** para abrir a descrição completa, o estado da detecção local, as dependências pendentes e a lista parcial de pacotes em uma tela com rolagem. As descrições e os links longos se ajustam à largura do terminal. Navegue com as setas, **j/k**, **Page Up/Page Down** ou **Home/End** e use **Esc** ou **Q** para voltar à lista de etapas.
+
+Ao redimensionar, a tela reorganiza o texto e mantém a posição próxima do mesmo trecho. Se a interface principal ficar abaixo de **54 colunas × 16 linhas**, restaure seu tamanho antes de selecionar etapas ou confirmar a execução. A tecla **Q** continua disponível no aviso de tamanho mínimo.
+
 ## Integração de atualizações
 
 A etapa `maintenance` agora faz parte da instalação padrão sugerida pelos presets. Instala **Topgrade** por `topgrade-bin` e **Arch-Update com seu applet `arch-update-tray`** pelo pacote único `arch-update-bin`, quando existe helper AUR. Tenta habilitar `arch-update --tray --enable` (XDG Autostart) e `arch-update --check --enable` (timer do usuário). Falhas de configuração são mostradas como aviso, por exemplo ao iniciar de um TTY sem serviços de usuário ativos.
