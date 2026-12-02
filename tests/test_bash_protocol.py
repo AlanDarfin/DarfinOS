@@ -67,7 +67,7 @@ class BashProtocolTests(unittest.TestCase):
                 self.assertNotIn('Autenticando sudo', res.stdout)
 
     def test_labs_install_stays_off_on_full_and_skip(self):
-        codes = function('compatibility_reason') + function('step_enabled') + '''
+        codes = function('compatibility_reason') + '\n' + function('step_enabled') + '''
 DARFINOS_DISTRO=arch
 ONLY=""
 SKIP=""

@@ -1201,8 +1201,14 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         elif key in (ord('m'), ord('M')):
             if st.distribution == 'termux': st.message = 'Termux: use pkg update / pkg upgrade; sem pacman ou systemd.'
             else: maintenance_screen(win)
-        elif key in (ord('l'), ord('L')): labs_screen(win, st, CURRENT_SCRIPT)
-        elif key in (ord('c'), ord('C')): control_center_screen(win)
+        elif key in (ord('l'), ord('L')):
+            if st.distribution == 'termux': st.message = 'Labs gráficos desabilitados no Termux.'
+            else: labs_screen(win, st, CURRENT_SCRIPT)
+        elif key in (ord('c'), ord('C')):
+            if st.distribution == 'termux':
+                detected = termux_installed_packages()
+                scroll_screen(win, 'TERMUX · SISTEMA', '\n'.join(['Android / Termux nativo', 'Pacotes instalados: ' + str(len(detected) if detected is not None else 'indisponível'), 'HOME: ' + str(Path.home()), 'Espaço livre (GiB): ' + str(round(shutil.disk_usage(Path.home()).free / 1024**3, 2)), 'Atualizações: pkg update / pkg upgrade', 'Tema: ~/.termux/colors.properties', 'Fonte: ~/.termux/font.ttf']))
+            else: control_center_screen(win)
         elif key in (ord('w'), ord('W')): styles_screen(win, st, allow_updates)
         elif key in (ord('v'), ord('V')): audit_screen(win, st)
         elif key in (ord('t'), ord('T')): launch_topgrade(win, st, allow_updates)
@@ -1595,9 +1601,15 @@ def main() -> int:
         if not script.is_file(): ap.error(f'Não encontrado: {script}')
         try:
             steps = parse_script(script)
-            st = State(steps, 'Auditoria local', selected=preset_selection(args.preset or 'minimal', steps))
+            distro, blocked, warnings = distribution_compatibility(script)
+            initial = args.preset or (distro if distro in ('termux', 'omarchy', 'cachyos') else 'minimal')
+            st = State(steps, 'Auditoria local', selected=preset_selection(initial, steps))
+            if distro != 'unsupported':
+                st.distribution, st.blocked, st.warnings = distro, blocked, warnings
+                apply_preset(st, initial)
             if args.profile:
                 load_named(st, args.profile)
+                st.enforce_compatibility()
             print(json.dumps(audit_selected(st, script), ensure_ascii=False, indent=2))
             return 0
         except (OSError, ValueError) as exc:
@@ -1813,16 +1825,32 @@ def _audit_inventory() -> dict[str, set[str] | None]:
     return result
 
 
+def termux_installed_packages():
+    try:
+        result = subprocess.run(['dpkg-query', '-W', '-f=${Package}\\t${Status}\\n'], capture_output=True, text=True, timeout=8)
+        if result.returncode != 0:
+            return None
+        return {line.split('\t', 1)[0] for line in result.stdout.splitlines() if line.endswith('\tinstall ok installed')}
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def termux_package_rows(st: State, script: Path):
+    load_package_preview(st, script)
+    return [(step.name, manager, name) for step in st.steps if step.name in st.selected
+            for manager, name in st.packages.get(step.name, [])]
+
+
 def audit_selected(st: State, script: Path,
                    installed: dict[str, set[str] | None] | None = None) -> dict:
     """Compara a prévia literal com pacotes locais; jamais declara etapa concluída."""
-    known = installed if installed is not None else _audit_inventory()
+    known = installed if installed is not None else ({'pkg': termux_installed_packages()} if st.distribution == 'termux' else _audit_inventory())
     grouped: dict[str, list[dict]] = {step.name: [] for step in st.steps
                                       if step.name in st.selected}
     counts = {'instalado': 0, 'não detectado': 0, 'indisponível': 0}
-    packages = inventory(script, st.selected)
+    packages = termux_package_rows(st, script) if st.distribution == 'termux' else inventory(script, st.selected)
     for step, kind, name in packages:
-        candidates = known.get('flatpak' if kind == 'flatpak' else 'pacman')
+        candidates = known.get(kind if kind in ('flatpak', 'pkg') else 'pacman')
         status = ('indisponível' if candidates is None else
                   'instalado' if name in candidates else 'não detectado')
         counts[status] += 1
@@ -1860,13 +1888,17 @@ def package_match_score(query: str, name: str):
 
 def apps_screen(win, st: State, script: Path):
     """Pesquisa fuzzy pelo nome; origem e etapa têm filtros separados."""
-    rows = inventory(script, st.selected)
-    native, flat = installed_packages()
-    entries = [(step, origin, pkg,
-                'instalado' if pkg in (flat if origin == 'flatpak' else native)
-                else 'não encontrado') for step, origin, pkg in rows]
+    if st.distribution == 'termux':
+        rows = termux_package_rows(st, script)
+        native = termux_installed_packages()
+        entries = [(step, origin, pkg, 'indisponível' if native is None else 'instalado' if pkg in native else 'não encontrado') for step, origin, pkg in rows]
+        origins = ('todos', 'pkg')
+    else:
+        rows = inventory(script, st.selected)
+        native, flat = installed_packages()
+        entries = [(step, origin, pkg, 'instalado' if pkg in (flat if origin == 'flatpak' else native) else 'não encontrado') for step, origin, pkg in rows]
+        origins = ('todos', 'pacman', 'aur', 'flatpak')
     search, origin_filter, offset = '', 'todos', 0
-    origins = ('todos', 'pacman', 'aur', 'flatpak')
     while True:
         ranked = []
         for entry in entries:
