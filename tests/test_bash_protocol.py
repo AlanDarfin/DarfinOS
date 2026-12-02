@@ -27,7 +27,7 @@ def function(name):
 def bash_harness(commands, *, stdin=''):
     # Capture events on FD 3 without executing the original top-level installer.
     script = 'set -euo pipefail\n' + '\n'.join(function(n) for n in ('darfinos_event', 'run_step', 'confirm', 'choose'))
-    script += '\n' + commands + '\n'
+    script += '\nDARFINOS_DISTRO=arch\n' + commands + '\n'
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'harness.sh'
         events = Path(tmp) / 'events.txt'
