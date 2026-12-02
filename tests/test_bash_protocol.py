@@ -27,7 +27,7 @@ def function(name):
 def bash_harness(commands, *, stdin=''):
     # Capture events on FD 3 without executing the original top-level installer.
     script = 'set -euo pipefail\n' + '\n'.join(function(n) for n in ('darfinos_event', 'run_step', 'confirm', 'choose'))
-    script += '\n' + commands + '\n'
+    script += '\nDARFINOS_DISTRO=arch\n' + commands + '\n'
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'harness.sh'
         events = Path(tmp) / 'events.txt'
@@ -112,14 +112,21 @@ lab_aur_install nscde nscde
         self.assertEqual(events, [])
 
     def test_modules_checker_is_read_only(self):
-        result = subprocess.run(['bash', str(ROOT / 'DarfinOSInstallScript.sh'),
-                                 '--check-modules'], capture_output=True, text=True, check=True)
-        rows = result.stdout.splitlines()
-        self.assertEqual(rows[0], 'module\tstatus\treason')
-        self.assertEqual(len(rows), 66)
-        self.assertTrue(any(x.startswith('icons\t') for x in rows))
-        self.assertTrue(any(x.startswith('lab_chicago95\t') for x in rows))
-        self.assertTrue(any(x.startswith('lab_i3_notebook\t') for x in rows))
+        installer = ['bash', str(ROOT / 'DarfinOSInstallScript.sh')]
+        listing = subprocess.run(installer + ['--list'], capture_output=True, text=True, check=True)
+        expected = [line.split()[0] for line in listing.stdout.splitlines() if line.strip()]
+        result = subprocess.run(installer + ['--check-modules'], capture_output=True, text=True, check=True)
+        header, *rows = result.stdout.splitlines()
+        self.assertEqual(header, 'module\tstatus\treason')
+        parsed = [row.split('\t', 2) for row in rows]
+        self.assertTrue(all(len(row) == 3 for row in parsed))
+        modules = [row[0] for row in parsed]
+        self.assertEqual(modules, expected)
+        self.assertEqual(len(modules), len(set(modules)))
+        self.assertLessEqual({
+            'icons', 'lab_chicago95', 'lab_i3_notebook',
+            'termux_pyroclear', 'termux_ollama', 'termux_opencode',
+        }, set(modules))
         self.assertNotIn('Autenticando sudo', result.stdout)
 
     def test_modular_probe_reads_complete_partial_and_chicago_files(self):

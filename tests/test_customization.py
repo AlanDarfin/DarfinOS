@@ -145,15 +145,15 @@ class CustomizationTests(unittest.TestCase):
             for version in (3, 4):
                 self.assertNotIn(f"{control.NOTEBOOK_THEME_HOME}/gtk-{version}.0/settings.ini", plan)
             gtk2 = plan[f"{control.NOTEBOOK_THEME_HOME}/gtk-2.0/gtkrc"][1]
-            self.assertIn(b'gtk-font-name = "DejaVu Sans 10"', gtk2)
+            self.assertIn(b'gtk-font-name = "OpenMono 10"', gtk2)
             self.assertIn(b'gtk-icon-theme-name = "Papirus-Yellow"', gtk2)
             for version in (3, 4):
                 defaults = plan[f"{control.NOTEBOOK_STYLE_DIR}/appearance/gtk-{version}.0/settings.ini"][1]
-                self.assertIn(b"gtk-font-name=DejaVu Sans 10", defaults)
+                self.assertIn(b"gtk-font-name=OpenMono 10", defaults)
                 self.assertIn(b"gtk-application-prefer-dark-theme=true", defaults)
             kde = plan[control.NOTEBOOK_KDE_GLOBALS][1]
-            self.assertIn(b"font[$i]=DejaVu Sans,10,", kde)
-            self.assertIn(b"fixed[$i]=JetBrainsMono Nerd Font Mono,11,", kde)
+            self.assertIn(b"font[$i]=OpenMono,10,", kde)
+            self.assertIn(b"fixed[$i]=OpenMono Nerd,11,", kde)
             self.assertIn(b"Theme[$i]=Papirus-Yellow", kde)
             control.style_apply("i3-notebook", plan, list(plan), self.home)
             control.style_undo(control.style_history(self.home)[0], True, self.home)

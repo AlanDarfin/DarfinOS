@@ -40,6 +40,8 @@ STEPS=(
   flatpak apps gaming browser
   # Manutenção
   maintenance firewall cleanup bobagens bedrock terminal_extras
+  # Termux · ferramentas opcionais
+  termux_pyroclear termux_ollama termux_opencode
   # DarfinOS Labs (seleção individual; presets Retro e Workstation são explícitos)
   lab_nscde lab_junest lab_decman lab_metapac lab_chicago95
   lab_conty lab_nix_portable lab_trinity lab_yserver lab_xomposite lab_wayback lab_booster
@@ -86,6 +88,9 @@ declare -A STEP_DESC=(
   [bobagens]="Coisas extras ai"
   [bedrock]="Instalação do Bedrock Linux"
   [terminal_extras]="Extras do terminal (tmux, ranger, OpenCode e sudo)"
+  [termux_pyroclear]="Termux · Pyroclear (animação de limpeza)"
+  [termux_ollama]="Termux · Ollama (IA local, sem modelos automáticos)"
+  [termux_opencode]="Termux · OpenCode (agente de programação)"
   [lab_nscde]="Labs · NsCDE (AUR, desktop estilo UNIX clássico)"
   [lab_junest]="Labs · JuNest (AUR, ambientes Arch em usuário)"
   [lab_decman]="Labs · Decman (AUR, configuração declarativa; sem aplicar)"
@@ -155,6 +160,9 @@ declare -A STEP_INFO=(
   [bobagens]="Ferramentas e personalizações experimentais/opcionais com perguntas próprias."
   [bedrock]="Executa processo avançado e opcional do Bedrock Linux com avisos."
   [terminal_extras]="Adiciona ferramentas e personalizações avançadas do terminal."
+  [termux_pyroclear]="Instala Pyroclear via pkg ou Cargo; compilação opcional pode ser pesada."
+  [termux_ollama]="Instala Ollama pelo repositório Termux; não inicia serviço nem baixa modelos."
+  [termux_opencode]="Instala OpenCode nativo; fallback comunitário ARM64 com SHA-256 fixo e consentimento."
   [lab_nscde]="Requer confirmação LABS para instalar pacote nscde do AUR. Sessão gráfica separada; revise o PKGBUILD."
   [lab_junest]="Instala junest-git do AUR e prepara o ambiente Arch com junest setup no HOME. Não altera namespaces do host."
   [lab_decman]="Requer confirmação LABS para instalar decman do AUR. NÃO executa configurações Python ou sincroniza pacotes."
@@ -853,11 +861,12 @@ local_distribution() {
   detect_distribution /etc/os-release "$marker"
 }
 compatibility_reason() {
+  if [[ "$2" == termux_* && "$1" != termux ]]; then echo "Módulo exclusivo do Termux nativo."; return 0; fi
   case "$1" in
     arch) ;;
     termux)
       case "$2" in
-        fonts|cli_tools|dev_tools|shells|terminal_extras) ;;
+        fonts|cli_tools|dev_tools|shells|terminal_extras|termux_pyroclear|termux_ollama|termux_opencode) ;;
         *) echo "Termux: somente fontes, tema, shell e ferramentas de terminal; sem sudo/pacman/desktop." ;;
       esac ;;
     cachyos)
@@ -880,6 +889,9 @@ compatibility_reason() {
 }
 compatibility_warning() {
   case "$1:$2" in
+    termux:termux_pyroclear) echo "Opcional: Cargo/Rust pode ocupar espaço e demorar; selecione explicitamente." ;;
+    termux:termux_ollama) echo "Opcional: modelos consomem RAM e armazenamento; não inicia servidor automaticamente." ;;
+    termux:termux_opencode) echo "Opcional: se pkg não oferecer OpenCode, build comunitária ARM64 requer confirmação." ;;
     termux:fonts) echo "Fonte do aplicativo Termux; backup e recarga das configurações." ;;
     termux:shells) echo "Fish, Starship e Zoxide; sem trocar automaticamente o shell padrão." ;;
     termux:terminal_extras) echo "Tema preto/amarelo e prompt compacto; backup local." ;;
@@ -1222,7 +1234,7 @@ step_enabled() {
     case "$DARFINOS_DISTRO:$name" in
       cachyos:repo_xlibre|cachyos:repo_sonicde|cachyos:repo_chaotic|cachyos:xlibre|cachyos:sonicde|cachyos:desktop_extras|omarchy:sysupgrade) return 1 ;;
     esac
-    [[ "$name" != lab_* ]] && [[ ",$SKIP," != *",$name,"* ]]
+    [[ "$name" != lab_* && "$name" != termux_* ]] && [[ ",$SKIP," != *",$name,"* ]]
   fi
 }
 
@@ -2879,6 +2891,10 @@ step_browser() {
 # ==========================================================
 # ETAPAS — MANUTENÇÃO
 # ==========================================================
+
+step_termux_pyroclear() { return 1; } # dispatched by native Termux backend
+step_termux_ollama() { return 1; }
+step_termux_opencode() { return 1; }
 
 step_maintenance() {
   if [[ "$DARFINOS_DISTRO" == omarchy ]]; then

@@ -213,8 +213,9 @@ step_lab_i3_notebook
 """
         result, events = bash_harness(function("step_lab_i3_notebook") + setup)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(events), 1)
-        packages = set(events[0].split(":", 2)[2].split())
+        self.assertEqual(len(events), 2)
+        packages = {pkg for event in events for pkg in event.split(":", 2)[2].split()}
+        self.assertTrue({"fontconfig", "python"} <= packages)
         self.assertTrue({"i3-wm", "rofi", "dunst", "i3status-rust", "brightnessctl",
                          "xss-lock", "flameshot", "xterm", "chezmoi", "libnotify", "feh",
                          "zenity", "xorg-xrandr", "xorg-xrdb", "xorg-xsetroot", "xsettingsd", "polybar",

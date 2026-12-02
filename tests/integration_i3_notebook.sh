@@ -109,6 +109,41 @@ await_result() {
   return 1
 }
 
+# The style command only copies the profile; install the same pinned font
+# assets as the Notebook lab, without sudo or changes outside the test HOME.
+fonts_dir="$XDG_DATA_HOME/fonts/darfinos-openmono"
+python - "$fonts_dir" <<'PYFONT'
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+from sys import argv
+from urllib.request import urlopen
+from zipfile import ZipFile
+
+target = Path(argv[1])
+target.mkdir(parents=True)
+version = "1.001"
+pins = {
+    "OpenMono": "9432b508cb1e7a839262616e6967c58cdafcf18d1ef6dba46d11ac3695637477",
+    "OpenMonoNerd": "1ce41fc09ec180244ecc1c15d01da2b755fe49128c47964b8a23e7631dc0e667",
+}
+for family, expected in pins.items():
+    asset = f"{family}-{version}"
+    url = f"https://github.com/anomalyco/openmono/releases/download/v{version}/{asset}.zip"
+    with urlopen(url, timeout=45) as response:
+        payload = response.read(64 * 1024 * 1024 + 1)
+    if len(payload) > 64 * 1024 * 1024 or sha256(payload).hexdigest() != expected:
+        raise SystemExit(f"SHA-256 inválido para {asset}")
+    with ZipFile(BytesIO(payload)) as archive:
+        for style in ("Regular", "Bold"):
+            filename = f"{family}-{style}.ttf"
+            (target / filename).write_bytes(archive.read(f"{asset}/ttf/{filename}"))
+PYFONT
+fc-cache -f "$fonts_dir"
+for family in OpenMono 'OpenMono Nerd'; do
+  [[ "$(fc-match -f '%{family[0]}' "$family")" == "$family" ]]
+done
+
 python scripts/papirus_yellow.py
 grep -Fx 'Theme=Papirus-Yellow' "$XDG_CONFIG_HOME/kdeglobals"
 grep -Fx 'Theme=Papirus-Yellow' "$HOME/.trinity/share/config/kdeglobals"
@@ -144,7 +179,7 @@ await_result cursor_loaded
 # through two different Qt ABIs. The tests share the real Notebook environment.
 dump_xsettings | grep -F 'Net/ThemeName "DarfinOS-Notebook"'
 dump_xsettings | grep -F 'Net/IconThemeName "Papirus-Yellow"'
-dump_xsettings | grep -F 'Gtk/FontName "DejaVu Sans 10"'
+dump_xsettings | grep -F 'Gtk/FontName "OpenMono 10"'
 dump_xsettings | grep -F 'Gtk/ApplicationPreferDarkTheme 1'
 dump_xsettings | grep -F 'Gtk/CursorThemeName "Bibata-NotebookTest"'
 dump_xsettings | grep -F 'Gtk/CursorThemeSize 32'
@@ -166,11 +201,11 @@ window = Gtk.Window()
 assert Gtk.Settings.get_default().get_property("gtk-theme-name") == "DarfinOS-Notebook"
 settings = Gtk.Settings.get_default()
 assert settings.get_property("gtk-icon-theme-name") == "Papirus-Yellow"
-assert settings.get_property("gtk-font-name") == "DejaVu Sans 10", settings.get_property("gtk-font-name")
+assert settings.get_property("gtk-font-name") == "OpenMono 10", settings.get_property("gtk-font-name")
 assert settings.get_property("gtk-cursor-theme-name") == "Bibata-NotebookTest"
 assert settings.get_property("gtk-cursor-theme-size") == 32
 font = window.get_pango_context().get_font_description()
-assert font.get_family() == "DejaVu Sans", font.to_string()
+assert font.get_family() == "OpenMono", font.to_string()
 if major == 4:
     icons = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     path = icons.lookup_icon("folder", None, 48, 1, Gtk.TextDirection.NONE,
@@ -194,7 +229,7 @@ qt = importlib.import_module(f"PyQt{sys.argv[1]}.QtWidgets")
 gui = importlib.import_module(f"PyQt{sys.argv[1]}.QtGui")
 app = qt.QApplication(["notebook-theme-probe"])
 window = qt.QWidget()
-assert app.font().family() == "DejaVu Sans", app.font().toString()
+assert app.font().family() == "OpenMono", app.font().toString()
 assert app.font().pointSize() == 10, app.font().toString()
 assert gui.QIcon.themeName() == "Papirus-Yellow", gui.QIcon.themeName()
 assert not gui.QIcon.fromTheme("folder").isNull()
@@ -312,9 +347,8 @@ await_result status_ready
 for action in apps window-list shortcuts wallpaper; do
   grep -Fq "session.sh\" $action:" "$tmp/polybar.log"
 done
-for font in 'JetBrainsMono Nerd Font Mono' PowerlineSymbols; do
-  grep -F "Loaded font" "$tmp/i3.log" | grep -Fq "$font"
-done
+grep -Eq 'Loaded font .*[(]name=OpenMono Nerd,.*file=[^)]*/OpenMonoNerd-Regular[.]ttf[)]' "$tmp/i3.log"
+grep -Eq 'Loaded font .*[(]name=PowerlineSymbols,' "$tmp/i3.log"
 if grep -Eq 'Ignoring unmatched character|Unrecognized tag|Unclosed action' "$tmp/i3.log"; then
   cat "$tmp/i3.log" >&2
   exit 1
