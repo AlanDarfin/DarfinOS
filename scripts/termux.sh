@@ -121,10 +121,20 @@ PY
 
 termux_shells() {
   packages fish starship zoxide || return 1
+  # Use the exact desktop syntax palette, shipped in this same snapshot.
+  local theme_source
+  theme_source="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/themes/fish/DarfinOS.theme"
+  [[ -f "$theme_source" && ! -L "$theme_source" ]] || { echo 'Tema Fish original ausente no snapshot.' >&2; return 1; }
+  put_config "$theme_source" .config/fish/themes/DarfinOS.theme || return 1
   cat > "$work/darfinos.fish" <<'FISH'
 # DarfinOS terminal helpers; original config.fish remains intact.
 if status is-interactive
     set -g fish_greeting ""
+    # Reuse the original syntax palette on every interactive session.
+    # Global colors take precedence over inherited universal defaults.
+    if test -r "$HOME/.config/fish/themes/DarfinOS.theme"
+        source "$HOME/.config/fish/themes/DarfinOS.theme"
+    end
     if test -d "$HOME/.cargo/bin"
         fish_add_path "$HOME/.cargo/bin"
     end

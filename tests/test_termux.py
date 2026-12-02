@@ -42,3 +42,9 @@ class TermuxTests(unittest.TestCase):
             src.write_text('test')
             result = subprocess.run(['bash','-c',function+'\nHOME="$1"; put_config "$2" .termux/colors.properties','test',tmp,str(src)])
             self.assertNotEqual(result.returncode,0)
+
+    def test_shell_theme_matches_desktop(self):
+        self.assertTrue((ROOT / 'themes/fish/DarfinOS.theme').is_file())
+        self.assertIn('put_config "$theme_source" .config/fish/themes/DarfinOS.theme', BACKEND)
+        self.assertIn('source "$HOME/.config/fish/themes/DarfinOS.theme"', BACKEND)
+        self.assertIn('/themes/fish/DarfinOS.theme', BACKEND)

@@ -15,3 +15,5 @@ Os testes offline não substituem instalação real em Android. Pacotes dependem
 ## Aparência e início
 
 O módulo `terminal_extras` usa o preset oficial `starship preset gruvbox-rainbow`, oculta o MOTD com `~/.hushlogin` e instala um Fastfetch compacto em `~/.config/darfinos/termux-fastfetch.jsonc`. Reaplique com `--bash --only shells,terminal_extras`. A configuração normal de Fastfetch é preservada; o hook legado exato é migrado, outros hooks personalizados permanecem. Pyroclear já instalado é detectado pelo Fish, sem instalar Rust automaticamente nem sobrescrever uma função `clear` existente. Remova `.hushlogin` para reativar o MOTD (se não existia antes).
+
+O módulo `shells` instala e aplica o mesmo `themes/fish/DarfinOS.theme` do desktop, sem duplicar a paleta. As cores de sintaxe do Fish e o prompt Gruvbox Rainbow do Starship são independentes. O arquivo original de tema é preservado em `.pre-darfinos` se for substituído. Para reaplicar só a sintaxe, execute `--bash --only shells`.
