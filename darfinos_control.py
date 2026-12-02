@@ -758,7 +758,7 @@ bar {
         rgb = ",".join(str(int(accent[j:j+2], 16)) for j in (1, 3, 5))
         kde = (theme / "kde.colors").read_text(encoding="utf-8").replace("{{ .accent }}", rgb)
         kde_globals = re.sub(r"(?m)^([^=\n]+)=", r"\1[$i]=", kde)
-        kde_globals += "\n[General]\nfont=OpenMono,10,-1,5,50,0,0,0,0,0\nfixed=OpenMono Nerd,10,-1,5,50,0,0,0,0,0\n"\n        files += (kde_globals.encode(), kde.encode(),
+        files += (kde_globals.encode(), kde.encode(),
                   b"[UiSettings]\nColorScheme[$i]=DarfinOSNotebook\n")
         # Kvantum reads the user's selector before XDG_CONFIG_DIRS. Update only
         # this one key, with the same preview, history and drift-aware undo as

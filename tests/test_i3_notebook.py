@@ -203,6 +203,7 @@ info() { :; }
 notebook_install_cursor() { [[ "$approved" == 1 ]]; }
 notebook_papirus() { [[ "$1" == --assets-only && "$approved" == 1 ]]; }
 notebook_adwaita() { [[ "$approved" == 1 ]]; }
+install_openmono() { [[ "$1" == assets-only && "$approved" == 1 ]]; }
 install_pkgs() { darfinos_event "PKG:pacman:$*"; }
 lab_confirm() { [[ "$1" == i3_notebook && "$approved" == 1 ]]; }
 approved=0

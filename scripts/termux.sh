@@ -22,6 +22,10 @@ main() (
     done
   fi
   local logdir="$HOME/.local/state/postinstall" work failed=0
+  if [[ -z "$only" ]]; then
+    # Development tools are optional, even in broad selection modes.
+    skip="${skip:+$skip,}dev_tools"
+  fi
   mkdir -p "$logdir"
   exec > >(tee -a "$logdir/termux-$(date +%Y%m%d-%H%M%S).log") 2>&1
   umask 077
@@ -53,7 +57,10 @@ packages() {
     if apt-cache show "$p" >/dev/null 2>&1; then available+=("$p")
     else printf 'AVISO: pacote indisponível no repositório local: %s\n' "$p" >&2; missing=1; fi
   done
-  if (( ${#available[@]} )); then pkg install "${available[@]}" || return 1; fi
+  if (( ${#available[@]} )); then
+    event "PKG:pkg:${available[*]}"
+    pkg install "${available[@]}" || return 1
+  fi
   if (( missing )); then echo 'Revise os pacotes ausentes; use pkg update/upgrade nativos se necessário.' >&2; return 1; fi
 }
 
