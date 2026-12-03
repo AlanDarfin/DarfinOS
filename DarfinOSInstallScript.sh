@@ -11,8 +11,8 @@
 #   bash DarfinOSInstallScript.sh --only base -y    # confirmações elegíveis
 #
 # Segurança: -y não desativa as confirmações do pacman e NÃO aprova substituições,
-# confiança em chaves, remoções, ativação do firewall ou reinicialização. AUR e
-# instalações Flatpak podem usar modo não interativo quando -y é informado.
+# confiança em chaves, remoções, ativação do firewall ou reinicialização. AUR
+# sempre exige confirmação; somente Flatpak aceita modo não interativo com -y.
 #
 # Dica: para instalar XLibre/SonicDE, rode de um TTY (Ctrl+Alt+F3),
 # não de dentro de uma sessão gráfica.
@@ -543,13 +543,23 @@ module_probe() {
   MODULE_STATUS=unknown
   MODULE_REASON="Etapa configura serviços, repositórios ou escolhas; checagem manual necessária."
   case "$name" in
+    fonts)
+      if [[ -r /usr/local/share/fonts/darfinos-openmono/OpenMono-Regular.ttf &&
+            -r /usr/local/share/fonts/darfinos-openmono/OpenMonoNerd-Regular.ttf ]]; then
+        MODULE_STATUS=partial
+        MODULE_REASON="OpenMono presente; configuração da sessão ainda precisa ser verificada."
+      else
+        MODULE_STATUS=missing
+        MODULE_REASON="OpenMono/OpenMono Nerd ausentes; execute a etapa fonts."
+      fi
+      return 0 ;;
     icons)
       if module_any_package papirus-icon-theme; then
         MODULE_STATUS=partial
         MODULE_REASON="Papirus instalado; a seleção do tema nas sessões não é certificada."
       fi
       return 0 ;;
-    base) required=(base-devel git curl wget unzip p7zip rsync htop fastfetch man-db man-pages rclone fuse2 pacman-contrib bash-completion pciutils usbutils) ;;
+    base) required=(base-devel git curl wget unzip 7zip rsync htop fastfetch man-db man-pages rclone fuse2 pacman-contrib bash-completion pciutils usbutils) ;;
     i3) required=(i3-wm i3status i3lock dmenu xorg-xinit) ;;
     xfce) required=(exo garcon thunar thunar-volman tumbler xfce4-appfinder xfce4-panel xfce4-power-manager xfce4-session xfce4-settings xfce4-terminal xfconf xfdesktop xfwm4 xorg-xinit) ;;
     lab_nscde)
@@ -1328,7 +1338,7 @@ step_mirrors() {
     sudo cp -p /etc/xdg/reflector/reflector.conf /etc/xdg/reflector/reflector.conf.bak
   fi
   sudo tee /etc/xdg/reflector/reflector.conf >/dev/null <<'EOF'
---country Brazil,Argentina,Chile,United States
+--country 'Brazil,Argentina,Chile,United States'
 --latest 20
 --protocol https
 --sort rate
@@ -1438,6 +1448,8 @@ step_repo_chaotic() {
   fi
 
   warn "Chaotic-AUR é um repositório de terceiros com binários compilados a partir do AUR."
+  # `file` não faz parte do base do Arch; necessário mesmo em --only repo_chaotic.
+  install_pkgs file || return 1
 
   local chaotic_key="$TMP_DIR/chaotic-key.asc" chaotic_fpr
   curl -fsSL --retry 3 --connect-timeout 10 --max-time 30 \
@@ -2010,8 +2022,7 @@ step_lab_i3_notebook() {
   install_pkgs i3-wm i3status i3lock dmenu xorg-xinit chezmoi rofi dunst i3status-rust \
     brightnessctl xss-lock flameshot xterm ttf-dejavu libpulse libnotify feh zenity xorg-xrandr xorg-xrdb xorg-xsetroot xsettingsd \
     polybar xdotool ttf-jetbrains-mono-nerd powerline-fonts librsvg xdg-utils gtk3 python-gobject \
-    pavucontrol network-manager-applet bluez-utils blueman polkit-gnome fastfetch chafa python-xlib playerctl arandr lxappearance thunar gvfs adwaita-icon-theme papirus-icon-theme kvantum kvantum-qt5 curl tar xz || return 1
-  install_pkgs fontconfig python || return 1
+    pavucontrol network-manager-applet bluez-utils blueman polkit-gnome fastfetch chafa python-xlib playerctl arandr lxappearance thunar gvfs adwaita-icon-theme papirus-icon-theme kvantum kvantum-qt5 curl tar xz fontconfig python || return 1
   install_openmono assets-only || return 1
   notebook_install_cursor || return 1
   notebook_papirus --assets-only || return 1
@@ -2085,7 +2096,7 @@ step_i3() {
 
 step_base() {
   install_pkgs \
-    base-devel git curl wget unzip p7zip rsync \
+    base-devel git curl wget unzip 7zip rsync \
     htop fastfetch man-db man-pages rclone fuse2 \
     pacman-contrib bash-completion pciutils usbutils
 }
@@ -2219,6 +2230,11 @@ set_keys(profile, "Appearance", {"Font": "OpenMono Nerd,11,-1,5,50,0,0,0,0,0"})
 set_keys(config / "konsolerc", "Desktop Entry", {"DefaultProfile": profile.name})
 PY
   fc-cache -f || return 1
+  if [[ "$(fc-match --format '%{family}' sans-serif)" != *OpenMono* ||
+        "$(fc-match --format '%{family}' monospace)" != *OpenMono* ]]; then
+    warn "OpenMono instalada, mas Fontconfig ainda escolhe outra fonte. Revise fc-match e as regras do usuário."
+    return 1
+  fi
   info "OpenMono instalada. Abra um novo terminal ou reinicie a sessão para atualizar a tipografia."
 }
 
@@ -2494,12 +2510,12 @@ step_shells() {
 
   # --- fish ---
   rc_block ~/.config/fish/config.fish shell <<'EOF'
-fastfetch
 set -g fish_greeting
 set -gx EDITOR nvim
 set -gx VISUAL nvim
 
 if status is-interactive
+    command -q fastfetch; and fastfetch
     command -q starship; and starship init fish | source
     command -q zoxide;   and zoxide init fish | source
     command -q fzf;      and fzf --fish | source
@@ -2633,9 +2649,11 @@ EOF
   esac
 
   path=$(command -v "$choice")
-  current=$(getent passwd "$USER" | cut -d: -f7)
+  local account
+  account=$(id -un)
+  current=$(getent passwd "$account" | cut -d: -f7)
   if [[ "$current" != "$path" ]]; then
-    sudo chsh -s "$path" "$USER" \
+    sudo chsh -s "$path" "$account" \
       && ok "Shell padrão: $path (vale no próximo login)" \
       || warn "Não foi possível trocar o shell automaticamente"
   else
@@ -2659,7 +2677,7 @@ step_git_setup() {
 
   if [[ ! -f ~/.ssh/id_ed25519 ]] && confirm "Gerar chave SSH (ed25519)?" n; then
     install -d -m 700 "$HOME/.ssh"
-    ssh-keygen -t ed25519 -C "${email:-$USER@$(hostname)}" -f ~/.ssh/id_ed25519
+    ssh-keygen -t ed25519 -C "${email:-$(id -un)@$(hostname)}" -f ~/.ssh/id_ed25519
     echo "Chave pública:"; cat ~/.ssh/id_ed25519.pub
   fi
 }
@@ -2955,7 +2973,15 @@ step_firewall() {
     local lan
     lan=$(choose "CIDR da sua rede local para regras de compartilhamento (ex.: 192.168.1.0/24; vazio para não abrir portas)" "CIDR/vazio" "")
     if [[ -n "$lan" ]]; then
-      if [[ "$lan" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$ ]]; then
+      local octet valid=1
+      if [[ "$lan" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})/([0-9]|[12][0-9]|3[0-2])$ ]]; then
+        for octet in "${BASH_REMATCH[@]:1:4}"; do
+          (( 10#$octet <= 255 )) || valid=0
+        done
+      else
+        valid=0
+      fi
+      if (( valid )); then
         sudo ufw allow from "$lan" to any port 22000 proto tcp comment 'Syncthing LAN'
         sudo ufw allow from "$lan" to any port 22000 proto udp comment 'Syncthing LAN'
         sudo ufw allow from "$lan" to any port 21027 proto udp comment 'Syncthing discovery LAN'
@@ -3032,7 +3058,13 @@ step_bobagens() {
 
       cat > "$HOME/.config/fish/functions/clear.fish" <<'EOF'
 function clear
-    pyroclear $argv
+    if command -q pyroclear
+        command pyroclear $argv
+    else if test -x "$HOME/.cargo/bin/pyroclear"
+        "$HOME/.cargo/bin/pyroclear" $argv
+    else
+        command clear $argv
+    end
 end
 EOF
 
@@ -3271,7 +3303,10 @@ step_terminal_extras() {
   install_pkgs tmux ranger
 
   if confirm "Deseja instalar o OpenCode (opencode-bin via AUR)?" n; then
-    aur_install opencode-bin
+    aur_install opencode-bin || return 1
+  fi
+  if confirm "Deseja instalar o Ollama (sem baixar modelos nem ativar serviço)?" n; then
+    install_pkgs ollama || return 1
   fi
 
   local -a sudo_options=()
