@@ -13,6 +13,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -143,13 +144,16 @@ def system_status(home: Path | None = None) -> dict:
     latest = None
     if history.is_dir():
         files = sorted(history.glob("run-*.json"), reverse=True)
-        if files:
+        for path in files:
             try:
-                if files[0].stat().st_size <= MAX_FILE:
-                    data = json.loads(files[0].read_text(encoding="utf-8"))
-                    latest = {"state": data.get("state"), "started_at": data.get("started_at")}
+                if path.stat().st_size > MAX_FILE:
+                    continue
+                data = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError, TypeError):
-                pass
+                continue
+            if isinstance(data, dict):
+                latest = {"state": data.get("state"), "started_at": data.get("started_at")}
+                break
     packages = _read_only(["pacman", "-Qq"])
     root_fs = _read_only(["findmnt", "-n", "-o", "FSTYPE", "/"])
     available = None
@@ -410,6 +414,7 @@ STYLE_PROFILES = {
     "sonicde-kvantum": "Kvantum com KvDark em grafite e amarelo, sem mudar o painel",
     "i3-notebook": "DarfinOS Notebook 720p · painel, áudio, rede, calendário e Fastfetch",
     "adwaita-yellow": "Adwaita Yellow global · GTK escuro, fontes e ícones DarfinOS",
+    "gruvbox-dark": "Gruvbox escuro global · GTK, Qt/Kvantum, KDE, i3 Notebook e terminal na mesma paleta",
 }
 STYLE_ROOT = ".local/state/darfinos-customization"
 DEFAULT_ACCENT = "#ffcb2e"
@@ -447,6 +452,38 @@ GLOBAL_THEME_ASSETS = {
 }
 GLOBAL_GTK_FILES = (".config/gtk-3.0/settings.ini", ".config/gtk-4.0/settings.ini",
                     ".config/gtk-3.0/gtk.css", ".config/gtk-4.0/gtk.css", ".gtkrc-2.0")
+
+# Gruvbox profile: the palette captured from the user's current GTK/KDE setup.
+GRUV_ACCENT = "#7b8014"
+GRUV_DIR = ".config/darfinos/global-appearance/gruvbox"
+GRUV_ASSETS = {
+    f"{GRUV_DIR}/gtk-3.0/gtk.css": "files.css",
+    f"{GRUV_DIR}/gtk-4.0/gtk.css": "gtk4.css",
+    f"{GRUV_DIR}/gtk-2.0/gtkrc": "gtk2.rc",
+    f"{GRUV_DIR}/color-schemes/DarfinOSGruvbox.colors": "kde.colors",
+    f"{GRUV_DIR}/starship.toml": "gruvbox-starship.toml",
+}
+GRUV_GTK_SETTINGS = (".config/gtk-3.0/settings.ini", ".config/gtk-4.0/settings.ini")
+GRUV_GTK_CSS = (".config/gtk-3.0/gtk.css", ".config/gtk-4.0/gtk.css")
+GRUV_GTK_FILES = (*GRUV_GTK_SETTINGS, *GRUV_GTK_CSS, ".gtkrc-2.0")
+GRUV_KDE_GLOBALS = ".config/kdeglobals"
+GRUV_KVANTUM_SELECTOR = ".config/Kvantum/kvantum.kvconfig"
+GRUV_KVANTUM_DIR = ".config/Kvantum/DarfinOSGruvbox"
+GRUV_KVANTUM_FILES = (f"{GRUV_KVANTUM_DIR}/DarfinOSGruvbox.kvconfig",
+                      f"{GRUV_KVANTUM_DIR}/DarfinOSGruvbox.svg")
+GRUV_TERMINAL_FILES = (".config/starship.toml", ".config/fish/conf.d/90-darfinos.fish")
+# Notebook assets are profile-owned; applying them does not touch the user's i3 config.
+GRUV_NOTEBOOK_FILES = tuple(f"{NOTEBOOK_STYLE_DIR}/{name}" for name in
+                            ("rofi.rasi", "dunstrc", "polybar.ini", "status.toml"))
+GRUV_SWAPS = {
+    "#20242b": "#282828", "#171a1f": "#1d2021", "#252930": "#32302f",
+    "#2c313a": "#3c3836", "#39404b": "#504945", "#454a54": "#665c54",
+    "#535c6a": "#7c6f64", "#303641": "#3c3836", "#13151a": "#1d2021",
+    "#626c7b": "#928374", "#9299a5": "#a89984", "#f2f2f2": "#ebdbb2",
+    "#ffffff": "#fbf1c7", "#a8adb7": "#a89984", "#c0c4cd": "#bdae93",
+    "#d3bc86": "#d79921", "#ff7b7b": "#fb4934", "#ffcb2e": GRUV_ACCENT,
+    "#4b4333": "#504945", "#bc9859": "#d79921", "#efd799": "#fbf1c7",
+}
 
 
 def _style_path(root: Path, relative: str) -> Path:
@@ -529,6 +566,9 @@ def _style_paths(profile: str) -> tuple[str, ...]:
                      ".config/fastfetch/config.jsonc", ".config/fastfetch/logo.png"),
         "i3-compacto": (".config/i3/config",),
         "adwaita-yellow": (*GLOBAL_THEME_ASSETS, *GLOBAL_GTK_FILES),
+        "gruvbox-dark": (*GRUV_ASSETS, *GRUV_GTK_FILES, GRUV_KDE_GLOBALS,
+                         GRUV_KVANTUM_SELECTOR, *GRUV_KVANTUM_FILES,
+                         *GRUV_TERMINAL_FILES, *GRUV_NOTEBOOK_FILES),
         "i3-notebook": (NOTEBOOK_I3_CONFIG, *(f"{NOTEBOOK_STYLE_DIR}/{name}" for name in NOTEBOOK_STYLE_FILES),
                         *NOTEBOOK_APPEARANCE, *NOTEBOOK_KDE_PATHS, NOTEBOOK_KVANTUM_SELECTOR, NOTEBOOK_KVANTUM_SVG, *NOTEBOOK_FASTFETCH_DEFAULTS),
         "workstation-1995": ("GNUstep/Library/WindowMaker/Styles/DarfinOS-1995.style",),
@@ -577,16 +617,170 @@ def _global_gtk_plan(root, current, source, accent):
     return tuple(files)
 
 
-def _notebook_kvantum_svg(data: bytes, accent: str) -> bytes:
-    """Replace KvDark's glossy widget paints with the Notebook's flat palette.
+NOTEBOOK_KVANTUM_PALETTE = {
+    "trough": "#303641", "border": "#454a54", "handle": "#c0c4cd",
+    "base": "#171a1f", "surface": "#2c313a", "pressed": "#4b4333",
+    "focus": "#39404b", "panel": "#20242b", "scroll": "#626c7b",
+    "scroll_focus": "#9299a5",
+}
+GRUV_KVANTUM_PALETTE = {
+    "trough": "#3c3836", "border": "#665c54", "handle": "#bdae93",
+    "base": "#1d2021", "surface": "#3c3836", "pressed": "#504945",
+    "focus": "#504945", "panel": "#282828", "scroll": "#7c6f64",
+    "scroll_focus": "#a89984",
+}
+
+
+def _rgb(color: str) -> str:
+    return ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))
+
+
+def _gruv_palette(text: str) -> str:
+    """Translate the Notebook graphite scale into the captured Gruvbox scale."""
+    text = text.replace("DarfinOS Notebook", "DarfinOS Gruvbox Dark")
+    for old, new in GRUV_SWAPS.items():
+        text = text.replace(old, new).replace(_rgb(old), _rgb(new))
+    return text
+
+
+GRUV_KDE_COLORS = {
+    "Colors:Window": {"BackgroundNormal": "#282828", "BackgroundAlternate": "#32302f",
+                      "ForegroundNormal": "#ebdbb2", "ForegroundInactive": "#a89984",
+                      "ForegroundActive": "{{ .accent }}", "ForegroundLink": "#cbd321",
+                      "DecorationFocus": "{{ .accent }}", "DecorationHover": "{{ .accent }}"},
+    "Colors:View": {"BackgroundNormal": "#1d2021", "BackgroundAlternate": "#32302f",
+                    "ForegroundNormal": "#ebdbb2", "ForegroundInactive": "#a89984",
+                    "ForegroundActive": "{{ .accent }}", "ForegroundLink": "#cbd321",
+                    "DecorationFocus": "{{ .accent }}", "DecorationHover": "{{ .accent }}"},
+    "Colors:Button": {"BackgroundNormal": "#3c3836", "BackgroundAlternate": "#504945",
+                      "ForegroundNormal": "#ebdbb2", "ForegroundActive": "{{ .accent }}",
+                      "ForegroundLink": "#cbd321", "DecorationFocus": "{{ .accent }}",
+                      "DecorationHover": "{{ .accent }}"},
+    "Colors:Selection": {"BackgroundNormal": "#626519", "BackgroundAlternate": "#7b8014",
+                         "ForegroundNormal": "#fbf1c7", "ForegroundActive": "{{ .accent }}",
+                         "ForegroundInactive": "#a89984", "ForegroundLink": "#cbd321",
+                         "DecorationFocus": "{{ .accent }}", "DecorationHover": "{{ .accent }}"},
+    "Colors:Tooltip": {"BackgroundNormal": "#282828", "BackgroundAlternate": "#32302f",
+                       "ForegroundNormal": "#ebdbb2", "ForegroundLink": "#cbd321",
+                       "DecorationFocus": "{{ .accent }}", "DecorationHover": "{{ .accent }}"},
+    "Colors:Complementary": {"BackgroundNormal": "#282828", "ForegroundNormal": "#ebdbb2",
+                             "ForegroundActive": "{{ .accent }}", "ForegroundLink": "#cbd321",
+                             "DecorationFocus": "{{ .accent }}", "DecorationHover": "{{ .accent }}"},
+}
+GRUV_KV_EXTRA_SWAPS = {
+    "white": "#ebdbb2", "black": "#1d2021", "#000000": "#1d2021",
+    "#2E2E2E": "#1d2021", "#383838": "#32302f", "#3D3D3E": "#282828",
+    "#646464": "#7c6f64", "#555555": "#665c54", "#1e1e1e": "#1d2021",
+    "#3C3C3C": "#3c3836", "#c3c3c3": "#7b8014", "#b9b9b9": "#626519",
+    "#A0A0A0": "#a89984", "#2EB8E6": "#cbd321", "#FF6666": "#fb4934",
+}
+GRUV_KV_CONFIG_COLORS = {
+    "window.color": "#282828", "base.color": "#1d2021", "alt.base.color": "#32302f",
+    "button.color": "#3c3836", "light.color": "#7c6f64", "mid.light.color": "#665c54",
+    "dark.color": "#1d2021", "mid.color": "#3c3836", "inactive.highlight.color": "#626519",
+    "text.color": "#ebdbb2", "window.text.color": "#ebdbb2", "button.text.color": "#ebdbb2",
+    "disabled.text.color": "#a89984", "tooltip.text.color": "#ebdbb2",
+    "highlight.text.color": "#1d2021", "link.color": "#cbd321",
+    "link.visited.color": "#d79921", "progress.indicator.text.color": "#1d2021",
+}
+
+
+def _gruvbox_plan(root, current, source, accent: str):
+    """One captured Gruvbox palette applied to GTK, Qt, KDE, shell and Notebook."""
+    theme = source / "themes/i3-notebook"
+    rgb_accent = _rgb(accent)
+    files = []
+    for relative, name in GRUV_ASSETS.items():
+        text = (source / "themes/gruvbox-dark" / name).read_text(encoding="utf-8") \
+            if name.endswith(".toml") else (theme / name).read_text(encoding="utf-8")
+        if name == "kde.colors":
+            data = _gruv_palette(text).replace("{{ .accent }}", rgb_accent).encode()
+        else:
+            text = _gruv_palette(text)
+            if name == "gtk2.rc":
+                # The cursor belongs to the session, not to this palette.
+                text = "\n".join(line for line in text.splitlines()
+                                 if not line.startswith("gtk-cursor-")) + "\n"
+            data = _render_style(text, accent)
+        files.append(data)
+
+    for relative in GRUV_GTK_SETTINGS:
+        data = current[relative]
+        for key, value in (("gtk-theme-name", "Adwaita"),
+                           ("gtk-font-name", "OpenMono 10"),
+                           ("gtk-monospace-font-name", "OpenMono Nerd 10"),
+                           ("gtk-icon-theme-name", "Gruvbox-Plus-Dark"),
+                           ("gtk-application-prefer-dark-theme", "true")):
+            data = _edit_ini(data, "Settings", key, value)
+        files.append(data)
+
+    # The generated CSS is inert unless the live gtk.css imports it. Keep any
+    # other user CSS and replace only our managed block, as in the global profile.
+    for version, relative in zip((3, 4), GRUV_GTK_CSS):
+        asset = _style_path(root, f"{GRUV_DIR}/gtk-{version}.0/gtk.css").as_uri()
+        text = (current[relative] or b"").decode()
+        text = re.sub(r"(?ms)^/\* DarfinOS Gruvbox \*/\n.*?^/\* End DarfinOS Gruvbox \*/\n?", "", text)
+        block = f'/* DarfinOS Gruvbox */\n@import url("{asset}");\n/* End DarfinOS Gruvbox */\n'
+        files.append((text + ("\n" if text and not text.endswith("\n") else "") + block).encode())
+
+    text = (current[GRUV_GTK_FILES[-1]] or b"").decode()
+    text = re.sub(r"(?ms)^# DarfinOS global appearance\n.*?^# End DarfinOS global appearance\n?", "", text)
+    asset = str(_style_path(root, f"{GRUV_DIR}/gtk-2.0/gtkrc")).replace("\\", "\\\\").replace('"', '\\"')
+    files.append((text + ("\n" if text and not text.endswith("\n") else "") +
+                  f'# DarfinOS global appearance\ninclude "{asset}"\n'
+                  '# End DarfinOS global appearance\n').encode())
+
+    kde = current[GRUV_KDE_GLOBALS]
+    for group, keys in GRUV_KDE_COLORS.items():
+        for key, color in keys.items():
+            value = rgb_accent if color == "{{ .accent }}" else _rgb(color)
+            kde = _edit_ini(kde, group, key, value)
+    for group, key, value in (("General", "AccentColor", rgb_accent),
+                              ("General", "ColorScheme", "DarfinOSGruvbox"),
+                              ("General", "font", "OpenMono,10,-1,5,50,0,0,0,0,0"),
+                              ("General", "fixed", "OpenMono Nerd,11,-1,5,50,0,0,0,0,0"),
+                              ("KDE", "widgetStyle", "kvantum"),
+                              ("UiSettings", "ColorScheme", "DarfinOSGruvbox")):
+        kde = _edit_ini(kde, group, key, value)
+    files.append(kde)
+
+    files.append(_edit_ini(current[GRUV_KVANTUM_SELECTOR], "General", "theme", "DarfinOSGruvbox"))
+
+    base = KVANTUM_BASE
+    config = _style_read(base / "KvDark.kvconfig")
+    svg = _style_read(base / "KvDark.svg")
+    if config is None or svg is None:
+        raise ValueError("Instale lab_kvantum para usar o tema KvDark como base do Gruvbox.")
+    config = _edit_ini(config, "GeneralColors", "highlight.color", accent)
+    config = _edit_ini(config, "%General", "comment", "DarfinOS Gruvbox Dark (based on KvDark by Tsu Jan)")
+    for key, color in GRUV_KV_CONFIG_COLORS.items():
+        config = _edit_ini(config, "GeneralColors", key, color)
+    config_text = config.decode()
+    for old, new in GRUV_KV_EXTRA_SWAPS.items():
+        config_text = config_text.replace(old, new)
+    config_text = config_text.replace("text.shadow=true", "text.shadow=false")
+    files.append(config_text.encode())
+    files.append(_notebook_kvantum_svg(svg, accent, GRUV_KVANTUM_PALETTE))
+
+    files.append(_render_style((source / "themes/gruvbox-dark/gruvbox-starship.toml").read_text(encoding="utf-8"), accent))
+    files.append(b"if status is-interactive; and type -q starship\n    starship init fish | source\nend\n")
+
+    for name in ("rofi.rasi", "dunstrc", "polybar.ini", "status.toml"):
+        files.append(_render_style(_gruv_palette((theme / name).read_text(encoding="utf-8")), accent))
+    return {rel: (current[rel], data) for rel, data in zip(_style_paths("gruvbox-dark"), files)}
+
+
+def _notebook_kvantum_svg(data: bytes, accent: str, palette: dict | None = None) -> bytes:
+    """Replace KvDark's glossy widget paints with a flat palette.
 
     Geometry, opacity, masks and indicator drawings stay upstream. Recoloring
     QPalette alone leaves these SVG gradients visible in Dolphin and Qt apps.
     """
+    p = palette or NOTEBOOK_KVANTUM_PALETTE
     tree = ET.fromstring(data)
     ET.register_namespace("", "http://www.w3.org/2000/svg")
     ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
-    for identifier, color in (("slider-normal", "#303641"), ("slider-toggled", accent)):
+    for identifier, color in (("slider-normal", p["trough"]), ("slider-toggled", accent)):
         if not any(node.get("id") == identifier for node in tree):
             # Missing centers otherwise use embedded glossy/blue artwork.
             ET.SubElement(tree, "{http://www.w3.org/2000/svg}rect",
@@ -599,26 +793,26 @@ def _notebook_kvantum_svg(data: bytes, accent: str) -> bytes:
             return accent, accent
         if name.startswith(("button-", "tbutton-")):
             state = name.split("-", 2)[1]
-            surface = {"focused": "#39404b", "pressed": "#4b4333", "toggled": "#4b4333"}.get(state, "#2c313a")
-            return surface, accent if state in ("focused", "pressed", "toggled") else "#454a54"
+            surface = {"focused": p["focus"], "pressed": p["pressed"], "toggled": p["pressed"]}.get(state, p["surface"])
+            return surface, accent if state in ("focused", "pressed", "toggled") else p["border"]
         if name.startswith(("lineedit-", "border-lineedit-", "expand-lineedit-")):
-            return "#171a1f", accent if "-focused" in name else "#454a54"
+            return p["base"], accent if "-focused" in name else p["border"]
         if name.startswith("slidercursor-"):
-            color = "#454a54" if "-disabled" in name else accent if any(state in name for state in ("-focused", "-pressed")) else "#c0c4cd"
-            return color, "#454a54"
+            color = p["border"] if "-disabled" in name else accent if any(state in name for state in ("-focused", "-pressed")) else p["handle"]
+            return color, p["border"]
         if name.startswith("scrollbarslider-"):
-            color = accent if "-pressed" in name else "#9299a5" if "-focused" in name else "#626c7b"
+            color = accent if "-pressed" in name else p["scroll_focus"] if "-focused" in name else p["scroll"]
             return color, color
         if name.startswith(("slider-", "scrollbargroove-")):
-            return "#303641", "#454a54"
+            return p["trough"], p["border"]
         if name.startswith(("checkbox-", "radio-")):
-            return "#2c313a", accent if any(state in name for state in ("-focused", "-checked", "-tristate")) else "#454a54"
+            return p["surface"], accent if any(state in name for state in ("-focused", "-checked", "-tristate")) else p["border"]
         if name.startswith(("tab-", "floating-tab-")):
-            return "#2c313a" if "-toggled" in name else "#20242b", "#454a54"
+            return p["surface"] if "-toggled" in name else p["panel"], p["border"]
         if name.startswith(("toolbar-", "tabframe-", "tabBarFrame-", "group-")):
-            return "#20242b", "#454a54"
+            return p["panel"], p["border"]
         if name.startswith(("header-", "splitter-grip-", "resize-grip-")):
-            return "#454a54", "#454a54"
+            return p["border"], p["border"]
         return None
 
     gradient = re.compile(r"(?<![\w-])(fill|stroke)\s*:\s*url\(#[^)]+\)")
@@ -692,6 +886,8 @@ def _style_plan(profile: str, root: Path, accent: str) -> dict[str, tuple[bytes 
     source = Path(__file__).resolve().parent
     if profile == "adwaita-yellow":
         files = _global_gtk_plan(root, current, source, accent)
+    elif profile == "gruvbox-dark":
+        return _gruvbox_plan(root, current, source, accent)
     elif profile == "terminal":
         files = (
             b"if status is-interactive; and type -q starship\n    starship init fish | source\nend\n",
@@ -824,6 +1020,10 @@ def _style_hash(data: bytes | None) -> str | None:
 def _style_apply_report(profile: str, message: str) -> str:
     if profile == "adwaita-yellow":
         return message + "\nAparência GTK global salva. Reabra os aplicativos ou entre novamente na sessão para carregar o tema."
+    if profile == "gruvbox-dark":
+        return (message + "\nGruvbox Dark aplicado em GTK, Qt/Kvantum, KDE, shell e i3 Notebook."
+                "\nReabra os aplicativos; para Qt/Kvantum entre novamente na sessão SonicDE."
+                "\nO cursor da sessão e o logo do Fastfetch não foram alterados.")
     if profile != "i3-notebook":
         return message
     return (message + "\nAtive o visual com Super+Shift+C na sessão i3 (barra, fundo e cursor)."
@@ -1031,6 +1231,194 @@ def maintenance_notify() -> None:
         print("Nenhum arquivo de configuração pendente.")
 
 
+# Auditoria de uso: somente leitura. Nenhuma função aqui remove pacotes.
+AUDIT_CRITICAL = frozenset({
+    "base", "base-devel", "bash", "glibc", "gcc", "linux", "linux-headers", "linux-lts",
+    "linux-zen", "grub", "systemd", "pacman", "sudo", "networkmanager", "openssh",
+    "coreutils", "filesystem", "findutils", "grep", "sed", "gawk", "perl", "python",
+    "xz", "zlib", "openssl", "ca-certificates", "pacman-contrib", "reflector",
+    "linux-firmware", "intel-ucode", "amd-ucode", "efibootmgr", "plymouth",
+    "mesa", "libva-intel-driver", "vulkan-intel", "vulkan-radeon",
+    "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber",
+    "gst-plugin-pipewire", "alsa-lib", "alsa-plugins",
+})
+
+
+def _audit_lines(argv: list[str], timeout: int = 8, user: bool = False) -> list[str] | None:
+    if not shutil.which(argv[0]):
+        return None
+    try:
+        result = subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+                                check=False, env={**os.environ, "LC_ALL": "C"})
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout.splitlines() if result.returncode == 0 else None
+
+
+def _audit_evidence(home: Path) -> dict[str, list[str]]:
+    running = _audit_lines(["ps", "-eo", "comm="], timeout=5) or []
+    units = (_audit_lines(["systemctl", "list-unit-files", "--state=enabled",
+                           "--no-legend", "--plain"], timeout=8) or [])
+    user_units = (_audit_lines(["systemctl", "--user", "list-unit-files", "--state=enabled",
+                                "--no-legend", "--plain"], timeout=8) or [])
+    autostart = []
+    for folder in (home / ".config/autostart", Path("/etc/xdg/autostart")):
+        if folder.is_dir():
+            autostart += [p.stem for p in folder.glob("*.desktop") if not p.is_symlink()]
+    normalize = lambda value: re.sub(r"[^a-z0-9]", "", value.casefold())
+    unit_names = [line.split()[0].split("@")[0].split(".")[0]
+                  for line in units + user_units if line.strip()]
+    history = set()
+    for path in (home / ".local/share/fish/fish_history", home / ".bash_history",
+                 home / ".zsh_history", home / ".local/share/recently-used.xbel"):
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > 2_000_000:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for token in re.findall(r"[A-Za-z0-9_.-]{3,}", text):
+            history.add(normalize(token))
+    return {
+        "running": sorted({normalize(name) for name in running if name.strip()}),
+        "enabled_units": sorted({normalize(name) for name in unit_names if name}),
+        "autostart": sorted({normalize(name) for name in autostart}),
+        "history": sorted(history),
+    }
+
+
+def project_packages(source: Path | None = None) -> set[str]:
+    """Pacotes literais que o instalador DarfinOS sabe gerenciar."""
+    script = source or Path(__file__).resolve().parent / "DarfinOSInstallScript.sh"
+    if not script.is_file():
+        return set()
+    try:
+        text = script.read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    found = set()
+    calls = re.findall(r"\binstall_pkgs\s+((?:[^\n]*\\\n)*[^\n#]+)", text)
+    calls += re.findall(r"\brequired=\(([^)]*)\)", text)
+    for call in calls:
+        clean = call.replace("\\\n", " ")
+        try:
+            tokens = shlex.split(clean)
+        except ValueError:
+            tokens = clean.split()
+        for token in tokens:
+            if re.fullmatch(r"[A-Za-z0-9_.+@-]+", token):
+                found.add(token.casefold())
+    return found
+
+
+def usage_audit(home: Path | None = None, manifest: dict | None = None) -> dict:
+    """Relatório somente leitura: o que está instalado e o que parece sem uso.
+
+    "Sem uso" é heurística (processos, serviços habilitados, autostart e, se
+    fornecido, o manifesto do projeto). Nunca autoriza remoção automática.
+    """
+    root = home_dir(home)
+    pacman = shutil.which("pacman")
+    native = _audit_lines(["pacman", "-Qq"], timeout=8) if pacman else None
+    explicit = _audit_lines(["pacman", "-Qqe"], timeout=8) if pacman else None
+    orphans = _audit_lines(["pacman", "-Qqdt"], timeout=8) if pacman else None
+    foreign = _audit_lines(["pacman", "-Qqm"], timeout=8) if pacman else None
+    flatpak = _audit_lines(["flatpak", "list", "--app", "--columns=application"], timeout=10)
+
+    required_by: dict[str, list[str]] = {}
+    info = _audit_lines(["pacman", "-Qi"], timeout=15) if pacman else None
+    if info:
+        for block in "\n".join(info).split("\n\n"):
+            name = re.search(r"(?m)^Name\s*:\s*(\S+)", block)
+            needed = re.search(r"(?m)^Required By\s*:\s*(.*)$", block)
+            if name:
+                value = needed[1].strip() if needed else ""
+                required_by[name[1]] = value.split() if value and value != "None" else []
+
+    evidence = _audit_evidence(root)
+    project = project_packages()
+    manifest_packages: set[str] = set()
+    if isinstance(manifest, dict):
+        for step in manifest.get("steps", []):
+            if not isinstance(step, dict):
+                continue
+            for package in step.get("packages", []):
+                if isinstance(package, dict) and isinstance(package.get("name"), str):
+                    manifest_packages.add(package["name"].casefold())
+
+    signals = set().union(*(set(values) for values in evidence.values())) if evidence else set()
+
+    def reason(name: str) -> list[str]:
+        token = re.sub(r"[^a-z0-9]", "", name.casefold())
+        found = []
+        for kind, values in evidence.items():
+            if token in values:
+                found.append(kind)
+        if name.casefold() in project or token in project:
+            found.append("projeto")
+        if name.casefold() in manifest_packages or token in manifest_packages:
+            found.append("manifest")
+        if name in AUDIT_CRITICAL:
+            found.append("critico")
+        if name.endswith(("-keyring", "-mirrorlist")) or "mirrorlist" in name:
+            found.append("repositorio")
+        if name.endswith(("-meta", "-firmware")) or "firmware" in name:
+            found.append("sistema")
+        if required_by.get(name):
+            found.append("requerido")
+        return found
+
+    candidates = [{"package": name, "evidence": reason(name), "required_by": required_by.get(name, [])}
+                  for name in (explicit or []) if not reason(name)]
+    orphans = orphans or []
+    suggestions = []
+    if orphans:
+        suggestions.append("sudo pacman -Rns " + " ".join(orphans[:40]) +
+                           (" ..." if len(orphans) > 40 else ""))
+    for item in candidates[:15]:
+        suggestions.append(f"sudo pacman -R {item['package']}  # revise antes")
+
+    return {
+        "read_only": True,
+        "tools": {"pacman": bool(pacman), "flatpak": bool(shutil.which("flatpak")),
+                  "systemctl": bool(shutil.which("systemctl"))},
+        "counts": {
+            "native": len(native) if native is not None else None,
+            "explicit": len(explicit) if explicit is not None else None,
+            "dependencies": (len(native) - len(explicit)) if native is not None and explicit is not None else None,
+            "orphan_dependencies": len(orphans) if pacman else None,
+            "foreign_aur": len(foreign) if foreign is not None else None,
+            "flatpak_apps": len(flatpak) if flatpak is not None else None,
+        },
+        "orphan_dependencies": orphans,
+        "foreign_aur": foreign or [],
+        "flatpak_apps": flatpak or [],
+        "unused_candidates": candidates,
+        "evidence": evidence,
+        "suggestions": suggestions,
+        "note": ("Nenhum comando foi executado. 'Sem evidência' é heurística: "
+                 "um pacote pode ser necessário para outro app, um script ou um dispositivo."),
+    }
+
+
+def usage_report(audit: dict) -> str:
+    lines = ["DarfinOS · auditoria de uso (somente leitura, sem sudo)", ""]
+    for key, value in audit["counts"].items():
+        lines.append(f"  {key}: {'indisponível' if value is None else value}")
+    lines += ["", f"Órfãos (pacman -Qdt): {len(audit['orphan_dependencies'])}",
+              *("  " + name for name in audit["orphan_dependencies"][:40]),
+              "", f"Candidatos sem evidência de uso: {len(audit['unused_candidates'])}"]
+    for item in audit["unused_candidates"][:40]:
+        required = (" requerido por: " + ", ".join(item["required_by"][:3])) if item["required_by"] else ""
+        lines.append(f"  {item['package']}{required}")
+    lines += ["", "AUR/foreign: " + str(len(audit["foreign_aur"])),
+              "Flatpak: " + str(len(audit["flatpak_apps"])),
+              "", "Comandos sugeridos (NÃO executados):",
+              *("  " + item for item in audit["suggestions"]),
+              "", audit["note"]]
+    return "\n".join(lines)
+
+
 def xfce_look(apply: bool = False) -> str:
     query = shutil.which("xfconf-query")
     if not query:
@@ -1084,6 +1472,10 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="action", required=True)
     status = sub.add_parser("status", help="Estado do sistema (somente leitura)")
     status.add_argument("--json", action="store_true")
+    usage = sub.add_parser("usage", help="Auditoria de uso de pacman/AUR/Flatpak (não remove nada)")
+    usage.add_argument("--json", action="store_true")
+    usage.add_argument("--manifest", type=Path,
+                       help="JSON do TUI (--manifest) para marcar pacotes usados pelo projeto")
     maintenance = sub.add_parser("maintenance", help="Verificar Topgrade/Arch-Update sem executar")
     maintenance.add_argument("--json", action="store_true")
     exp = sub.add_parser("profile-export", help="Exportar perfil para JSON")
@@ -1152,6 +1544,14 @@ def main(argv: list[str] | None = None) -> int:
                 print("DarfinOS · Diagnóstico local (somente leitura)")
                 for key, value in result.items():
                     print(f"  {key}: {value}")
+        elif args.action == "usage":
+            manifest = None
+            if args.manifest:
+                manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+                if not isinstance(manifest, dict):
+                    raise ValueError("Manifesto inválido")
+            result = usage_audit(manifest=manifest)
+            print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else usage_report(result))
         elif args.action == "maintenance":
             result = maintenance_status()
             if args.json:
