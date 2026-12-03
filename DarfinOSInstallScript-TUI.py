@@ -198,8 +198,8 @@ def compare_presets(steps: list[Step], base: str, target: str) -> dict:
             'note': 'Comparação declarativa entre presets; não detecta instalação real e não executa ações.'}
 
 def apply_preset(st: State, name: str) -> None:
-    if name == 'termux' and st.distribution != 'termux':
-        raise ValueError('Preset Termux exige Termux nativo.')
+    if name in ('termux', 'omarchy', 'cachyos') and name != st.distribution:
+        raise ValueError('Preset exige a distribuição ' + name)
     st.selected = preset_selection(name, st.steps)
     if st.distribution != 'arch' and name in ('full', 'desktop', 'i3', 'gaming', 'minimal'):
         st.selected -= {n for n in st.warnings if n.startswith('repo_') or n in ('xlibre', 'sonicde', 'desktop_extras', 'sysupgrade')}
@@ -1861,6 +1861,7 @@ def main() -> int:
             step = next((s for s in steps if s.name == args.explain), None)
             if step is None: ap.error('Etapa desconhecida: ' + args.explain)
             st = State(steps=steps, source='Consulta local', selected={step.name})
+            st.distribution, st.blocked, st.warnings = distribution_compatibility(script)
             load_package_preview(st, script)
             try:
                 checks = module_checks(script)
@@ -2025,11 +2026,10 @@ def main() -> int:
         # Nunca marcar Bedrock, firewall ou alterações avançadas por padrão.
         distro, blocked, warnings = distribution_compatibility(script)
         initial = distro if distro in ('cachyos', 'omarchy', 'termux') else 'minimal'
-        st = State(steps=steps, source=origin,
-                   selected=set() if args.empty else preset_selection(initial, steps),
-                   profile_name='manual' if args.empty else 'preset:' + initial,
-                   distribution=distro, blocked=blocked, warnings=warnings)
-        st.enforce_compatibility()
+        st = State(steps=steps, source=origin, selected=set(),
+                   profile_name='manual', distribution=distro, blocked=blocked, warnings=warnings)
+        if not args.empty:
+            apply_preset(st, initial)
         load_package_preview(st, script)
         inspect_steps(st)
         if args.preset:
