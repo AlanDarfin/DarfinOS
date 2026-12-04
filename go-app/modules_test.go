@@ -9,6 +9,7 @@ func TestModuleSelection(t *testing.T) {
  m,_,_=m.update(catalogMsg{catalog:moduleCatalog{Schema:1,Distribution:"arch",Steps:[]moduleStep{{ID:"base",Title:"Base"},{ID:"blocked",Title:"Bloqueado",Blocked:"incompatível"}}}})
  m,_,_=m.update(tea.KeyMsg{Type:tea.KeySpace})
  if len(m.ids())!=1 { t.Fatal("not selected") }
+ m,_,_=m.update(tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{'b'}})
  m,_,_=m.update(tea.KeyMsg{Type:tea.KeyDown})
  m,_,_=m.update(tea.KeyMsg{Type:tea.KeySpace})
  if len(m.ids())!=1 { t.Fatal("blocked selected") }
