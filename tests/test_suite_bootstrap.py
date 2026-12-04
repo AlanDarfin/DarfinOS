@@ -31,10 +31,7 @@ class ParallelBootstrapTests(unittest.TestCase):
                         "darfinos_workspace.py", "darfinos_native_bridge.py")
             with tarfile.open(archive, "w:gz") as tar:
                 for name in required:
-                    data = b'#!/bin/sh\\nprintf "%s\\\\n" "$XDG_CONFIG_HOME"\\n' if name == "darfinos" else b"fixture"
-                    data = data.replace(b"\\n", b"\n", 1) if name == "darfinos" else data
-                    if name == "darfinos":
-                        data = b'#!/bin/sh\nprintf "%s\\n" "$XDG_CONFIG_HOME"\n'
+                    data = b'#!/bin/sh\nprintf "%s\\n" "$XDG_CONFIG_HOME"\n' if name == "darfinos" else b"fixture"
                     m = tarfile.TarInfo(name)
                     m.size = len(data)
                     m.mode = 0o755 if name == "darfinos" else 0o644
@@ -47,6 +44,13 @@ class ParallelBootstrapTests(unittest.TestCase):
             curl.write_text('#!/bin/bash\nwhile [[ $# -gt 0 ]]; do if [[ $1 == --output ]]; then cp "$FIXTURE" "$2"; exit; fi; shift; done\nexit 1\n')
             curl.chmod(0o755)
             env = dict(os.environ, HOME=str(home), PATH=str(fake)+":"+os.environ["PATH"], FIXTURE=str(archive), PREFIX="")
+            corrupted = root / "corrupted.tar.gz"
+            corrupted.write_bytes(archive.read_bytes()[:-1] + b"x")
+            bad_env = dict(env, FIXTURE=str(corrupted))
+            bad = subprocess.run(["bash"], input=script, text=True, env=bad_env, capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertFalse((bin_dir / "darfinos-suite").exists())
+            self.assertFalse((home / ".local/share/darfinos-suite").exists())
             first = subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True)
             self.assertEqual(first.returncode, 0, first.stderr)
             launcher = bin_dir / "darfinos-suite"

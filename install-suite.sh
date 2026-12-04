@@ -94,7 +94,7 @@ chmod 700 "$work/install/run-suite"
 # No clobber even if another invocation created the destination while downloading.
 mv -T -n -- "$work/install" "$dest"
 [[ ! -e "$work/install" ]] || die "Diretório existente: $dest. Nada sobrescrito."
-ln -s -- "$dest/run-suite" "$launcher" || die "Não foi possível criar $launcher; instalação isolada preservada em $dest."
+ln -sT -- "$dest/run-suite" "$launcher" || die "Não foi possível criar $launcher; instalação isolada preservada em $dest."
 printf '\nInstalado: %s\nComando: darfinos-suite\n' "$dest"
 printf 'Caminho direto (se não estiver no PATH): %s\n' "$launcher"
 printf '%s\n' 'O DarfinOS original não foi substituído. Nenhuma configuração de shell ou pacote do sistema foi alterado.' 'A suíte não é uma sandbox: ações explícitas de configuração do sistema ainda afetam o host.'

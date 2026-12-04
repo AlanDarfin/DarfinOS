@@ -37,6 +37,7 @@ jobs:
         run: |
           bash -n DarfinOSInstallScript.sh
           bash -n install.sh
+          bash -n install-suite.sh
           bash -n scripts/termux.sh
 
       - name: Verificar compilação Python
