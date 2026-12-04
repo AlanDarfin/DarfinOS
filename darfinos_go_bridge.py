@@ -98,6 +98,21 @@ def labs_view():
             "note": "Labs: consulte risco e upstream. Planos são somente leitura."}
 
 
+def recovery_view(name):
+    import re
+    if not re.fullmatch(r"run-[0-9TZ]+\.json", name):
+        raise ValueError("Registro inválido.")
+    path = legacy.RUN_DIR / name
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 4*1024*1024:
+        raise ValueError("Registro inválido.")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if record.get("schema") != 1:
+        raise ValueError("Registro incompatível.")
+    retry, warning = legacy.recovery_selection(state(), SCRIPT, record)
+    return {"schema": 1, "selected": sorted(retry), "warning": warning,
+            "note": "Prévia de recuperação. Não executa novamente etapas nem altera o sistema."}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="action", required=True)
@@ -105,6 +120,10 @@ def main(argv=None):
     from darfinos_go_catalog import attach
     attach(sub)
     sub.add_parser("labs-catalog")
+    audit = sub.add_parser("audit-selection")
+    audit.add_argument("ids", nargs="+")
+    recovery = sub.add_parser("recovery-plan")
+    recovery.add_argument("name")
     lab = sub.add_parser("labs-plan")
     lab.add_argument("ids", nargs="+")
     for action in ("plan", "apply"):
@@ -117,7 +136,14 @@ def main(argv=None):
         if args.action.startswith("store-"):
             from darfinos_go_catalog import dispatch
             return dispatch(args)
-        if args.action == "labs-catalog":
+        if args.action == "audit-selection":
+            st = state(args.ids)
+            if not st.selected or not st.selected <= st.lookup.keys():
+                raise ValueError("Seleção inválida.")
+            value = legacy.audit_selected(st, SCRIPT)
+        elif args.action == "recovery-plan":
+            value = recovery_view(args.name)
+        elif args.action == "labs-catalog":
             value = labs_view()
         elif args.action == "labs-plan":
             rows = {x["id"]: x for x in labs_view()["steps"]}

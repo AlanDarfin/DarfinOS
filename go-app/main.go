@@ -211,7 +211,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
    if r.file=="" && len(r.args)>0 && r.args[0]=="workspace-native" {p:=newWorkspacePanel(m.width,m.height,m.prefs);m.workspace=&p;return m,p.load()}
    if r.file=="" && len(r.args)>0 && r.args[0]=="workspace-obsidian" {m.busy=true;m.viewing=true;m.reportTitle=r.title;m.offset=0;return m,func()tea.Msg{return workspaceObsidianReport()}}
    if r.file=="" && len(r.args)>0 && r.args[0]=="darsh-status" {m.busy=true;m.viewing=true;m.reportTitle=r.title;m.offset=0;m.output="Consultando Darsh...";return m,func()tea.Msg{return darshStatus(m.root)}}
-   if r.file=="" && len(r.args)>0 && r.args[0]=="runs" { monitor:=newRunMonitor(m.width,m.height,m.prefs); m.monitor=&monitor; return m,monitor.refresh() }
+   if r.file=="" && len(r.args)>0 && r.args[0]=="runs" { monitor:=newRunMonitor(m.width,m.height,m.prefs);monitor.root=m.root; m.monitor=&monitor; return m,monitor.refresh() }
    if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 && r.args[0]!="legacy-catalog" { child.kind=r.args[0] }; child.defaultPreset=child.kind==""; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
    if r.interactive {m.notice="Indisponível: interação ainda não migrada; nenhum terminal externo foi aberto.";return m,nil}
    m.busy=true
@@ -290,8 +290,7 @@ func run(args []string) int {
  if len(args)>0 && args[0]=="darsh" {return darshCLI(root,args[1:])}
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
  if len(args)>0 && args[0]=="native" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};return nativeCLI(s,args[1:])}
- if len(args)==1 && args[0]=="tui" && isMobile(){child:=newModules(root,80,24);child.kind="mobile";child.prefs=loadPrefs();_,err=tea.NewProgram(model{root:root,items:routes(true),width:80,height:24,prefs:child.prefs,modules:&child},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil{fmt.Fprintln(os.Stderr,err);return 1};return 0}
- if len(args)==1 && args[0]=="tui" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};p:=newNativePanel(s,80,24,loadPrefs());_,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,prefs:p.prefs,native:&p,nativeOpen:true},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil {fmt.Fprintln(os.Stderr,err);return 1};return 0 }
+ if len(args)==1&&args[0]=="tui"{mobile:=isMobile();_,err=tea.NewProgram(model{root:root,items:sections(mobile)[0].items,grouped:true,mobile:mobile,section:0,width:80,height:24,prefs:loadPrefs()},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil{fmt.Fprintln(os.Stderr,err);return 1};return 0}
  if len(args)>0 {
   if !legacyCLIAllowed(args) {fmt.Fprintln(os.Stderr,"Operação ainda indisponível no motor nativo; use darfinos native help.");return 2}
   var r route
