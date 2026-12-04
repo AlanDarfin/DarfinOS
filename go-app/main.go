@@ -155,6 +155,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
    return m,nil
   }
   switch key {
+  case "i": m.prefs.Icons=cycle(iconModes,m.prefs.iconMode()); m.notice=saveNotice(m.prefs)
   case "t": m.prefs.Theme=nextTheme(m.prefs.Theme); m.notice=saveNotice(m.prefs)
   case "c": m.prefs.Layout=nextLayout(m.prefs.Layout); m.notice=saveNotice(m.prefs)
   case "home": m.cursor=0
@@ -205,7 +206,7 @@ func (m model) View() string {
  muted:=colors.muted()
  selected:=colors.selected()
  var b strings.Builder
- b.WriteString(title.Render(fit("ϟ DarfinOS | Central de controle",w))+"\n")
+ b.WriteString(title.Render(fit(m.prefs.iconPrefix("bolt")+"DarfinOS | Central de controle",w))+"\n")
  if m.height<4 { return b.String()+fit("Amplie o terminal · q sair",w) }
  compact:=m.prefs.compact(m.width,m.height)
  if !compact { b.WriteString(muted.Render(fit("Seu Arch, minhas regras.",w))+"\n\n") }
@@ -216,11 +217,12 @@ func (m model) View() string {
  } else {
   start:=min(m.top,max(0,len(m.items)-1))
   for i:=start;i<min(len(m.items),start+m.pageSize());i++ {
-   if i==m.cursor { b.WriteString(selected.Render(fit("› "+m.items[i].title,w))+"\n") } else { b.WriteString(fit("  "+m.items[i].title,w)+"\n") }
+   label:=m.prefs.iconPrefix(routeIcon(m.items[i]))+m.items[i].title
+   if i==m.cursor { b.WriteString(selected.Render(fit(m.prefs.cursorPrefix(true)+label,w))+"\n") } else { b.WriteString(fit(m.prefs.cursorPrefix(false)+label,w)+"\n") }
   }
  }
  if !compact { b.WriteString("\n") }; b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
- footer:="↑↓ Enter · T tema · C layout · Q sair"; if m.viewing { footer="↑↓ rolar · Esc voltar · Q sair" }; if w<42 && !m.viewing { footer="↑↓ Enter T/C Q" }; b.WriteString(muted.Render(fit(footer,w)))
+ footer:="↑↓ Enter · T tema · C layout · I ícones · Q sair"; if m.viewing { footer="↑↓ rolar · Esc voltar · Q sair" }; if w<42 && !m.viewing { footer="↑↓ Enter T/C/I Q" }; b.WriteString(muted.Render(fit(footer,w)))
  return b.String()
 }
 

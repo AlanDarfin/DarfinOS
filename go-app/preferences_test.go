@@ -6,7 +6,7 @@ import (
 )
 func TestUIPrefs(t *testing.T) {
  t.Setenv("XDG_CONFIG_HOME",t.TempDir())
- p:=uiPrefs{Theme:"breeze",Layout:"compact"}
+ p:=uiPrefs{Theme:"breeze",Layout:"compact",Icons:"ascii"}
  if err:=savePrefs(p);err!=nil { t.Fatal(err) }
  if got:=loadPrefs();got!=p { t.Fatal(got) }
  if err:=savePrefs(uiPrefs{Theme:"bad",Layout:"auto"});err==nil { t.Fatal("invalid theme") }

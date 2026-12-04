@@ -9,7 +9,7 @@ import (
  "github.com/charmbracelet/lipgloss"
 )
 
-type uiPrefs struct { Theme string `json:"theme"`; Layout string `json:"layout"` }
+type uiPrefs struct { Theme string `json:"theme"`; Layout string `json:"layout"`; Icons string `json:"icons,omitempty"` }
 type palette struct { accent,mutedColor,selection string; mono bool }
 func paletteFor(theme string) palette {
  switch theme {
@@ -25,6 +25,7 @@ func (p palette) muted() lipgloss.Style { s:=lipgloss.NewStyle(); if !p.mono { s
 func (p palette) selected() lipgloss.Style { s:=p.title(); if p.mono { return s.Reverse(true) }; return s.Background(lipgloss.Color(p.selection)) }
 var themes=[]string{"gruvbox","darfinos","breeze","gruvbox-light","mono"}
 var layouts=[]string{"auto","compact","standard"}
+var iconModes=[]string{"nerd","ascii","off"}
 func containsString(values []string,v string) bool { for _,s:=range values { if s==v { return true } }; return false }
 func cycle(values []string,v string) string { for i,s:=range values { if s==v { return values[(i+1)%len(values)] } }; return values[0] }
 func nextTheme(v string) string { return cycle(themes,v) }
@@ -32,16 +33,16 @@ func nextLayout(v string) string { return cycle(layouts,v) }
 func (p uiPrefs) compact(w,h int) bool { return p.Layout=="compact" || w<55 || h<14 }
 func prefsPath() (string,error) { dir,err:=os.UserConfigDir(); if err!=nil { return "",err }; return filepath.Join(dir,"darfinos-app","ui.json"),nil }
 func loadPrefs() uiPrefs {
- p:=uiPrefs{Theme:"gruvbox",Layout:"auto"}
+ p:=uiPrefs{Theme:"gruvbox",Layout:"auto",Icons:"nerd"}
  path,err:=prefsPath(); if err!=nil { return p }
  f,err:=os.Open(path); if err!=nil { return p }; defer f.Close()
  st,err:=f.Stat(); if err!=nil || !st.Mode().IsRegular() || st.Size()>4096 { return p }
  var saved uiPrefs
- if json.NewDecoder(f).Decode(&saved)==nil { if containsString(themes,saved.Theme) { p.Theme=saved.Theme }; if containsString(layouts,saved.Layout) { p.Layout=saved.Layout } }
+ if json.NewDecoder(f).Decode(&saved)==nil { if containsString(themes,saved.Theme) { p.Theme=saved.Theme }; if containsString(layouts,saved.Layout) { p.Layout=saved.Layout }; if containsString(iconModes,saved.Icons) { p.Icons=saved.Icons } }
  return p
 }
 func savePrefs(p uiPrefs) error {
- if !containsString(themes,p.Theme) || !containsString(layouts,p.Layout) { return fmt.Errorf("preferência inválida") }
+ if p.Icons=="" { p.Icons="nerd" }; if !containsString(themes,p.Theme) || !containsString(layouts,p.Layout) || !containsString(iconModes,p.Icons) { return fmt.Errorf("preferência inválida") }
  path,err:=prefsPath(); if err!=nil { return err }
  if err=os.MkdirAll(filepath.Dir(path),0700);err!=nil { return err }
  f,err:=os.CreateTemp(filepath.Dir(path),".ui-*"); if err!=nil { return err }
@@ -51,11 +52,11 @@ func savePrefs(p uiPrefs) error {
  if err=f.Close();err!=nil { return err }
  return os.Rename(f.Name(),path)
 }
-func saveNotice(p uiPrefs) string { if err:=savePrefs(p);err!=nil { return "Preferência só nesta sessão: "+err.Error() }; return "Tema: "+p.Theme+" · Layout: "+p.Layout }
+func saveNotice(p uiPrefs) string { if err:=savePrefs(p);err!=nil { return "Preferência só nesta sessão: "+err.Error() }; return "Tema: "+p.Theme+" · Layout: "+p.Layout+" · Ícones: "+p.iconMode() }
 func uiCLI(args []string) int {
  p:=loadPrefs()
- if len(args)==0 { fmt.Printf("Tema: %s\nLayout: %s\n",p.Theme,p.Layout); return 0 }
- if len(args)!=2 { fmt.Fprintln(os.Stderr,"darfinos ui theme gruvbox|darfinos|breeze|gruvbox-light|mono; darfinos ui layout auto|compact|standard");return 2 }
- switch args[0] { case "theme": p.Theme=args[1]; case "layout": p.Layout=args[1]; default: return 2 }
+ if len(args)==0 { fmt.Printf("Tema: %s\nLayout: %s\nÍcones: %s\n",p.Theme,p.Layout,p.iconMode()); return 0 }
+ if len(args)!=2 { fmt.Fprintln(os.Stderr,"darfinos ui theme gruvbox|darfinos|breeze|gruvbox-light|mono; darfinos ui layout auto|compact|standard; darfinos ui icons nerd|ascii|off");return 2 }
+ switch args[0] { case "theme": p.Theme=args[1]; case "layout": p.Layout=args[1]; case "icons": if !containsString(iconModes,args[1]) { fmt.Fprintln(os.Stderr,"Use nerd, ascii ou off."); return 2 }; p.Icons=args[1]; default: return 2 }
  if err:=savePrefs(p);err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }; return 0
 }

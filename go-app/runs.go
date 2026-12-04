@@ -74,7 +74,7 @@ func (m runMonitor) update(msg tea.Msg)(runMonitor,tea.Cmd,bool) {
 func (m runMonitor) view() string {
  w:=max(1,m.width);p:=paletteFor(m.prefs.Theme)
  var b strings.Builder
- b.WriteString(p.title().Render(fit("ϟ Progresso e histórico",w))+"\n")
+ b.WriteString(p.title().Render(fit(m.prefs.iconPrefix("history")+"Progresso e histórico",w))+"\n")
  if m.height<5 {return b.String()+fit("Esc voltar",w)}
  if m.err!=nil{return b.String()+fit(safeText(m.err.Error()),w)+"\nEsc voltar"}
  if len(m.record.Selected)==0{return b.String()+fit("Nenhuma execução registrada.",w)+"\nEsc voltar"}
@@ -85,7 +85,7 @@ func (m runMonitor) view() string {
  b.WriteString(p.title().Render(fit(strings.Repeat("=",filled)+strings.Repeat("-",barWidth-filled),w))+"\n")
  start:=min(m.offset,max(0,total-max(1,m.height-5)))
  for _,name:=range m.record.Selected[start:min(total,start+max(1,m.height-5))]{
-  b.WriteString(fit(safeText(m.record.Statuses[name]+" "+name),w)+"\n")
+  b.WriteString(fit(m.prefs.iconPrefix(runIcon(m.record.Statuses[name]))+safeText(m.record.Statuses[name]+" "+name),w)+"\n")
  }
  b.WriteString(p.muted().Render(fit("←→ Execução · ↑↓ Rolar · Esc",w)))
  return b.String()

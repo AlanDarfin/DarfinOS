@@ -144,8 +144,13 @@ termux_shells() {
   cat > "$work/darfinos.fish" <<'FISH'
 # DarfinOS terminal helpers; original config.fish remains intact.
 if status is-interactive
-    if test -r "$HOME/.config/fish/themes/DarfinOS.theme"
-        source "$HOME/.config/fish/themes/DarfinOS.theme"
+    # config.fish runs after conf.d and can restore old colors. Apply once at
+    # the first prompt, after startup, without overriding changes made later.
+    function __darfinos_termux_palette --on-event fish_prompt
+        if test -r "$HOME/.config/fish/themes/DarfinOS.theme"
+            source "$HOME/.config/fish/themes/DarfinOS.theme"
+        end
+        functions --erase __darfinos_termux_palette
     end
     for dir in "$HOME/.cargo/bin" "$HOME/.local/bin" "$HOME/go/bin"
         if test -d "$dir"
@@ -178,25 +183,25 @@ FISH
 termux_terminal_extras() {
   cat > "$work/colors.properties" <<'COLORS'
 # DarfinOS: dark graphite / warm yellow
-background=#16181c
-foreground=#e9e4d8
-cursor=#ffcb2e
-color0=#16181c
-color1=#e06c75
-color2=#98c379
-color3=#ffcb2e
-color4=#83a8d8
-color5=#c678dd
-color6=#56b6c2
-color7=#e9e4d8
-color8=#696d75
-color9=#f38b91
-color10=#b6d68c
-color11=#ffe079
-color12=#a5c7ed
-color13=#d6a4e8
-color14=#83d1d9
-color15=#ffffff
+background=#282828
+foreground=#ebdbb2
+cursor=#ffc000
+color0=#282828
+color1=#cc241d
+color2=#98971a
+color3=#d79921
+color4=#458588
+color5=#b16286
+color6=#689d6a
+color7=#a89984
+color8=#928374
+color9=#fb4934
+color10=#b8bb26
+color11=#fabd2f
+color12=#83a598
+color13=#d3869b
+color14=#8ec07c
+color15=#ebdbb2
 COLORS
   local bundled
   bundled="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/themes/gruvbox-dark/gruvbox-starship.toml"
@@ -204,7 +209,7 @@ COLORS
     :
   else
     [[ -f "$bundled" && ! -L "$bundled" ]] || return 1
-    cp -- "$bundled" "$work/starship.toml" || return 1
+    sed 's/{{ \.accent }}/#689d6a/g' "$bundled" > "$work/starship.toml" || return 1
   fi
 
   # Termux checks this marker before it launches the selected shell.

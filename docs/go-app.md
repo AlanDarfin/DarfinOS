@@ -141,3 +141,7 @@ This path requires no Go compiler. It requires network access for attestation ve
 ## Monitoramento e integração de PRs antigos
 
 A tela Go "Progresso e histórico de instalação" lê apenas os registros locais estruturados, atualizando automaticamente a execução mais recente e permitindo consultar as anteriores. Não lê nem captura senhas. As instalações interativas continuam delegadas ao monitor PTY clássico para preservar prompts arbitrários, sudo e recuperação. O Termux reutiliza a paleta Fish e o preset Starship Gruvbox Rainbow, com fallback local e migração apenas do hook Fastfetch legado reconhecido. A rolagem clássica mantém a posição textual após redimensionar.
+
+## Ícones Nerd Font
+
+A TUI usa ícones Nerd Font (Font Awesome) por padrão nos menus, catálogo, planos e histórico. OpenMono Nerd ou outra Nerd Font precisa estar selecionada no terminal. Na tela inicial, I alterna Nerd Font, ASCII e sem ícones; o estado das seleções continua visível. A preferência é persistente. Também disponível por `darfinos ui icons nerd`, `darfinos ui icons ascii` e `darfinos ui icons off`. Não instala nem modifica fontes automaticamente.

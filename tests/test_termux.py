@@ -48,3 +48,31 @@ class TermuxTests(unittest.TestCase):
         self.assertIn("themes/fish/DarfinOS.theme", BACKEND)
         self.assertTrue((ROOT / "themes/gruvbox-dark/gruvbox-starship.toml").is_file())
         self.assertIn("Hook Fastfetch personalizado preservado", BACKEND)
+
+    def test_warm_shell_palette(self):
+        theme = (ROOT / "themes/fish/DarfinOS.theme").read_text()
+        for name, color in (("command","FF9400"),("keyword","FF9400"),("param","FFC000"),("option","FFC000"),("quote","BF9C30")):
+            self.assertIn("set --global fish_color_" + name + " " + color, theme)
+        self.assertIn("function __darfinos_termux_palette --on-event fish_prompt", BACKEND)
+        self.assertIn("functions --erase __darfinos_termux_palette", BACKEND)
+        self.assertIn("color11=#fabd2f", BACKEND)
+        self.assertIn("color3=#d79921", BACKEND)
+
+    def test_palette_after_config(self):
+        import shutil
+        fish = shutil.which("fish")
+        if not fish:
+            self.skipTest("fish unavailable")
+        start = BACKEND.index("    function __darfinos_termux_palette")
+        end = BACKEND.index("    for dir", start)
+        hook = BACKEND[start:end]
+        with tempfile.TemporaryDirectory() as tmp:
+            home = pathlib.Path(tmp)
+            dest = home / ".config/fish/themes/DarfinOS.theme"
+            dest.parent.mkdir(parents=True)
+            dest.write_bytes((ROOT / "themes/fish/DarfinOS.theme").read_bytes())
+            code = hook + "\nset -g fish_color_command blue\nset -g fish_color_option white\nemit fish_prompt\necho $fish_color_command $fish_color_option\nset -g fish_color_command green\nemit fish_prompt\necho $fish_color_command"
+            import os
+            env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(home / ".config"))
+            result = subprocess.run([fish, "--no-config", "-c", code], env=env, capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["FF9400 FFC000", "green"])

@@ -7,7 +7,7 @@ const bashCompletion = `_darfinos_complete() {
   local cur="${COMP_WORDS[COMP_CWORD]}" words=""
   case "${COMP_WORDS[1]}" in
     update) words="check install rollback pause resume" ;;
-    ui) words="theme layout" ;;
+    ui) words="theme layout icons" ;;
     performance) words="list plan apply game energy" ;;
     integrate) words="desktop bash fish zsh" ;;
     completion) words="bash fish zsh" ;;
@@ -17,6 +17,7 @@ const bashCompletion = `_darfinos_complete() {
     case "${COMP_WORDS[1]} ${COMP_WORDS[2]}" in
       "ui theme") words="gruvbox darfinos breeze gruvbox-light mono" ;;
       "ui layout") words="auto compact standard" ;;
+      "ui icons") words="nerd ascii off" ;;
       "performance plan"|"performance apply") words="balanced gaming laptop workstation minimal" ;;
       "performance energy") words="performance power-saver" ;;
     esac
@@ -27,7 +28,8 @@ complete -F _darfinos_complete darfinos
 `
 const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate legacy'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
-complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout'
+complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons'
+complete -c darfinos -f -n '__fish_seen_subcommand_from icons' -a 'nerd ascii off'
 complete -c darfinos -f -n '__fish_seen_subcommand_from performance' -a 'list plan apply game energy balanced gaming laptop workstation minimal'
 complete -c darfinos -f -n '__fish_seen_subcommand_from completion integrate' -a 'bash fish zsh desktop'
 `
@@ -38,7 +40,7 @@ _darfinos() {
   else
     case "$words[2]" in
       update) _values 'action' check install rollback pause resume ;;
-      ui) _values 'preference' theme layout gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
+      ui) _values 'preference' theme layout icons nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
       performance) _values 'profile' list plan apply game energy balanced gaming laptop workstation minimal performance power-saver ;;
       completion|integrate) _values 'shell' bash fish zsh desktop ;;
       *) _files ;;

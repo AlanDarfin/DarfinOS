@@ -198,13 +198,13 @@ func (m moduleModel) detailLines() []string {
  if m.plan!=nil {
   p:=m.plan
   var b strings.Builder
-  fmt.Fprintf(&b,"Plano · %s\n%s\nDependências adicionadas: %s\n",p.Distribution,p.Note,strings.Join(p.Added,", "))
+  fmt.Fprintf(&b,"%sPlano · %s\n%s\nDependências adicionadas: %s\n",m.prefs.iconPrefix("clipboard"),p.Distribution,p.Note,strings.Join(p.Added,", "))
   for _,id:=range p.Steps {
    fmt.Fprintf(&b,"\n• %s\n",id)
-   if warning:=p.Warnings[id];warning!="" { fmt.Fprintf(&b,"  Aviso: %s\n",warning) }
+   if warning:=p.Warnings[id];warning!="" { fmt.Fprintf(&b,"  %sAviso: %s\n",m.prefs.iconPrefix("warning"),warning) }
    for _,pkg:=range p.Packages[id] { fmt.Fprintf(&b,"  %s\n",pkg) }
   }
-  if p.Denied!="" { fmt.Fprintf(&b,"\nBloqueado: %s\n",p.Denied) }; for _,cmd:=range p.Commands { fmt.Fprintf(&b,"\n> %s\n",cmd) }; s=b.String()
+  if p.Denied!="" { fmt.Fprintf(&b,"\n%sBloqueado: %s\n",m.prefs.iconPrefix("lock"),p.Denied) }; for _,cmd:=range p.Commands { fmt.Fprintf(&b,"\n> %s\n",cmd) }; s=b.String()
  }
  return model{width:m.width,output:safeText(s)}.lines()
 }
@@ -218,7 +218,7 @@ func (m moduleModel) view() string {
  title:=colors.title()
  muted:=colors.muted()
  var b strings.Builder
- heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit("ϟ DarfinOS | "+heading,w))+"\n")
+ heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
  if m.height<5 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
  if m.plan!=nil || m.detail!="" {
@@ -228,15 +228,13 @@ func (m moduleModel) view() string {
  } else {
   search:=m.search
   if m.editing { search+="▏" }
-  group:=m.group; if group=="" { group="Todos" }; status:=[]string{"Todos","Instalados","Selecionáveis"}[m.statusFilter]; b.WriteString(fit("Busca: "+safeText(search)+" | "+group+" / "+status,w)+"\n")
+  group:=m.group; if group=="" { group="Todos" }; status:=[]string{"Todos","Instalados","Selecionáveis"}[m.statusFilter]; b.WriteString(fit(m.prefs.iconPrefix("search")+"Busca: "+safeText(search)+" | "+group+" / "+status,w)+"\n")
   rows:=m.visible()
   start:=min(m.top,len(rows))
   for i:=start;i<min(len(rows),start+m.page());i++ {
-   s:=rows[i]; mark:="[ ]"
-   if m.selected[s.ID] { mark="[x]" }
-   if s.Blocked!="" { mark="[-]" }
-   prefix:="  ";if i==m.cursor { prefix="› " }
-   status:=""; if s.Status!="" { status=" · "+statusLabel(s.Status) }; line:=fit(prefix+mark+" "+safeText(s.Title)+status,w)
+   s:=rows[i]; mark:=m.prefs.selectionMark(m.selected[s.ID],s.Blocked!="")
+   prefix:=m.prefs.cursorPrefix(i==m.cursor)
+   status:=""; if s.Status!="" { status=" · "+m.prefs.iconPrefix(statusIcon(s.Status))+statusLabel(s.Status) }; line:=fit(prefix+mark+" "+m.prefs.iconPrefix(kindIcon(m.kind))+safeText(s.Title)+status,w)
    if i==m.cursor { line=colors.selected().Render(line) } else if s.Blocked!="" { line=muted.Render(line) }
    b.WriteString(line+"\n")
   }
