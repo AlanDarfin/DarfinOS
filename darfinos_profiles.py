@@ -60,7 +60,7 @@ def style_report(ident):
     return changes,preview,digest(evidence)
 
 
-def plan(kind,ids):
+def plan(kind,ids,prepared_style=None):
     if len(ids)!=1: raise ValueError("Selecione exatamente um perfil.")
     ident=ids[0]
     c=catalog(kind); rows={x["id"]:x for x in c["steps"]}
@@ -80,7 +80,7 @@ def plan(kind,ids):
         commands=[shlex.join(cmd) for cmd in cmds]
         note="Perfil de ferramentas, não troca governador, serviços, kernel ou scheduler. Pacotes indisponíveis não serão instalados."
     else:
-        changes,preview,checksum=style_report(ident)
+        changes,preview,checksum=prepared_style if prepared_style is not None else style_report(ident)
         evidence={"style_sha256":checksum}
         packages={ident:sorted(changes)}
         warnings[ident]=preview

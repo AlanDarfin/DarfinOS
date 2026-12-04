@@ -41,3 +41,19 @@ class ProfileTests(unittest.TestCase):
         with patch.object(p.suite,"environment",return_value=env()),patch.object(p.os,"geteuid",return_value=1000),patch.object(p.shutil,"which",return_value="/usr/bin/powerprofilesctl"),patch.object(p.suite,"query",return_value=SimpleNamespace(returncode=0,stdout="* balanced:\n  power-saver:\n")):
             self.assertEqual(p.energy_command("power-saver",["sleep","10"]),["powerprofilesctl","launch","--profile","power-saver","--","sleep","10"])
             with self.assertRaises(ValueError): p.energy_command("performance",["sleep","10"])
+
+    def test_user_style_apply_and_restore(self):
+        import tempfile
+        import os
+        import darfinos_go_catalog as c
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"HOME":tmp}), patch.object(p.suite,"environment",return_value=env()), patch.object(os,"geteuid",return_value=1000):
+            report,_=c.plan("styles",["terminal"])
+            with self.assertRaises(ValueError): c.apply_user_plan("styles",["terminal"],"invalid")
+            self.assertFalse(p.control.style_history())
+            result=c.apply_user_plan("styles",["terminal"],report["token"])
+            self.assertIn("Perfil aplicado",result)
+            run=p.control.style_history()[0]
+            undo,_=c.plan("style-undo",[run])
+            with self.assertRaises(ValueError): c.apply_user_plan("style-undo",[run],"invalid")
+            self.assertIn("restaurado",c.apply_user_plan("style-undo",[run],undo["token"]))
+            with self.assertRaises(ValueError): c.apply_user_plan("performance",["gaming"],"anything")

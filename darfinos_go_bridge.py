@@ -29,22 +29,32 @@ def catalog():
     legacy.load_package_preview(st, SCRIPT)
     from dataclasses import replace
     presets = {"manual": []}
+    preset_info = {"manual": {"description": "Seleção manual", "blocked": "", "declared": []}}
     for name in legacy.PRESETS:
         candidate = replace(st, selected=set())
+        info = {"description": legacy.PRESETS[name][0], "blocked": "", "declared": sorted(legacy.preset_selection(name, st.steps))}
         try:
             legacy.apply_preset(candidate, name)
-        except ValueError:
+        except ValueError as exc:
+            info["blocked"] = str(exc)
+            preset_info[name] = info
             continue
         presets[name] = sorted(candidate.selected)
+        preset_info[name] = info
+    try:
+        checks = legacy.module_checks(SCRIPT)
+    except ValueError:
+        checks = {}
     initial = st.distribution if st.distribution in ("termux", "cachyos", "omarchy") else "manual"
-    return {"schema": 1, "distribution": st.distribution, "presets": presets, "defaultPreset": initial,
+    return {"schema": 1, "distribution": st.distribution, "presets": presets, "presetInfo": preset_info, "defaultPreset": initial,
             "steps": [{"id": s.name, "title": legacy.display_title(st, s),
                        "description": " · ".join(x for x in legacy.display_explanation(st,s) if x), "group": s.group,
                        "dependencies": st.required_deps(s),
                        "packages": ["%s (%s)" % (name, manager)
                                     for manager, name in st.packages.get(s.name, [])],
                        "blocked": st.blocked.get(s.name, ""),
-                       "warning": st.warnings.get(s.name, "")} for s in st.steps]}
+                       "status": "blocked" if s.name in st.blocked else checks.get(s.name, {}).get("status", "unknown").replace("missing", "not_detected"),
+                       "warning": " · ".join(x for x in (st.warnings.get(s.name, ""), checks.get(s.name, {}).get("reason", "")) if x)} for s in st.steps]}
 
 
 def plan(ids):
@@ -71,12 +81,51 @@ def plan(ids):
     return payload, cmd
 
 
+def labs_view():
+    st = state()
+    rows = []
+    for item in legacy.labs_catalog(SCRIPT):
+        step = item.get("step", "")
+        if not step or step not in st.lookup:
+            blocked = "Guia de referência; não possui instalador."
+        else:
+            blocked = st.blocked.get(step, "")
+        rows.append({"id": item["id"], "step": step, "title": item["id"],
+                     "description": item["description"] + "\n" + item["url"],
+                     "group": item["mode"], "warning": item["risk"], "blocked": blocked,
+                     "status": "blocked" if blocked else "unknown"})
+    return {"schema": 1, "distribution": st.distribution, "steps": rows,
+            "note": "Labs: consulte risco e upstream. Planos são somente leitura."}
+
+
+def recovery_view(name):
+    import re
+    if not re.fullmatch(r"run-[0-9TZ]+\.json", name):
+        raise ValueError("Registro inválido.")
+    path = legacy.RUN_DIR / name
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 4*1024*1024:
+        raise ValueError("Registro inválido.")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if record.get("schema") != 1:
+        raise ValueError("Registro incompatível.")
+    retry, warning = legacy.recovery_selection(state(), SCRIPT, record)
+    return {"schema": 1, "selected": sorted(retry), "warning": warning,
+            "note": "Prévia de recuperação. Não executa novamente etapas nem altera o sistema."}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("catalog")
     from darfinos_go_catalog import attach
     attach(sub)
+    sub.add_parser("labs-catalog")
+    audit = sub.add_parser("audit-selection")
+    audit.add_argument("ids", nargs="+")
+    recovery = sub.add_parser("recovery-plan")
+    recovery.add_argument("name")
+    lab = sub.add_parser("labs-plan")
+    lab.add_argument("ids", nargs="+")
     for action in ("plan", "apply"):
         sp = sub.add_parser(action)
         sp.add_argument("ids", nargs="+")
@@ -87,7 +136,21 @@ def main(argv=None):
         if args.action.startswith("store-"):
             from darfinos_go_catalog import dispatch
             return dispatch(args)
-        if args.action == "catalog":
+        if args.action == "audit-selection":
+            st = state(args.ids)
+            if not st.selected or not st.selected <= st.lookup.keys():
+                raise ValueError("Seleção inválida.")
+            value = legacy.audit_selected(st, SCRIPT)
+        elif args.action == "recovery-plan":
+            value = recovery_view(args.name)
+        elif args.action == "labs-catalog":
+            value = labs_view()
+        elif args.action == "labs-plan":
+            rows = {x["id"]: x for x in labs_view()["steps"]}
+            if not args.ids or any(i not in rows or rows[i]["blocked"] for i in args.ids):
+                raise ValueError("Lab indisponível; consulte os detalhes.")
+            value, _ = plan([rows[i]["step"] for i in args.ids])
+        elif args.action == "catalog":
             value = catalog()
         else:
             value, cmd = plan(args.ids)
