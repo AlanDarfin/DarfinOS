@@ -231,3 +231,7 @@ PR #37 676bd7f4 aprovado integralmente. Transporte DF1 privado e worker libalpm 
 ## Etapa 5 — revisão transacional Go
 
 PR #38 d4dba05 aprovado. Tela de segunda revisão integrada ao modelo de pacotes com Runner injetado somente em testes; produção continua bloqueada. Worker de laboratório DF2 cobre instalação/upgrade sintéticos além de remoção; não constitui atualização integral real. Autenticação Polkit, worker de host e homologação VM pendentes. Não mesclar/publicar.
+
+## Etapa 6 — fronteira Polkit e configuração
+
+PR #39 4f833d22 aprovado integralmente. Auditoria nativa da política Pacman e probe autorizado somente leitura, sem integração de execução produtiva. Política experimental separada; autenticação humana, configuração integral da libalpm e validação VM continuam pendentes. Não mesclar/publicar.

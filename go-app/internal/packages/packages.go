@@ -43,7 +43,7 @@ type Plan struct {
 type Output struct {Stdout, Stderr string}
 type Query func(context.Context,string,...string)(Output,error)
 type Service struct {Detect func(context.Context)suite.Platform; Query Query; Locked func(string)(bool,error)}
-type inventory struct {platform suite.Platform; entries []Entry; installed map[string]string; fingerprint string; locked bool}
+type inventory struct {platform suite.Platform; entries []Entry; installed map[string]string; fingerprint, configDigest string; locked bool}
 
 func New() Service {return Service{Detect:suite.Detect,Query:query,Locked:lockExists}}
 type capBuffer struct {buf bytes.Buffer; overflow bool; cap int}
@@ -105,6 +105,7 @@ func (s Service) inventory(ctx context.Context)(inventory,error){
  sync,e:=s.read(ctx,"pacman","-Sl","--color","never");if e!=nil{return v,e}
  v.installed,e=parseLocal(local);if e!=nil{return v,e};v.entries,e=parseSync(sync,v.platform.Repositories,v.installed);if e!=nil{return v,e}
  // Config may contain credentials. Only its digest is exposed, never raw config.
+ v.configDigest=hash(config)
  v.fingerprint=hash([]any{v.platform.ID,v.platform.Arch,v.platform.Repositories,hash(config),hash(local),hash(sync),db})
  v.locked,e=s.Locked(db);if e!=nil{return v,e};if v.locked{return v,fmt.Errorf("pacman iniciou transação; refaça a consulta")}
  return v,nil
