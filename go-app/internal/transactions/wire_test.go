@@ -11,7 +11,7 @@ import(
  "github.com/AlanDarfin/DarfinOS/go-app/internal/packages"
 )
 func TestProtocolRejectsUnexpectedFrames(t *testing.T){
- for _,line:=range []string{"DF2\tPREPARED","DF1","DF1\t"+strings.Repeat("x",5000)}{
+ for _,line:=range []string{"DF1\tPREPARED","DF2","DF2\t"+strings.Repeat("x",5000)}{
   s:=processSession{lines:bufio.NewScanner(strings.NewReader(line+"\n"))}
   s.lines.Buffer(make([]byte,1024),4096)
   if _,e:=s.read();e==nil{t.Fatal("accepted invalid frame")}
@@ -22,9 +22,9 @@ func TestWorkerResponseHelper(t *testing.T){
  scanner:=bufio.NewScanner(os.Stdin)
  if !scanner.Scan(){os.Exit(1)}
  f:=strings.Split(scanner.Text(),"\t")
- if len(f)!=5{os.Exit(1)}
+ if len(f)!=6{os.Exit(1)}
  // Return a syntactically valid but incorrect session identifier.
- fmt.Printf("DF1\tPREPARED\t%s\t%s\t%s\t1-1\n",strings.Repeat("0",32),f[3],f[4])
+ fmt.Printf("DF2\tPREPARED\t%s\t%s\tremove\t%s\tlocal\t1-1\t-\n",strings.Repeat("0",32),f[3],f[5])
  os.Exit(0)
 }
 func TestWorkerRejectsMismatchedNonce(t *testing.T){

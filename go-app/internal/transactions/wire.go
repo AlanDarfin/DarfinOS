@@ -31,7 +31,14 @@ type processSession struct {
  closeErr error
 }
 func (w processWorker) Prepare(ctx context.Context,r Request)(Session,error){
- if w.start==nil||r.Schema!=Schema||r.Mode!=packages.Remove||len(r.Targets)!=1||!pkg.MatchString(r.Targets[0])||!digest.MatchString(r.Snapshot){return nil,ErrUnavailable}
+ if w.start==nil||r.Schema!=Schema||!digest.MatchString(r.Snapshot){return nil,ErrUnavailable}
+ target:="-"
+ switch r.Mode{
+ case packages.Remove:if len(r.Targets)!=1||!pkg.MatchString(r.Targets[0]){return nil,ErrReview};target=r.Targets[0]
+ case packages.Install:if len(r.Targets)!=1||r.Targets[0]!="fixture/darfinos-fixture"{return nil,ErrUnavailable};target=r.Targets[0]
+ case packages.Upgrade:if len(r.Targets)!=0{return nil,ErrReview}
+ default:return nil,ErrUnavailable
+ }
  if err:=ctx.Err();err!=nil{return nil,err}
  nonce,e:=id();if e!=nil{return nil,e}
  cmd:=w.start()
@@ -45,7 +52,7 @@ func (w processWorker) Prepare(ctx context.Context,r Request)(Session,error){
  // Read one bounded response at a time. During preparation only, closing
  // stdin requests a graceful release; the lab worker has its own deadline.
  fail:=func(err error)(Session,error){if closeErr:=s.Close();closeErr!=nil{return s,errors.Join(err,closeErr)};return nil,err}
- if e=s.send("PREPARE",nonce,r.Snapshot,r.Targets[0]);e!=nil{return fail(e)}
+ if e=s.send("PREPARE",nonce,r.Snapshot,string(r.Mode),target);e!=nil{return fail(e)}
  type result struct{fields []string;err error}
  got:=make(chan result,1)
  go func(){f,e:=s.read();got<-result{f,e}}()
@@ -57,19 +64,23 @@ func (w processWorker) Prepare(ctx context.Context,r Request)(Session,error){
  case v:=<-got:
   f:=v.fields
   if v.err!=nil{return fail(v.err)}
-  if len(f)!=5||f[0]!="PREPARED"||f[1]!=nonce||f[2]!=r.Snapshot||f[3]!=r.Targets[0]||!ver.MatchString(f[4]){return fail(ErrReview)}
-  s.prepared=Prepared{Schema:Schema,Mode:r.Mode,Snapshot:r.Snapshot,Complete:true,Changes:[]Change{{Name:f[3],Repository:"local",Before:f[4]}}}
+  if len(f)!=8||f[0]!="PREPARED"||f[1]!=nonce||f[2]!=r.Snapshot||f[3]!=string(r.Mode){return fail(ErrReview)}
+  old,next:=f[6],f[7];if old=="-"{old=""};if next=="-"{next=""}
+  if (old!=""&&!ver.MatchString(old))||(next!=""&&!ver.MatchString(next)){return fail(ErrReview)}
+  if r.Mode==packages.Remove&&(f[4]!=target||f[5]!="local"||old==""||next!=""){return fail(ErrReview)}
+  if r.Mode!=packages.Remove&&(f[4]!="darfinos-fixture"||f[5]!="fixture"||next==""||(r.Mode==packages.Upgrade&&old=="")||(r.Mode==packages.Install&&old!="")){return fail(ErrReview)}
+  s.prepared=Prepared{Schema:Schema,Mode:r.Mode,Snapshot:r.Snapshot,Complete:true,Changes:[]Change{{Name:f[4],Repository:f[5],Before:old,After:next}}}
   s.phase="prepared"
   return s,nil
  }
 }
 func(s *processSession) send(fields ...string)error{
- _,e:=io.WriteString(s.input,strings.Join(append([]string{"DF1"},fields...),"\t")+"\n");return e
+ _,e:=io.WriteString(s.input,strings.Join(append([]string{"DF2"},fields...),"\t")+"\n");return e
 }
 func(s *processSession) read()([]string,error){
  if !s.lines.Scan(){if e:=s.lines.Err();e!=nil{return nil,e};return nil,io.ErrUnexpectedEOF}
  f:=strings.Split(s.lines.Text(),"\t")
- if len(f)<2||f[0]!="DF1"{return nil,ErrReview}
+ if len(f)<2||f[0]!="DF2"{return nil,ErrReview}
  return f[1:],nil
 }
 func(s *processSession) Prepared()Prepared{return clone(s.prepared)}

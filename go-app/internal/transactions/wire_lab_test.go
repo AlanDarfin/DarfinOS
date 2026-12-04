@@ -42,3 +42,23 @@ func TestRealWorkerLab(t *testing.T){
  if _,e=r.Prepare(ctx,p);e==nil{t.Fatal("removed package prepared again")}
  if _,e=os.Stat(filepath.Join(root,"db","db.lck"));!os.IsNotExist(e){t.Fatal("failed prepare left lock",e)}
 }
+
+func TestRealWorkerInstallUpgrade(t *testing.T){
+ bin,root:=os.Getenv("DARFINOS_TEST_WORKER"),os.Getenv("DARFINOS_TEST_ROOT")
+ if bin==""||root==""{t.Skip("requires disposable Arch worker laboratory")}
+ if os.Geteuid()==0{t.Fatal("lab must run unprivileged")}
+ t.Setenv("XDG_STATE_HOME",filepath.Join(root,"state"))
+ j,e:=NewJournal();if e!=nil{t.Fatal(e)}
+ r:=New(processWorker{start:func()*exec.Cmd{return exec.Command(bin,root)}},j)
+ for _,mode:=range []packages.Mode{packages.Install,packages.Upgrade}{
+  p:=packages.Plan{Schema:1,Mode:mode,Snapshot:strings.Repeat("b",64)}
+  want,old:="1-1","";if mode==packages.Install{p.Targets=[]string{"fixture/darfinos-fixture"}}else{want,old="2-1","1-1"}
+  ctx,cancel:=context.WithTimeout(context.Background(),20*time.Second)
+  q,e:=r.Prepare(ctx,p);if e!=nil{cancel();t.Fatal(e)}
+  review:=q.Review()
+  if len(review.Prepared.Changes)!=1||review.Prepared.Changes[0].Before!=old||review.Prepared.Changes[0].After!=want{_ = q.Cancel();cancel();t.Fatal(review)}
+  out,e:=q.Apply(ctx,review.Token,nil);cancel();if e!=nil||!out.Verified{t.Fatal(mode,out,e)}
+  data,e:=os.ReadFile(filepath.Join(root,"root","fixture.txt"));if e!=nil||string(data)!=want+"\n"{t.Fatal(mode,string(data),e)}
+  if _,e=os.Stat(filepath.Join(root,"db","db.lck"));!os.IsNotExist(e){t.Fatal("lock retained",e)}
+ }
+}
