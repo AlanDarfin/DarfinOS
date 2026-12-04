@@ -44,3 +44,21 @@ class IndieWorkflowTests(unittest.TestCase):
             report=flow.compatibility("Terminal")
         query.assert_called_once_with(["pacman","-Sl"],30)
         self.assertEqual(next(x for x in report["items"] if x["id"]=="atuin")["status"],"candidate")
+
+    def test_dotfiles_preview_does_not_run_git_mutation(self):
+        with mock.patch.object(flow,"sync_plan",return_value={"command":["git","push"]}), mock.patch.object(flow.subprocess,"run") as run:
+            self.assertEqual(flow.dotfiles_sync(Path.home(),"push",False),0)
+        run.assert_not_called()
+
+    def test_sync_blocks_dirty_tracked(self):
+        with mock.patch.object(flow,"dotfiles_review",return_value={"clean_tracked":False}), mock.patch.object(core,"query") as query:
+            with self.assertRaises(ValueError): flow.sync_plan(Path.home(),"pull")
+        query.assert_not_called()
+
+    def test_hook_preview_never_writes(self):
+        with mock.patch.object(flow.extras,"runtime_snapshot",return_value=(Path("/tmp/runtime"),{})), mock.patch.object(core,"safe_dir") as mkdir:
+            self.assertEqual(flow.theme_hook(True,False),0)
+        mkdir.assert_not_called()
+
+    def test_fish_quote_rejects_multiline(self):
+        with self.assertRaises(ValueError): flow.fish_quote("a\nb")

@@ -5,6 +5,7 @@ import datetime
 import fcntl
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import shutil
@@ -168,6 +169,96 @@ def dotfiles_review(folder):
     return {"tracked_changes":len(status.stdout.splitlines()),"clean_tracked":not bool(status.stdout.strip()),
             "note":"Sem exibir conteúdo, remoto ou tokens; nenhum commit/push automático."}
 
+
+def sync_plan(folder,direction):
+    root=Path(folder).expanduser().resolve(strict=True)
+    status=dotfiles_review(root)
+    if not status["clean_tracked"]:
+        raise ValueError("Revise e confirme suas alterações no Git antes de sincronizar")
+    git=shutil.which("git")
+    def read(*args):
+        result=core.query([git,"-C",str(root),*args])
+        if not result or result.returncode:
+            raise ValueError("Repositório ou upstream indisponível")
+        return result.stdout.strip()
+    # Refuse detached HEAD, implicit destinations, and external transport helpers.
+    branch=read("symbolic-ref","--quiet","--short","HEAD")
+    remote=read("config","--get","branch."+branch+".remote")
+    merge=read("config","--get","branch."+branch+".merge")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*",remote) or not merge.startswith("refs/heads/"):
+        raise ValueError("Configure um remoto e upstream explícitos")
+    if not read("check-ref-format","--normalize",merge)==merge:
+        raise ValueError("Upstream inválido")
+    urls=read("remote","get-url",*(["--push"] if direction=="push" else []), "--all",remote).splitlines()
+    if len(urls)!=1 or not re.match(r"^(https://[^/\s]+/|ssh://[^/\s]+/|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:)",urls[0]):
+        raise ValueError("Somente um remoto HTTPS/SSH explícito é suportado")
+    if any(c in urls[0] for c in "\r\n\0"):
+        raise ValueError("URL inválida")
+    if direction not in ("pull","push"):
+        raise ValueError("Direção inválida")
+    common=[git,"-C",str(root),"-c","protocol.allow=never","-c","protocol.https.allow=always","-c","protocol.ssh.allow=always"]
+    command=common+(["pull","--ff-only","--no-recurse-submodules",remote,merge] if direction=="pull" else ["push","--no-follow-tags","--recurse-submodules=no",remote,"HEAD:"+merge])
+    # Keep remote URL private in output. The fingerprint detects changed destination.
+    import hashlib
+    return {"branch":branch,"remote":remote,"upstream":merge,"direction":direction,
+            "remote_sha256":hashlib.sha256(urls[0].encode()).hexdigest(),"head":read("rev-parse","HEAD"),
+            "command":command,"note":"Somente commits existentes; sem force, commit, stage ou envio automático. Revise histórico e remoto, inclusive segredos."}
+
+def dotfiles_sync(folder,direction,apply=False):
+    report=sync_plan(folder,direction)
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    if not apply:
+        return 0
+    if not core.confirm("SINCRONIZAR"):
+        return 1
+    if sync_plan(folder,direction)!=report:
+        raise ValueError("Branch, destino ou HEAD mudou; revise novamente")
+    return subprocess.run(report["command"],check=False).returncode
+
+def fish_quote(value):
+    if any(c in value for c in "\n\r\0"):
+        raise ValueError("Caminho inválido")
+    return "'"+value.replace("\\","\\\\").replace("'","\\'")+"'"
+
+def palette_files(name):
+    data=extras.theme_preview(name)
+    root=core.safe_dir(Path.home()/".config/darfinos/indie-themes"/name)
+    for filename,content in data["files"].items():
+        extras.write_managed(root/filename,MARKER+content,marker=MARKER)
+    return root
+
+def theme_fish():
+    preview=current_theme()
+    if not preview:
+        return 0
+    path=Path.home()/".config/darfinos/indie-themes"/preview["name"]/"starship.toml"
+    if path.is_file() and not path.is_symlink():
+        print("set -gx STARSHIP_CONFIG "+fish_quote(str(path)))
+    print(preview["files"]["fish-colors.fish"],end="")
+    return 0
+
+def theme_hook(enable=True,apply=False):
+    dest=Path.home()/".config/fish/conf.d/99-darfinos-indie-theme.fish"
+    runtime,contents=extras.runtime_snapshot()
+    data=MARKER+"if status is-interactive\n    "+fish_quote(sys.executable)+" "+fish_quote(str(runtime/"darfinos_indie.py"))+" theme-fish | source\nend\n"
+    print(json.dumps({"path":str(dest),"enable":enable,"content":data if enable else None},ensure_ascii=False))
+    if not apply:
+        return 0
+    if not core.confirm("GANCHO"):
+        return 1
+    root=core.safe_dir(dest.parent)
+    if dest.exists() or dest.is_symlink():
+        extras.inspect_managed(dest)
+    if not enable:
+        dest.unlink(missing_ok=True)
+        return 0
+    runtime=core.safe_dir(runtime)
+    runtime.chmod(0o700)
+    for name,content in contents.items():
+        extras.write_managed(runtime/name,content,exact=True)
+    extras.write_managed(root/dest.name,data,marker=MARKER)
+    return 0
+
 def theme_select(day,night=None,apply=False):
     if day not in extras.PALETTES or (night and night not in extras.PALETTES):
         raise ValueError("Paleta desconhecida")
@@ -176,6 +267,8 @@ def theme_select(day,night=None,apply=False):
     if apply:
         if not core.confirm("TEMA"):
             return 1
+        palette_files(day)
+        if night and night!=day: palette_files(night)
         path=state("theme.json",True)
         old=read_state(path,{"current":None})
         save_state(path,{"current":selection,"previous":old.get("current")})
@@ -292,7 +385,7 @@ def compatibility(group=None):
         rows.append({"id":item["id"],"status":status,"packages":names,"requires":item["requires"],"aur_candidates":item["aur"] if platform in ("arch","cachyos") else []})
     return {"distribution":platform,"items":rows,"note":"Índice local em lote, sem atualizar repositórios. Candidato não garante instalação."}
 
-COMMANDS={"hub","launch","compatibility","desktop","dotfiles-review","game","theme-select","theme-restore","theme-current","theme-fish"}
+COMMANDS={"hub","launch","compatibility","desktop","dotfiles-review","dotfiles-sync","game","theme-select","theme-restore","theme-current","theme-fish","theme-hook"}
 
 def attach(sub):
     sub.add_parser("hub")
@@ -305,6 +398,13 @@ def attach(sub):
     p.add_argument("--apply",action="store_true")
     p=sub.add_parser("dotfiles-review")
     p.add_argument("folder",type=Path)
+    p=sub.add_parser("dotfiles-sync")
+    p.add_argument("folder",type=Path)
+    p.add_argument("direction",choices=("pull","push"))
+    p.add_argument("--apply",action="store_true")
+    p=sub.add_parser("theme-hook")
+    p.add_argument("mode",choices=("enable","disable"))
+    p.add_argument("--apply",action="store_true")
     game=sub.add_parser("game").add_subparsers(dest="game_action",required=True)
     p=game.add_parser("run")
     p.add_argument("--service",action="append",choices=sorted(SERVICES),required=True)
@@ -331,10 +431,9 @@ def dispatch(args):
         return game_run(args.service,args.argv[1:] if args.argv and args.argv[0]=="--" else args.argv,args.apply)
     if cmd=="theme-select": return theme_select(args.name,args.night,args.apply)
     if cmd=="theme-restore": return theme_restore(args.apply)
-    if cmd=="theme-fish":
-        preview=current_theme()
-        if preview: print(preview["files"]["fish-colors.fish"],end="")
-        return 0
+    if cmd=="theme-fish": return theme_fish()
+    if cmd=="theme-hook": return theme_hook(args.mode=="enable",args.apply)
+    if cmd=="dotfiles-sync": return dotfiles_sync(args.folder,args.direction,args.apply)
     value=compatibility(args.group) if cmd=="compatibility" else dotfiles_review(args.folder) if cmd=="dotfiles-review" else current_theme()
     print(json.dumps(value,ensure_ascii=False,indent=2))
     return 0

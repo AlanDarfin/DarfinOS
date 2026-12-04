@@ -65,3 +65,7 @@ Após integrar a V6 na main, também será possível usar `curl -fsSL https://ra
 ## Fase 4 · Tweaks
 
 Todos os 14 ajustes agora possuem inspeção local individual (`tweak list`, `tweak inspect bbr`). `tweak apply bbr bbr` é prévia, acrescentar `--apply` exige confirmação, verifica algoritmo disponível e só permite Arch puro. `tweak apply power-profiles balanced --apply` verifica perfil e conflitos TLP/tuned em Arch/CachyOS. `tweak rollback bbr --apply` (ou power-profiles) verifica journal e alterações externas. Não escreve sysctl.conf nem habilita daemons. Demais tweaks continuam instalação de pacote existente ou diagnóstico/guia, sem migração de rede/boot ou ajuste de RAM automático; testes reais pendentes.
+
+## Fase 5 · sincronização voluntária e integração Fish
+
+`dotfiles-sync ~/dotfiles pull` ou `push` apresenta plano de sincronização do upstream existente; `--apply` exige confirmação SINCRONIZAR. Sem force, sem staging, sem commits automáticos, sem submódulos e sem expor URL/credenciais. Pull apenas fast-forward. Revise conteúdo de commits e destino antes de enviar. `theme-select` exporta as paletas em diretório isolado; `theme-hook enable --apply` instala gancho próprio do Fish, com seleção de Starship e cores ao iniciar sessão. `theme-hook disable --apply` remove apenas o arquivo gerenciado. Não altera configurações globais e não troca temas de sessões abertas. Ainda precisa de teste real de Fish, Starship, KDE/Rofi e serviços de usuário.
