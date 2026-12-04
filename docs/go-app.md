@@ -53,3 +53,17 @@ bash DarfinOSInstallScript.sh --recommended --apply flathub maintenance
 ```
 
 Sem argumentos, apenas relatório. No menu Go, selecione itens com Espaço e revise o plano. Instala pacotes nativos disponíveis e, quando selecionado, adiciona Flathub ao usuário sem substituir remotes. Não ativa firewall, zram, daemons, timers, schedulers nem altera sysctl, kernel, bootloader ou repositórios. Multilib, zram/zswap, I/O e energia têm orientações contextuais; não se presume que a configuração CachyOS sirva para todos. Em Artix, apenas repos nativos homologados pela Suite; em Omarchy e CachyOS preserva a política original; em Termux usa pkg; em PRoot não toca o host.
+
+## Atualizador autenticado (infraestrutura de release pendente)
+
+```sh
+darfinos update check
+darfinos update install
+darfinos update rollback
+darfinos update pause
+darfinos update resume
+```
+
+O updater só gerencia instalações persistentes do DarfinOS App. A chave pública Ed25519 confiável deve ser distribuída oficialmente, por canal independente, em `$XDG_CONFIG_HOME/darfinos-app/update-public.pem` (fallback ~/.config). Sem chave não há download nem atualização automática. Requer openssl. O startup consulta o manifesto assinado quando a chave estiver configurada; offline mantém a instalação atual. Após rollback, pausa a automação. DARFINOS_NO_UPDATE=1 desativa a consulta naquele processo.
+
+Contrato para a futura pipeline de release: assets `darfinos-update-{linux|android}-{amd64|arm64}.json` e `.json.sig` (assinatura Ed25519 binária de 64 bytes do JSON exato). JSON schema 1, sequence monotônica positiva, target, asset `darfinos-app-<sequence>-<target>.tar.gz`, sha256 e size. Arquivo tar.gz com executável e backend na raiz, sem links. A chave privada nunca deve ficar no repositório. Exemplo de assinatura local: `openssl pkeyutl -sign -inkey private.pem -rawin -in manifest.json -out manifest.json.sig`. Publicação e chave oficial ainda não provisionadas; não é uma atualização operacional da release estável. Os testes não executam atualizações reais.

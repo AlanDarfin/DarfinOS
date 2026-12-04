@@ -1,0 +1,31 @@
+import io
+import json
+import sys
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import darfinos_update as u
+
+class UpdateTests(unittest.TestCase):
+    def test_manifest(self):
+        m={"schema":1,"sequence":5,"target":"linux-amd64","asset":"darfinos-app-5-linux-amd64.tar.gz","sha256":"a"*64,"size":123}
+        self.assertEqual(u.validate_manifest(json.dumps(m).encode(),"linux-amd64")["sequence"],5)
+        m["asset"]="../evil"
+        with self.assertRaises(ValueError): u.validate_manifest(json.dumps(m).encode(),"linux-amd64")
+    def test_traversal_and_links(self):
+        for name,kind in [("../evil",tarfile.REGTYPE),("bad",tarfile.SYMTYPE)]:
+            raw=io.BytesIO()
+            with tarfile.open(fileobj=raw,mode="w:gz") as t:
+                info=tarfile.TarInfo(name);info.type=kind
+                if kind==tarfile.SYMTYPE: info.linkname="/etc/passwd"
+                t.addfile(info)
+            with tempfile.TemporaryDirectory() as temp:
+                with self.assertRaises(ValueError): u.extract(raw.getvalue(),Path(temp))
+    def test_snapshot(self):
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp);v=d/"versions"/("a"*40);v.mkdir(parents=True)
+            for name in u.REQUIRED: (v/name).touch()
+            self.assertEqual(u.snapshot(v,d),v)
+            with self.assertRaises(ValueError): u.snapshot(d,d)

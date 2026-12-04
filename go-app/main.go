@@ -58,7 +58,7 @@ func backendRoot() (string, error) {
   root, err := filepath.Abs(root)
   if err != nil { continue }
   valid := true
-  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py"} {
+  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py"} {
    st, err := os.Stat(filepath.Join(root,file))
    if err != nil || !st.Mode().IsRegular() { valid = false; break }
   }
@@ -203,7 +203,7 @@ func (m model) View() string {
 
 func run(args []string) int {
  if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
-  fmt.Println("darfinos [doctor|suite|indie|control|recommended|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  fmt.Println("darfinos [doctor|suite|indie|control|recommended|update|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
   return 0
  }
  if os.Geteuid()==0 && !isMobile() { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
@@ -213,6 +213,7 @@ func run(args []string) int {
  if len(args)>0 {
   var r route
   switch args[0] {
+  case "update": r=route{"","darfinos_update.py",args[1:],true}
   case "recommended": r=route{"","darfinos_recommended.py",args[1:],true}
   case "doctor": r=route{"","darfinos_suite.py",[]string{"doctor"},false}
   case "suite": r=route{"","darfinos_suite.py",args[1:],true}
@@ -227,7 +228,28 @@ func run(args []string) int {
   if err:=cmd.Run();err!=nil { if e,ok:=err.(*exec.ExitError);ok && e.ExitCode()>=0 { return e.ExitCode() };fmt.Fprintln(os.Stderr,err);return 1 }
   return 0
  }
- _,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24},tea.WithAltScreen()).Run()
+ notice:=""
+ if os.Getenv("DARFINOS_UPDATE_RESTART")!="1" && os.Getenv("DARFINOS_NO_UPDATE")!="1" {
+  ctx,cancel:=context.WithTimeout(context.Background(),120*time.Second)
+  update:=exec.CommandContext(ctx,"python3",filepath.Join(root,"darfinos_update.py"),"startup")
+  update.Dir=root
+  raw,e:=update.Output()
+  cancel()
+  if e==nil {
+   var state struct { Message string; Restart string }
+   if json.Unmarshal(raw,&state)==nil {
+    notice=safeText(state.Message)
+    if state.Restart!="" && filepath.IsAbs(state.Restart) {
+     next:=exec.Command(state.Restart)
+     next.Env=append(os.Environ(),"DARFINOS_UPDATE_RESTART=1")
+     next.Stdin,next.Stdout,next.Stderr=os.Stdin,os.Stdout,os.Stderr
+     if e:=next.Run();e==nil { return 0 } else if x,ok:=e.(*exec.ExitError);ok { return x.ExitCode() }
+     notice="Não foi possível reiniciar a nova versão; use darfinos update rollback."
+    }
+   }
+  }
+ }
+ _,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,notice:notice},tea.WithAltScreen()).Run()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  return 0
 }

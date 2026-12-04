@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""User-owned updates: authenticated manifests, immutable snapshots and rollback."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent
+BASE = "https://github.com/AlanDarfin/DarfinOS/releases/latest/download/"
+MAX_ARCHIVE = 64 * 1024 * 1024
+MAX_EXPANDED = 160 * 1024 * 1024
+REQUIRED = ("darfinos", "DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py",
+            "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py",
+            "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py")
+SNAPSHOT = re.compile(r"(?:[a-f0-9]{40}|release-[1-9][0-9]{0,11}-[a-f0-9]{12})")
+
+
+def locations():
+    home = Path.home()
+    data = Path(os.environ.get("XDG_DATA_HOME", home / ".local/share")) / "darfinos-app"
+    config = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config")) / "darfinos-app"
+    prefix = os.environ.get("PREFIX", "")
+    default_bin = Path(prefix) / "bin" if "/com.termux/" in prefix else home / ".local/bin"
+    link = Path(os.environ.get("DARFINOS_BIN_DIR", default_bin)) / "darfinos"
+    return data.resolve(), config.resolve(), link.absolute()
+
+
+def target():
+    arch = {"x86_64":"amd64", "aarch64":"arm64", "arm64":"arm64"}.get(platform.machine())
+    if not arch:
+        raise ValueError("Arquitetura ainda não suportada.")
+    os_name = "android" if "/com.termux/" in os.environ.get("PREFIX", "") else "linux"
+    return os_name + "-" + arch
+
+
+def snapshot(path, data):
+    path = path.resolve()
+    if path.parent != (data / "versions").resolve() or not SNAPSHOT.fullmatch(path.name):
+        raise ValueError("Snapshot não gerenciado.")
+    if not all((path / x).is_file() and not (path / x).is_symlink() for x in REQUIRED):
+        raise ValueError("Snapshot incompleto.")
+    return path
+
+
+def current(data, link):
+    if not link.is_symlink():
+        raise ValueError("Instalação não gerenciada; use o instalador ou o gerenciador de pacotes.")
+    if link.resolve().name != "darfinos":
+        raise ValueError("Link de instalação inválido.")
+    return snapshot(link.resolve().parent, data)
+
+
+def seq(path):
+    return int(path.name.split("-")[1]) if path.name.startswith("release-") else 0
+
+
+def atomic_link(link, value):
+    with tempfile.TemporaryDirectory(dir=link.parent) as tmp:
+        stage = Path(tmp) / "link"
+        stage.symlink_to(value)
+        os.replace(stage, link)
+
+
+def fetch(name, limit):
+    # Only fixed names from the official release endpoint.
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+        raise ValueError("Nome de asset inválido.")
+    req = urllib.request.Request(BASE + name, headers={"User-Agent":"DarfinOS-Updater"})
+    with urllib.request.urlopen(req, timeout=5) as response:
+        if not response.geturl().startswith("https://"):
+            raise ValueError("Redirecionamento inseguro.")
+        body = response.read(limit+1)
+    if len(body)>limit:
+        raise ValueError("Asset acima do limite.")
+    return body
+
+
+def validate_manifest(raw, architecture):
+    obj=json.loads(raw)
+    n=obj.get("sequence")
+    if obj.get("schema")!=1 or type(n) is not int or not 0<n<10**12 or obj.get("target")!=architecture:
+        raise ValueError("Manifesto incompatível.")
+    if obj.get("asset")!=f"darfinos-app-{n}-{architecture}.tar.gz":
+        raise ValueError("Asset não corresponde ao manifesto.")
+    if not re.fullmatch(r"[a-f0-9]{64}",obj.get("sha256","")):
+        raise ValueError("SHA-256 inválido.")
+    size=obj.get("size")
+    if type(size) is not int or not 0<size<=MAX_ARCHIVE:
+        raise ValueError("Tamanho inválido.")
+    return obj
+
+
+def verified_manifest(key, architecture):
+    name="darfinos-update-"+architecture+".json"
+    raw=fetch(name,32768)
+    signature=fetch(name+".sig",1024)
+    if len(signature)!=64:
+        raise ValueError("Assinatura Ed25519 inválida.")
+    with tempfile.TemporaryDirectory() as tmp:
+        msg=Path(tmp)/"manifest";sig=Path(tmp)/"sig"
+        msg.write_bytes(raw);sig.write_bytes(signature)
+        result=subprocess.run(["openssl","pkeyutl","-verify","-pubin","-inkey",str(key),
+                               "-rawin","-in",str(msg),"-sigfile",str(sig)],
+                              capture_output=True,timeout=8)
+        if result.returncode:
+            raise ValueError("Assinatura do manifesto não confiável.")
+    return validate_manifest(raw,architecture)
+
+
+def extract(blob, stage):
+    import io
+    total=0
+    seen=set()
+    with tarfile.open(fileobj=io.BytesIO(blob),mode="r:gz") as tar:
+        for member in tar:
+            name=PurePosixPath(member.name)
+            if name.is_absolute() or ".." in name.parts or not name.parts or name in seen or len(seen)>=8000:
+                raise ValueError("Caminho de arquivo inválido.")
+            seen.add(name)
+            dest=stage.joinpath(*name.parts)
+            if member.isdir():
+                dest.mkdir(parents=True,exist_ok=True)
+                continue
+            if not member.isfile() or member.size<0:
+                raise ValueError("Links e arquivos especiais proibidos.")
+            total+=member.size
+            if total>MAX_EXPANDED:
+                raise ValueError("Arquivo expandido acima do limite.")
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            source=tar.extractfile(member)
+            if source is None: raise ValueError("Arquivo inválido.")
+            with source, dest.open("xb") as out:
+                shutil.copyfileobj(source,out)
+            dest.chmod(0o755 if member.mode & 0o111 else 0o644)
+    if not all((stage/x).is_file() for x in REQUIRED):
+        raise ValueError("Release incompleta.")
+
+
+def update(data,config,link,mode):
+    active=current(data,link)
+    if mode=="startup" and active!=ROOT:
+        return {"message":"Snapshot diferente do executável; atualização ignorada."}
+    key=config/"update-public.pem"
+    if not key.is_file():
+        return {"message":"Atualizador: chave pública oficial ainda não configurada."}
+    if mode=="startup" and (config/"pause-updates").exists():
+        return {"message":"Atualizações automáticas pausadas."}
+    manifest=verified_manifest(key,target())
+    high=data/"highest-sequence"
+    highest=int(high.read_text()) if high.exists() else seq(active)
+    n=manifest["sequence"]
+    if n<max(seq(active),highest):
+        raise ValueError("Manifesto antigo; atualização recusada.")
+    if n<=seq(active):
+        return {"message":"DarfinOS está atualizado."}
+    if mode=="check":
+        return {"message":f"Atualização autenticada disponível: {n}."}
+    if mode=="startup" and n<=highest:
+        return {"message":"Versão já recebida; use update install para reaplicar."}
+    blob=fetch(manifest["asset"],manifest["size"])
+    if len(blob)!=manifest["size"] or hashlib.sha256(blob).hexdigest()!=manifest["sha256"]:
+        raise ValueError("Integridade do pacote inválida.")
+    destination=data/"versions"/f"release-{n}-{manifest['sha256'][:12]}"
+    with tempfile.TemporaryDirectory(dir=data/"versions",prefix=".update-") as tmp:
+        stage=Path(tmp)/"content";stage.mkdir()
+        extract(blob,stage)
+        if destination.exists():
+            # Never run an existing unverified directory as a new release.
+            raise ValueError("Snapshot de destino existente; revise manualmente.")
+        subprocess.run([str(stage/"darfinos"),"--help"],check=True,capture_output=True,timeout=10)
+        os.rename(stage,destination)
+    snapshot(destination,data)
+    atomic_link(data/"previous",active)
+    # Record the accepted sequence before switching; no downgrade on a failed write.
+    with tempfile.NamedTemporaryFile(dir=data,mode="w",delete=False) as tmp:
+        tmp.write(str(n)); name=tmp.name
+    os.replace(name,high)
+    atomic_link(link,destination/"darfinos")
+    return {"message":f"DarfinOS atualizado para a release {n}.","restart":str(destination/"darfinos")}
+
+
+def rollback(data,config,link):
+    active=current(data,link)
+    previous=data/"previous"
+    if not previous.is_symlink():
+        raise ValueError("Nenhum snapshot anterior registrado.")
+    old=snapshot(previous.resolve(),data)
+    if old==active:
+        raise ValueError("Snapshot anterior coincide com o atual.")
+    subprocess.run([str(old/"darfinos"),"--help"],check=True,capture_output=True,timeout=10)
+    config.mkdir(parents=True,exist_ok=True)
+    (config/"pause-updates").touch()
+    atomic_link(link,old/"darfinos")
+    atomic_link(previous,active)
+    return {"message":"Rollback concluído. Atualizações automáticas pausadas."}
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description="DarfinOS updater")
+    p.add_argument("action",nargs="?",default="check",choices=("startup","check","install","rollback","pause","resume"))
+    args=p.parse_args(argv)
+    try:
+        data,config,link=locations()
+        if os.geteuid()==0:
+            raise ValueError("Não execute atualizador como root.")
+        if args.action in ("pause","resume"):
+            config.mkdir(parents=True,exist_ok=True)
+            flag=config/"pause-updates"
+            if args.action=="pause": flag.touch()
+            else: flag.unlink(missing_ok=True)
+            result={"message":"Preferência salva."}
+        elif args.action=="startup" and (not link.is_symlink() or not (config/"update-public.pem").is_file()):
+            result={"message":""}
+        else:
+            # No privileged changes; serialize checks and switches.
+            current(data,link)
+            with (data/"update.lock").open("a") as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                result=rollback(data,config,link) if args.action=="rollback" else update(data,config,link,args.action)
+        print(json.dumps(result,ensure_ascii=False) if args.action=="startup" else result["message"])
+        return 0
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,tarfile.TarError,subprocess.SubprocessError) as exc:
+        result={"message":"Atualização não aplicada: "+str(exc)}
+        if args.action=="startup":
+            print(json.dumps(result,ensure_ascii=False));return 0
+        print(result["message"],file=sys.stderr);return 1
+
+
+if __name__=="__main__":
+    sys.exit(main())
