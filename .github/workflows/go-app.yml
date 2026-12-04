@@ -1,9 +1,9 @@
 name: DarfinOS · Go frontend
 on:
   push:
-    paths: ['go-app/**', 'darfinos_go_bridge.py', 'tests/test_go_bridge.py', 'scripts/install-go-app.sh', '.github/workflows/go-app.yml']
+    paths: ['go-app/**', 'darfinos_go_bridge.py', 'darfinos_go_catalog.py', 'tests/test_go_bridge.py', 'tests/test_go_catalog.py', 'scripts/install-go-app.sh', '.github/workflows/go-app.yml']
   pull_request:
-    paths: ['go-app/**', 'darfinos_go_bridge.py', 'tests/test_go_bridge.py', 'scripts/install-go-app.sh', '.github/workflows/go-app.yml']
+    paths: ['go-app/**', 'darfinos_go_bridge.py', 'darfinos_go_catalog.py', 'tests/test_go_bridge.py', 'tests/test_go_catalog.py', 'scripts/install-go-app.sh', '.github/workflows/go-app.yml']
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,7 @@ jobs:
           go-version-file: go-app/go.mod
           cache: false
       - run: python3 -m unittest discover -s ../tests -p test_go_bridge.py
+      - run: python3 -m unittest discover -s ../tests -p test_go_catalog.py
       - run: go mod tidy
       - run: go test ./...
       - run: go vet ./...

@@ -15,7 +15,7 @@ import (
 )
 
 type moduleStep struct {
- ID, Title, Description, Group, Blocked, Warning string
+ ID, Title, Description, Group, Blocked, Warning, Status string
  Dependencies, Packages []string
 }
 type moduleCatalog struct {
@@ -26,7 +26,8 @@ type moduleCatalog struct {
 type modulePlan struct {
  Schema int
  Distribution, Token, Note string
- Requested, Steps, Added []string
+ Requested, Steps, Added, Commands []string
+ Denied string
  Warnings map[string]string
  Packages map[string][]string
 }
@@ -47,19 +48,21 @@ func bridge(root string,args ...string) ([]byte,error) {
  if len(raw)>4*1024*1024 { return nil,fmt.Errorf("resposta muito grande") }
  return raw,nil
 }
-func loadModules(root string) tea.Cmd {
+func loadModules(root string) tea.Cmd { return loadCatalog(root,"") }
+func loadCatalog(root,kind string) tea.Cmd {
  return func() tea.Msg {
   var c moduleCatalog
-  raw,err:=bridge(root,"catalog")
+  args:=[]string{"catalog"}; if kind!="" { args=[]string{"store-catalog",kind} }; raw,err:=bridge(root,args...)
   if err==nil { err=json.Unmarshal(raw,&c) }
   if err==nil && (c.Schema!=1 || len(c.Steps)==0) { err=fmt.Errorf("catálogo incompatível") }
   return catalogMsg{c,err}
  }
 }
-func requestPlan(root string,ids []string) tea.Cmd {
+func requestPlan(root string,ids []string) tea.Cmd { return requestCatalogPlan(root,"",ids) }
+func requestCatalogPlan(root,kind string,ids []string) tea.Cmd {
  return func() tea.Msg {
   var p modulePlan
-  raw,err:=bridge(root,append([]string{"plan"},ids...)...)
+  args:=[]string{"plan"}; if kind!="" { args=[]string{"store-plan",kind} }; raw,err:=bridge(root,append(args,ids...)...)
   if err==nil { err=json.Unmarshal(raw,&p) }
   if err==nil && (p.Schema!=1 || p.Token=="" || len(p.Steps)==0) { err=fmt.Errorf("plano incompatível") }
   return planMsg{p,err}
@@ -70,7 +73,8 @@ type moduleModel struct {
  width,height,cursor,top,offset int
  catalog moduleCatalog
  selected map[string]bool
- search, notice, detail string
+ search, notice, detail, kind, group string
+ statusFilter int
  editing,onlySelected,busy bool
  plan *modulePlan
 }
@@ -82,9 +86,20 @@ func (m moduleModel) visible() []moduleStep {
  q:=strings.ToLower(strings.TrimSpace(m.search))
  for _,s:=range m.catalog.Steps {
   if m.onlySelected && !m.selected[s.ID] { continue }
+  if m.group!="" && s.Group!=m.group { continue }
+  if m.statusFilter==1 && s.Status!="installed" { continue }
+  if m.statusFilter==2 && (s.Blocked!="" || s.Status=="installed") { continue }
   if strings.Contains(strings.ToLower(s.ID+" "+s.Title+" "+s.Description+" "+s.Group+" "+strings.Join(s.Packages," ")),q) { out=append(out,s) }
  }
  return out
+}
+func (m moduleModel) groups() []string {
+ set:=map[string]bool{}
+ for _,s:=range m.catalog.Steps { if s.Group!="" { set[s.Group]=true } }
+ out:=[]string{}
+ for g:=range set { out=append(out,g) }
+ sort.Strings(out)
+ return append([]string{""},out...)
 }
 func (m moduleModel) ids() []string {
  var ids []string
@@ -113,10 +128,12 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
   if v.err!=nil { m.notice=v.err.Error() } else { m.notice="Processo encerrado; consulte histórico para confirmar o resultado." }
  case tea.KeyMsg:
   k:=v.String()
+  if k=="ctrl+c" { return m,tea.Quit,false }
   if m.busy { return m,nil,false }
   if m.editing {
    switch k {
    case "esc","enter": m.editing=false
+   case " ": if len(m.search)<200 { m.search+=" " }
    case "backspace": if len(m.search)>0 { _,n:=utf8.DecodeLastRuneInString(m.search);m.search=m.search[:len(m.search)-n] }
    default: if v.Type==tea.KeyRunes && len(m.search)<200 { m.search+=string(v.Runes) }
    }
@@ -130,7 +147,8 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "pgdown": m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+m.page())
    case "enter":
     if m.plan!=nil {
-     args:=append([]string{"darfinos_go_bridge.py","apply","--token",m.plan.Token},m.plan.Requested...)
+     if m.plan.Denied!="" { m.notice=m.plan.Denied; return m,nil,false }
+     prefix:=[]string{"darfinos_go_bridge.py","apply"}; if m.kind!="" { prefix=[]string{"darfinos_go_bridge.py","store-apply",m.kind} }; args:=append(append(prefix,"--token",m.plan.Token),m.plan.Requested...)
      cmd:=exec.Command("python3",args...);cmd.Dir=m.root
      m.busy=true
      return m,tea.ExecProcess(cmd,func(err error) tea.Msg{return moduleExit{err}}),false
@@ -146,7 +164,9 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "down","j": m.cursor++
    case "pgup": m.cursor-=m.page()
    case "pgdown": m.cursor+=m.page()
-   case "r": m.busy=true; m.selected=map[string]bool{}; return m,loadModules(m.root),false
+   case "r": m.busy=true; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false
+   case "tab": groups:=m.groups(); for i,g:=range groups { if g==m.group { m.group=groups[(i+1)%len(groups)]; break } }; m.cursor,m.top=0,0
+   case "f": if m.kind!="" { m.statusFilter=(m.statusFilter+1)%3; m.cursor,m.top=0,0 }
    case " ":
     if len(rows)>0 {
      step:=rows[m.cursor]
@@ -155,12 +175,12 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "i":
     if len(rows)>0 {
      s:=rows[m.cursor]
-     m.detail=s.Title+" ["+s.ID+"]\n"+s.Description+"\nGrupo: "+s.Group+"\nDependências: "+strings.Join(s.Dependencies,", ")+"\nBloqueio: "+s.Blocked+"\nAviso: "+s.Warning+"\nPacotes (prévia parcial):\n"+strings.Join(s.Packages,"\n")
+     m.detail=s.Title+" ["+s.ID+"]\n"+s.Description+"\nEstado: "+s.Status+"\nGrupo: "+s.Group+"\nDependências: "+strings.Join(s.Dependencies,", ")+"\nBloqueio: "+s.Blocked+"\nAviso: "+s.Warning+"\nPacotes (prévia parcial):\n"+strings.Join(s.Packages,"\n")
      m.offset=0
     }
    case "enter","p":
     ids:=m.ids()
-    if len(ids)==0 { m.notice="Selecione ao menos um módulo com Espaço." } else { m.busy=true;m.notice="Calculando plano...";return m,requestPlan(m.root,ids),false }
+    if len(ids)==0 { m.notice="Selecione ao menos um módulo com Espaço." } else { m.busy=true;m.notice="Calculando plano...";return m,requestCatalogPlan(m.root,m.kind,ids),false }
    }
   }
  }
@@ -178,7 +198,7 @@ func (m moduleModel) detailLines() []string {
    if warning:=p.Warnings[id];warning!="" { fmt.Fprintf(&b,"  Aviso: %s\n",warning) }
    for _,pkg:=range p.Packages[id] { fmt.Fprintf(&b,"  %s\n",pkg) }
   }
-  s=b.String()
+  if p.Denied!="" { fmt.Fprintf(&b,"\nBloqueado: %s\n",p.Denied) }; for _,cmd:=range p.Commands { fmt.Fprintf(&b,"\n> %s\n",cmd) }; s=b.String()
  }
  return model{width:m.width,output:safeText(s)}.lines()
 }
@@ -187,7 +207,7 @@ func (m moduleModel) view() string {
  title:=lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#fabd2f"))
  muted:=lipgloss.NewStyle().Foreground(lipgloss.Color("#a89984"))
  var b strings.Builder
- b.WriteString(title.Render(fit("ϟ DarfinOS | Módulos",w))+"\n")
+ heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit("ϟ DarfinOS | "+heading,w))+"\n")
  if m.height<6 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
  if m.plan!=nil || m.detail!="" {
@@ -197,7 +217,7 @@ func (m moduleModel) view() string {
  } else {
   search:=m.search
   if m.editing { search+="▏" }
-  b.WriteString(fit("Busca: "+safeText(search),w)+"\n")
+  group:=m.group; if group=="" { group="Todos" }; status:=[]string{"Todos","Instalados","Selecionáveis"}[m.statusFilter]; b.WriteString(fit("Busca: "+safeText(search)+" | "+group+" / "+status,w)+"\n")
   rows:=m.visible()
   start:=min(m.top,len(rows))
   for i:=start;i<min(len(rows),start+m.page());i++ {
@@ -205,14 +225,14 @@ func (m moduleModel) view() string {
    if m.selected[s.ID] { mark="[x]" }
    if s.Blocked!="" { mark="[-]" }
    prefix:="  ";if i==m.cursor { prefix="› " }
-   line:=fit(prefix+mark+" "+safeText(s.Title),w)
+   status:=""; if s.Status!="" { status=" · "+s.Status }; line:=fit(prefix+mark+" "+safeText(s.Title)+status,w)
    if i==m.cursor { line=title.Render(line) }
    b.WriteString(line+"\n")
   }
  }
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
- if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar" } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
- b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("S selecionados · R recarregar · Esc voltar",w)))
+ if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
+ b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab categoria · F estado · S seleção · R atualizar",w)))
  return b.String()
 }

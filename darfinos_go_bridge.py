@@ -64,6 +64,8 @@ def main(argv=None):
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("catalog")
+    from darfinos_go_catalog import attach
+    attach(sub)
     for action in ("plan", "apply"):
         sp = sub.add_parser(action)
         sp.add_argument("ids", nargs="+")
@@ -71,6 +73,9 @@ def main(argv=None):
             sp.add_argument("--token", required=True)
     args = p.parse_args(argv)
     try:
+        if args.action.startswith("store-"):
+            from darfinos_go_catalog import dispatch
+            return dispatch(args)
         if args.action == "catalog":
             value = catalog()
         else:

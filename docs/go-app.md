@@ -32,7 +32,9 @@ darfinos legacy
 
 ## Etapas
 - Preview: navegação, páginas de consulta, execução dos menus legados, instalação local persistente.
-- Migrar seleção de módulos, catálogo, planos, confirmação e progresso para componentes Go.
+- Seleção de módulos, catálogo Indie, desktops, perfis de sistema e Termux com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano).
+- Catálogo usa inventário local, distingue estado desconhecido, parcial e detectado; não atualiza índices nem ativa serviços. AUR e instalação parcial mobile permanecem na CLI clássica. Planos são revalidados antes da execução.
+- Migrar monitor de instalação e demais telas legadas para Go.
 - Empacotar releases por arquitetura (Linux e Termux), fixar go.sum e verificar builds.
 - Implementar verificação de atualização com metadados autenticados, rollback, modo offline e canais. Não baixar nem executar automaticamente a branch main.
 - Adicionar atalho de desktop opcional e autocompletar.

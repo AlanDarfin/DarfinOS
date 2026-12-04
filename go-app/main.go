@@ -24,17 +24,17 @@ func routes(mobile bool) []route {
  common := []route{
   {"Visão geral", "darfinos_suite.py", []string{"doctor"}, false},
   {"Diagnóstico", "darfinos_control.py", []string{"status", "--json"}, false},
-  {"Aplicativos e ferramentas", "darfinos_indie.py", []string{"list"}, false},
+  {"Aplicativos e ferramentas", "", []string{"indie"}, false},
   {"Módulos e instalação", "", nil, false},
   {"Módulos e instalação (clássico)", "DarfinOSInstallScript-TUI.py", []string{"--local"}, true},
  }
  if mobile {
-  return append(common, route{"Catálogo mobile", "darfinos_suite.py", []string{"mobile", "list"}, false},
+  return append(common, route{"Catálogo mobile", "", []string{"mobile"}, false},
    route{"Recursos do Termux", "darfinos_suite.py", []string{"mobile-features"}, false},
    route{"Mobile Home", "darfinos_suite.py", []string{"mobile-home"}, true},
    route{"Termux:X11 e Proot", "darfinos_suite.py", []string{"x11", "menu"}, true})
  }
- return append(common, route{"Ambientes desktop", "darfinos_suite.py", []string{"desktop", "list"}, false},
+ return append(common, route{"Ambientes desktop", "", []string{"desktop"}, false}, route{"Perfis de sistema", "", []string{"setup"}, false},
   route{"Configuração e serviços", "darfinos_suite.py", []string{"menu"}, true},
   route{"Manutenção", "darfinos_control.py", []string{"maintenance", "--json"}, false})
 }
@@ -56,7 +56,7 @@ func backendRoot() (string, error) {
   root, err := filepath.Abs(root)
   if err != nil { continue }
   valid := true
-  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py"} {
+  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py"} {
    st, err := os.Stat(filepath.Join(root,file))
    if err != nil || !st.Mode().IsRegular() { valid = false; break }
   }
@@ -142,7 +142,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
   case "enter":
    r:=m.items[m.cursor]
    m.notice=""
-   if r.file=="" { child:=newModules(m.root,m.width,m.height); m.modules=&child; return m,loadModules(m.root) }
+   if r.file=="" { child:=newModules(m.root,m.width,m.height); if len(r.args)>0 { child.kind=r.args[0] }; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
    m.busy=true
    if r.interactive {
     return m,tea.ExecProcess(command(m.root,r),func(err error) tea.Msg { return exited{err} })
