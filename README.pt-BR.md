@@ -38,6 +38,14 @@ O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prév
 
 Veja [comandos e recuperação](docs/go-app.md), [paridade nativa](docs/native-parity.md) e [homologação do helper experimental](docs/system-helper-homologation.md). Darsh e workspace são nativos; operações de pacotes no host permanecem somente prévia. O helper opcional não é instalado automaticamente.
 
+### Instalação paralela (sem substituir o DarfinOS atual)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install-suite.sh | bash
+```
+
+Abra com `darfinos-suite` (ou `~/.local/bin/darfinos-suite`). Baixa o binário 0.1.0 com tamanho e SHA-256 fixados, isola os dados da aplicação e não sobrescreve `darfinos`. Requer Bash, curl e Python 3; não requer Go ou sudo. Não instala pacotes do sistema. Ações explícitas de alteração do host não são isoladas.
+
 
 Olá, meus caros amantes de Linux! Sejam bem-vindos ao **DarfinOS** — um projeto para quem acredita que um sistema operacional pode ser mais do que uma coleção de pacotes instalados por padrão.
 
