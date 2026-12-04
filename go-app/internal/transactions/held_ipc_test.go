@@ -43,6 +43,15 @@ func TestHeldIPCRealLab(t *testing.T){
  if e:=q.Cancel();e!=nil{t.Fatal(e)}
  if _,e:=os.Stat(lock);!os.IsNotExist(e){t.Fatal("cancel retained lock",e)}
  if _,e:=os.Stat(filepath.Join(base,"root","darfinos-app-fixture.txt"));!os.IsNotExist(e){t.Fatal("cancel changed root",e)}
+ q=selectProvider();rawSession:=q.(*pending).session.(*heldSession);if e:=rawSession.input.Close();e!=nil{t.Fatal(e)};if e:=q.Cancel();e!=nil{t.Fatal(e)}
+ if _,e:=os.Stat(lock);!os.IsNotExist(e){t.Fatal("EOF retained lock",e)}
+ if _,e:=os.Stat(filepath.Join(base,"root","darfinos-app-fixture.txt"));!os.IsNotExist(e){t.Fatal("EOF changed root",e)}
+ q=selectProvider();q.(*pending).expire();if _,e:=os.Stat(lock);!os.IsNotExist(e){t.Fatal("expiry retained lock",e)}
+ if _,e:=os.Stat(filepath.Join(base,"root","darfinos-app-fixture.txt"));!os.IsNotExist(e){t.Fatal("expiry changed root",e)}
+ if e:=os.WriteFile(lock,[]byte("foreign"),0600);e!=nil{t.Fatal(e)}
+ if _,e:=r.Prepare(ctx,p);!errors.Is(e,ErrBusy){t.Fatal("foreign lock diagnostic",e)}
+ if b,e:=os.ReadFile(lock);e!=nil||string(b)!="foreign"{t.Fatal("foreign lock changed",e)}
+ if e:=os.Remove(lock);e!=nil{t.Fatal(e)}
  q=selectProvider();out,e:=q.Apply(ctx,q.Review().Token,nil)
  if e!=nil||!out.Verified{t.Fatal(out,e)}
  if _,e=os.Stat(lock);!os.IsNotExist(e){t.Fatal("commit retained lock",e)}

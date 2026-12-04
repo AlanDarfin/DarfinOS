@@ -79,7 +79,7 @@ func (p transactionPanel) update(msg tea.Msg)(transactionPanel,tea.Cmd,bool){
   if errors.As(v.err,&preview)&&v.pending==nil&&p.phase!="cancelling"{p.review=transactions.Review{Prepared:preview.Plan};p.phase="preview-only";p.notice="Prévia somente leitura; execução indisponível.";p.offset=0;return p,nil,false}
   var challenge *transactions.ChoiceChallenge
   if errors.As(v.err,&challenge)&&p.phase!="cancelling"&&v.pending==nil{p.challenge=challenge;p.requirements=challenge.Requirements();p.choices=nil;p.candidate=0;p.offset=0;p.phase="providers";p.notice="Nenhum commit iniciado. Enter seleciona o provedor.";return p,nil,false}
-  if v.err!=nil||v.pending==nil{p.phase="result";p.notice="Preparação não concluída; nenhuma execução iniciada.";if v.err!=nil{p.notice+=" "+safeText(v.err.Error())};return p,nil,false}
+  if v.err!=nil||v.pending==nil{p.phase="result";p.notice="Preparação não concluída; nenhuma execução iniciada.";if v.err!=nil{p.notice+=" "+transactions.SafeDiagnostic(v.err)};return p,nil,false}
   p.pending=v.pending
   if p.phase=="cancelling"{return p,func()tea.Msg{return transactionCancelled{v.pending.Cancel()}},false}
   p.review=v.pending.Review();p.phase="review";p.notice="Leia as alterações; A confirma ao final.";p.offset=0
@@ -89,7 +89,7 @@ func (p transactionPanel) update(msg tea.Msg)(transactionPanel,tea.Cmd,bool){
  case transactionStream:
   if v.closed{if p.phase=="committing"{p.phase="result";p.notice="Resultado não confirmado; consulte o histórico."};return p,nil,false}
   if v.msg.event!=nil{if len(p.events)>=128{p.events=p.events[1:]};p.events=append(p.events,*v.msg.event);p.offset=p.bottom()}
-  if f:=v.msg.finished;f!=nil{p.phase="result";p.pending=nil;p.notice="Resultado: "+f.out.State;if f.err!=nil{p.notice+=" · "+safeText(f.err.Error())};if f.out.Recovery!=""{p.notice+=" · "+f.out.Recovery};p.offset=p.bottom()}
+  if f:=v.msg.finished;f!=nil{p.phase="result";p.pending=nil;p.notice="Resultado: "+f.out.State;if f.err!=nil{p.notice+=" · "+transactions.SafeDiagnostic(f.err)};if f.out.Recovery!=""{p.notice+=" · "+f.out.Recovery};p.offset=p.bottom()}
   return p,readTransaction(v.ch),false
  case tea.MouseMsg:
   if v.Button==tea.MouseButtonWheelUp{p.offset=max(0,p.offset-3)}

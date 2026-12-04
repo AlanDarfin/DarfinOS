@@ -247,3 +247,7 @@ PR #42 274098be: checks nativos aprovados, smoke X11 virtual falhou no teste de 
 ## Etapa 10
 
 PR #43 885bbf42 aprovado integralmente. DF4 e sessão libalpm retida para revisão, com commit restrito à fixture assinada, sem execução no host. Worker real privilegiado e homologação continuam B.
+
+## Etapa 11 — diagnóstico DF4
+
+Implementado nesta branch separada da #45, a partir de #44 2e1b703a. Diagnóstico estruturado e testes da sessão retida em laboratório; CI novo pendente, VM pendente, não publicado. Nenhuma mutação produtiva. X11 separado. Darsh/workspace não reaplicado.

@@ -117,7 +117,7 @@ func (r *Runner) prepare(ctx context.Context,req Request)(Pending,error){
  session,e:=r.worker.Prepare(ctx,clone(req));if e!=nil{
   if session!=nil{if closeErr:=session.Close();closeErr!=nil{return nil,errors.Join(e,closeErr)}}
   r.release()
-  if ctx.Err()!=nil{return nil,ctx.Err()}
+  if ctx.Err()!=nil{var d *Diagnostic;if errors.As(e,&d){return nil,e};return nil,ctx.Err()}
   var preview *ResolvedPreview
   if errors.As(e,&preview){if session!=nil||preview==nil||validate(req,preview.Plan)!=nil{return nil,ErrReview};return nil,&ResolvedPreview{Plan:clone(preview.Plan)}}
   var needed *ProviderRequired
@@ -147,11 +147,11 @@ func (p *pending) Cancel()error{
 }
 func (p *pending) Apply(ctx context.Context,token string,emit func(Event))(out Outcome,err error){
  p.mu.Lock();defer p.mu.Unlock()
- if p.closed{return Outcome{State:"closed"},ErrReview}
- if time.Now().After(p.review.Expires){_ = p.runner.journal.Record(p.review.ID,"cancelled");return Outcome{State:"review-required"},errors.Join(ErrReview,p.finish())};if token!=p.review.Token{return Outcome{State:"review-required"},ErrReview}
+ if p.closed{if time.Now().After(p.review.Expires){return Outcome{State:"review-required"},diagnostic("review","review-expired")};return Outcome{State:"closed"},ErrReview}
+ if time.Now().After(p.review.Expires){_ = p.runner.journal.Record(p.review.ID,"cancelled");return Outcome{State:"review-required"},errors.Join(diagnostic("review","review-expired"),p.finish())};if token!=p.review.Token{return Outcome{State:"review-required"},ErrReview}
  if e:=ctx.Err();e!=nil{_ = p.runner.journal.Record(p.review.ID,"cancelled");return Outcome{State:"cancelled"},errors.Join(e,p.finish())}
  if p.timer!=nil{p.timer.Stop()}
- defer func(){err=errors.Join(err,p.finish())}()
+ defer func(){if releaseErr:=p.finish();releaseErr!=nil{err=errors.Join(err,diagnostic("release","release-failed"));if out.Verified{out.State="release-error";out.Recovery="Resultado verificado, mas liberação não comprovada; não repita a operação."}}}()
  if seal(p.review)!=token||seal(Review{ID:p.review.ID,Prepared:clone(p.session.Prepared()),Expires:p.review.Expires})!=token{_ = p.runner.journal.Record(p.review.ID,"cancelled");return Outcome{State:"review-required"},ErrReview}
  if e:=p.runner.journal.Record(p.review.ID,"committing");e!=nil{return Outcome{State:"not-started"},e}
  // Cancellation is observed only before the commit boundary. Do not propagate
@@ -164,9 +164,9 @@ func (p *pending) Apply(ctx context.Context,token string,emit func(Event))(out O
  // event classes and numeric progress cross this boundary.
  e:=p.session.Commit(commitCtx,func(v Event){if v.Kind=="progress"&&v.Progress>=0&&v.Progress<=100{publish("progress","Transação em andamento",v.Progress,false)}})
  recovery:="Verifique o estado do Pacman, logs e recuperação da distribuição; sem rollback automático."
- if e!=nil{_ = p.runner.journal.Record(p.review.ID,"uncertain");publish("error",recovery,100,true);return Outcome{State:"uncertain",Recovery:recovery},fmt.Errorf("commit falhou; estado precisa de diagnóstico")}
+ if e!=nil{var d *Diagnostic;if errors.As(e,&d)&&validDiagnostic(d)&&d.Stage=="review"{_ = p.runner.journal.Record(p.review.ID,"cancelled");return Outcome{State:"review-required"},d};_ = p.runner.journal.Record(p.review.ID,"uncertain");publish("error",recovery,100,true);if errors.As(e,&d)&&validDiagnostic(d){return Outcome{State:"uncertain",Recovery:recovery},d};return Outcome{State:"uncertain",Recovery:recovery},diagnostic("commit","commit-failed")}
  publish("step","Verificando resultado",100,false)
- if e=p.session.Verify(commitCtx);e!=nil{_ = p.runner.journal.Record(p.review.ID,"uncertain");publish("error",recovery,100,true);return Outcome{State:"uncertain",Recovery:recovery},fmt.Errorf("verificação falhou")}
+ if e=p.session.Verify(commitCtx);e!=nil{_ = p.runner.journal.Record(p.review.ID,"uncertain");publish("error",recovery,100,true);return Outcome{State:"uncertain",Recovery:recovery},diagnostic("verify","verify-failed")}
  if e=p.runner.journal.Record(p.review.ID,"verified");e!=nil{publish("warning","Commit verificado, mas histórico incompleto.",100,true);return Outcome{State:"history-error",Verified:true},e}
  publish("success","Transação verificada",100,true);return Outcome{State:"verified",Verified:true},nil
 }
