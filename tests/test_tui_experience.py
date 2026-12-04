@@ -50,3 +50,6 @@ class TuiExperienceTests(unittest.TestCase):
         for h,w in ((16,54),(24,80),(24,120)):
             wide,pane,height=tui.dashboard_layout(h,w)
             self.assertLessEqual(6+height,h-(3 if wide else 8))
+
+    def test_empty_margin_never_toggles(self):
+        self.assertEqual(tui.mouse_list_action(('click',0,6),0,10,6,5,40),('focus',0))

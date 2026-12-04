@@ -487,7 +487,7 @@ def mouse_list_action(event,top,count,first_y,height,right,checkbox_x=4):
     index=top+y-first_y
     if not 0<=index<count: return (None,None)
     if kind=="double": return ("details",index)
-    if kind=="click": return ("toggle" if x<=checkbox_x else "focus",index)
+    if kind=="click": return ("toggle" if 2<=x<=checkbox_x else "focus",index)
     return (None,None)
 
 def dashboard_layout(h,w):
@@ -516,7 +516,7 @@ def footer_key(event,h,w):
 def indie_controls(width):
     rows=[]
     for y,items in ((0,[("[/] Busca","/"),("[Tab] Grupo",9),("[A] AUR","a"),("[H] Hub","h")]),
-                    (1,[("[R] Plano","r"),("[X] Instalar","x"),("[Esc] Voltar",27)])):
+                    (1,[("[R] Plano","r"),("[X] Tecla","x"),("[Esc] Voltar",27)])):
         x=2
         for label,key in items:
             if x+len(label)>=width-1: break
@@ -1485,7 +1485,7 @@ def _modal(win, title, detail, choices=None, secret=False, allowed=None, default
 # ----------------------------------------------------------------------
 def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             mode: str, review_scroll: int, digest: str) -> None:
-    """V5: responsive dashboard, keeping V4 navigation and state intact."""
+    """V6 responsive dashboard; stable execution IDs and keyboard actions."""
     h, w = win.getmaxyx()
     win.erase()
     if h < 16 or w < 54:
@@ -1495,14 +1495,15 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
     wide,pane,list_height = dashboard_layout(h,w)
     selected = len(st.selected)
     put(win, 0, 2, '◆ DARFINOS', curses.A_BOLD | colors('pink'))
-    put(win, 0, 15, 'V6  /  DRY-RUN' if st.dry_run else 'V6  /  CONTROL CENTER', curses.A_BOLD)
-    put(win, 0, max(36, w - 20), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
+    put(win, 0, 15, 'V6 / DRY-RUN' if st.dry_run else 'V6 / CONTROLE' if w<80 else 'V6 / CONTROL CENTER', curses.A_BOLD)
+    put(win, 0, max(32, w - 17), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
     line(win, 1)
     profile = st.profile_name or 'personalizado'
     put(win, 2, 2, f'{st.distribution.upper()}  ·  {st.source}  ·  {profile}'[:w-4], colors('muted'))
-    put(win, 3, 2, f'SHA {digest[:12]}  -y {"SIM" if st.yes else "NÃO"}  REINSTALAR {"SIM" if st.force_modules else "NÃO"}', colors('muted'))
-    bar_width = max(8, w - 39)
-    put(win, 3, min(w-2, 38), progress_meter(selected, len(st.steps), bar_width), colors('green'))
+    flags = ('AUTO' if st.yes else 'INTERATIVO')+' · '+('REINSTALAR' if st.force_modules else 'DETECTAR')
+    put(win, 3, 2, flags, colors('muted'))
+    bar_x=len(flags)+4
+    put(win, 3, bar_x, progress_meter(selected,len(st.steps),max(0,w-bar_x-2)),colors('green'))
     line(win, 4)
     if mode == 'list':
         put(win, 5, 2, f'ETAPAS {len(visible)} · {"MARCADAS" if st.show_selected else "TODAS"} · / {st.search or "buscar"}'[:pane-4], curses.A_BOLD | colors('pink'))
@@ -1520,7 +1521,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             label = f'{marker}{risk_tag} {status_tag}{step_title(step)}  ·  {step.group.split(" (")[0]}'
             put(win, y, 2, label[:pane-4], attr | colors('muted' if step.name in st.blocked else 'yellow' if step.name in st.warnings else 'green' if checked else 'pink' if active else 'muted'))
         if not visible:
-            put(win, 7, 3, 'Nenhum resultado para a busca.', colors('yellow'))
+            put(win, 6, 3, 'Nenhum resultado para a busca.', colors('yellow'))
         if wide:
             x = pane + 1
             for y in range(5, h-3): put(win, y, x, '│', colors('muted'))
@@ -1625,9 +1626,11 @@ def indie_screen(win, st, allow_changes=True):
             marker = "×" if not supported else "■" if item["id"] in selected else "◇" if item["mode"] != "package" else "□"
             put(win,4+pos-top,2,f"{marker} {item.get('display_title',item['title'])} · {item['group']}",curses.A_REVERSE if pos == cursor else 0)
         if items:
-            put(win,h-6,2,items[cursor]["description"],colors("muted"))
-            put(win,h-5,2,"Ex.: "+items[cursor].get("example",""),colors("yellow"))
-            put(win,h-4,2,"Modo: "+items[cursor]["mode"]+" · Enter: detalhes completos",colors("muted"))
+            item=items[cursor]
+            details=textwrap.wrap(item["description"],max(10,w-4))[:2]
+            for i,part in enumerate(details): put(win,h-6+i,2,part,colors("muted"))
+            put(win,h-4,2,"Ex.: "+item.get("example",""),colors("yellow"))
+        else: put(win,4,2,"Nenhum resultado · / para buscar",colors("muted"))
         line(win,h-3)
         for row,left,_,label,_ in indie_controls(w):
             put(win,h-2+row,left,label,colors("yellow")|curses.A_BOLD)
@@ -1651,10 +1654,12 @@ def indie_screen(win, st, allow_changes=True):
                 scroll_screen(win,"AUR","Desabilitado nesta distribuição.")
             elif use_aur: use_aur=False
             else: use_aur=prompt(win,"AUR pode executar PKGBUILDs. Digite AUR para autorizar:")=="AUR"
-        elif key == 9: group=(group+1)%len(groups); cursor=top=0
+        elif key in (9,curses.KEY_BTAB): group=(group+(1 if key==9 else -1))%len(groups); cursor=top=0
         elif key in (curses.KEY_DOWN,ord("j")): cursor+=1
         elif key in (curses.KEY_UP,ord("k")): cursor-=1
         elif key in (curses.KEY_NPAGE,curses.KEY_PPAGE): cursor+=height if key==curses.KEY_NPAGE else -height
+        elif key==curses.KEY_HOME: cursor=top=0
+        elif key==curses.KEY_END: cursor=max(0,len(items)-1)
         elif key==ord("/"):
             value=prompt(win,"Buscar no catálogo Indie:",search)
             if value is not None: search=value; cursor=top=0
