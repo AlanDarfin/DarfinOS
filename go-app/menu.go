@@ -35,3 +35,31 @@ func paintSurface(view string,w,h int,p uiPrefs)string{
  // Do not insert extra rows before footer (mouse coordinates remain stable).
  return strings.Join(lines,"\n")
 }
+
+func(m model)splitMenu()bool{return !m.viewing&&!m.prefs.compact(m.width,m.height)&&m.width>=72&&m.height>=18&&(m.grouped||m.showArt())}
+func(m model)menuWidth()int{if m.splitMenu(){return m.width-32};return max(1,m.width)}
+func(m model)contextPane(w int)string{
+ colors:=paletteFor(m.prefs.Theme);inner:=max(1,w-2);lines:=[]string{colors.title().Render(fit("CONTEXTO",inner))}
+ if m.cursor>=0&&m.cursor<len(m.items){
+  r:=m.items[m.cursor];lines=append(lines,fit(r.title,inner))
+  if m.grouped&&m.section==-1&&m.cursor<len(sections(m.mobile)){
+   for _,child:=range sections(m.mobile)[m.cursor].items{lines=append(lines,colors.muted().Render(fit("· "+child.title,inner)));if len(lines)>=6{break}}
+  }else{desc:="Abra para consultar ou revisar.";if r.file!=""{desc="Consulta local · sem alterar o sistema."};for _,l:=range wrapPlain(desc,inner){lines=append(lines,colors.muted().Render(l))}}
+ }
+ if m.showArt()&&m.pageSize()-len(lines)>=9{lines=append(lines,"");lines=append(lines,strings.Split(m.art,"\n")...)}
+ if len(lines)>m.pageSize(){lines=lines[:m.pageSize()]}
+ for i,l:=range lines{lines[i]=colors.muted().Render("│")+" "+fit(l,inner)}
+ return strings.Join(lines,"\n")
+}
+func wrapPlain(s string,w int)[]string{return strings.Split(lipgloss.NewStyle().Width(max(1,w)).Render(safeText(s)),"\n")}
+func(m *model)filterPalette(){
+ m.items=nil;needle:=strings.ToLower(strings.TrimSpace(m.paletteInput))
+ for _,section:=range sections(m.mobile){for _,r:=range section.items{if strings.Contains(strings.ToLower(section.title+" "+r.title+" "+strings.Join(r.args," ")),needle){m.items=append(m.items,r)}}}
+ m.cursor,m.top=0,0
+}
+func(m *model)closePalette(){
+ m.section=m.paletteOrigin;m.paletteInput="";m.cursor=m.paletteCursor;m.top=0
+ if m.section<0{m.section=-1;m.items=sectionRoutes(m.mobile)}else{m.items=sections(m.mobile)[m.section].items}
+ m.cursor=max(0,min(m.cursor,len(m.items)-1));if m.cursor>=m.pageSize(){m.top=m.cursor-m.pageSize()+1}
+}
+func dashboardHelp()string{return "DARFINOS · ATALHOS\n\n/  Buscar qualquer ação da suíte\n↑↓ ou J/K  Navegar\nEnter  Abrir / revisar\nEsc  Voltar\n?  Ajuda\nT  Tema\nB  Fundo\nA  Arte Chafa / alternativa interna\nC  Layout\nI  Ícones\nQ  Sair\n\nNos catálogos: Espaço marca, I inspeciona, / busca, Enter revisa.\nNenhuma prévia de pacotes autoriza execução por si só."}

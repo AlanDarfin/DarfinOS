@@ -10,6 +10,7 @@ import (
  "time"
  "unicode/utf8"
 
+ "github.com/charmbracelet/lipgloss"
  "github.com/AlanDarfin/DarfinOS/go-app/internal/packages"
  "github.com/AlanDarfin/DarfinOS/go-app/internal/transactions"
  tea "github.com/charmbracelet/bubbletea"
@@ -144,7 +145,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
   m.width,m.height=v.Width,v.Height
  case tea.MouseMsg:
   if m.presetMenu&&!m.busy&&m.height>=5{if v.Button==tea.MouseButtonLeft&&v.Action==tea.MouseActionPress&&m.prefs.compact(m.width,m.height)&&v.Y==len(strings.Split(m.view(),"\n"))-1{if key,ok:=m.touchKey(v.X);ok{return m.update(key)}};names:=m.presetNames();if v.Button==tea.MouseButtonWheelUp{m.presetIndex=max(0,m.presetIndex-1)};if v.Button==tea.MouseButtonWheelDown{m.presetIndex=max(0,min(len(names)-1,m.presetIndex+1))};if v.Button==tea.MouseButtonLeft&&v.Action==tea.MouseActionPress&&v.Y>=3&&v.Y<3+m.page(){idx:=max(0,m.presetIndex-m.page()+1)+v.Y-3;if idx<len(names){m.presetIndex=idx;return m.update(tea.KeyMsg{Type:tea.KeyEnter})}};return m,nil,false}
-  if m.busy || m.editing || m.profileMode!="" || m.height<5 || m.width<16 { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
+  if m.busy || m.editing || m.profileMode!="" || m.height<5 || m.width<16 { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 && v.X<m.listWidth() { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
  case catalogMsg:
   m.busy=false
   if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; if !isPackageKind(m.kind){m.selected=map[string]bool{}} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false};if m.openPresets{m.presetMenu=true;m.openPresets=false};if m.openProfiles{m.openProfiles=false;m.openProfileList()}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." || m.notice=="Consultando índice local..." { m.notice=v.catalog.Note } }
@@ -288,15 +289,18 @@ func (m moduleModel) view() string {
   if m.editing { search+="▏" }
   group:=m.group; if group=="" { group="Todos" }; status:=[]string{"Todos","Instalados","Selecionáveis"}[m.statusFilter]; if m.kind=="" && !m.showBlocked {status="Compatíveis / "+status}; b.WriteString(fit(m.prefs.iconPrefix("search")+"Busca: "+safeText(search)+" | "+group+" / "+status,w)+"\n")
   rows:=m.visible()
+  var list strings.Builder
+  lw:=m.listWidth()
   start:=min(m.top,len(rows))
   for i:=start;i<min(len(rows),start+m.page());i++ {
    s:=rows[i]; mark:=m.prefs.selectionMark(m.selected[s.ID],s.Blocked!="")
    prefix:=m.prefs.cursorPrefix(i==m.cursor)
-   status:=""; if s.Status!="" { status=" · "+m.prefs.iconPrefix(statusIcon(s.Status))+statusLabel(s.Status) }; line:=fit(prefix+mark+" "+m.prefs.iconPrefix(kindIcon(m.kind))+safeText(s.Title)+status,w)
-   if i==m.cursor { line=colors.selected().Render(line) } else if s.Blocked!="" { line=muted.Render(line) }
-   b.WriteString(line+"\n")
+   status:=""; if s.Status!="" { status=" · "+m.prefs.iconPrefix(statusIcon(s.Status))+statusLabel(s.Status) }; line:=fit(prefix+mark+" "+m.prefs.iconPrefix(kindIcon(m.kind))+safeText(s.Title)+status,lw)
+   if i==m.cursor { line=colors.selected().Width(lw).Render(line) } else if s.Blocked!="" { line=muted.Render(line) }
+   list.WriteString(line+"\n")
   }
-  if len(rows)==0 && !m.busy { b.WriteString(fit("Nenhum resultado. Revise os filtros.",w)+"\n") }
+  if len(rows)==0 && !m.busy { list.WriteString(fit("Nenhum resultado. Revise os filtros.",lw)+"\n") }
+  if lw<w&&len(rows)>0&&m.cursor<len(rows){b.WriteString(joinModulePane(strings.TrimSuffix(list.String(),"\n"),rows[m.cursor],lw,w-lw,m.page(),m.prefs)+"\n")}else{b.WriteString(list.String())}
  }
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
@@ -355,3 +359,14 @@ func applyUser(root,kind string,p modulePlan)tea.Cmd{return func()tea.Msg{
 }}
 
 func auditSelection(root string,ids []string)tea.Cmd{return func()tea.Msg{raw,e:=bridge(root,append([]string{"audit-selection","--"},ids...)...);if e!=nil{return auditResult{err:e}};var v any;if e=json.Unmarshal(raw,&v);e!=nil{return auditResult{err:e}};pretty,e:=json.MarshalIndent(v,"","  ");return auditResult{string(pretty),e}}}
+
+func(m moduleModel)listWidth()int{if m.width>=88&&!m.prefs.compact(m.width,m.height)&&m.height>=16{return m.width-36};return max(1,m.width)}
+func joinModulePane(list string,s moduleStep,lw,rw,page int,p uiPrefs)string{
+ col:=paletteFor(p.Theme);inner:=max(1,rw-2);lines:=[]string{col.title().Render(fit("INSPEÇÃO",inner)),fit(safeText(s.Title),inner),fit("Estado: "+statusLabel(s.Status),inner)}
+ if s.Blocked!=""{lines=append(lines,wrapPlain("Bloqueado: "+s.Blocked,inner)...)}else if s.Warning!=""{lines=append(lines,wrapPlain(s.Warning,inner)...)}
+ lines=append(lines,wrapPlain(s.Description,inner)...)
+ if len(s.Packages)>0{lines=append(lines,wrapPlain("Pacotes: "+strings.Join(s.Packages,", "),inner)...)}
+ if len(lines)>page{lines=lines[:page];lines[page-1]=col.muted().Render(fit("I · detalhes completos",inner))}
+ for i,l:=range lines{lines[i]=col.muted().Render("│")+" "+fit(l,inner)}
+ return lipgloss.JoinHorizontal(lipgloss.Top,lipgloss.NewStyle().Width(lw).Render(list),strings.Join(lines,"\n"))
+}

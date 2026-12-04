@@ -4,6 +4,9 @@ import (
  "context"
  "encoding/json"
  "fmt"
+ "io"
+ "syscall"
+ "unicode/utf8"
  "os"
  "path/filepath"
  "strings"
@@ -26,9 +29,13 @@ func inspectWorkspace(dir, query string)(workspaceSnapshot,error){
  home,_:=os.UserHomeDir()
  return workspaceSnapshot{list,workspace.Git(ctx,list.Directory),workspace.Obsidian(home)},nil
 }
+type workspacePreview struct{text string;err error}
 type workspaceLoaded struct{ data workspaceSnapshot; err error }
 type workspacePanel struct {
  width,height,cursor,top int
+ previewOffset int
+ preview,previewTitle string
+ previewing bool
  prefs uiPrefs
  dir,query,input,notice string
  editing,busy bool
@@ -54,6 +61,8 @@ func(p workspacePanel)reload(dir,query string)(workspacePanel,tea.Cmd,bool){
 }
 func(p workspacePanel)update(msg tea.Msg)(workspacePanel,tea.Cmd,bool){
  switch v:=msg.(type){
+ case workspacePreview:
+  p.busy=false;p.previewing=true;p.preview=v.text;if v.err!=nil{p.preview="Não foi possível visualizar: "+safeText(v.err.Error())}
  case workspaceLoaded:
   p.busy=false
   if v.err!=nil{
@@ -63,6 +72,7 @@ func(p workspacePanel)update(msg tea.Msg)(workspacePanel,tea.Cmd,bool){
  case tea.WindowSizeMsg:
   p.width,p.height=v.Width,v.Height;p.clamp()
  case tea.MouseMsg:
+  if p.previewing&&!p.busy{switch v.Button{case tea.MouseButtonWheelUp:p.previewOffset=max(0,p.previewOffset-3);case tea.MouseButtonWheelDown:p.previewOffset+=3};return p,nil,false}
   if !p.busy&&!p.editing{
    switch v.Button{case tea.MouseButtonWheelUp:p.cursor-=3;case tea.MouseButtonWheelDown:p.cursor+=3}
    p.clamp()
@@ -70,6 +80,7 @@ func(p workspacePanel)update(msg tea.Msg)(workspacePanel,tea.Cmd,bool){
  case tea.KeyMsg:
   key:=v.String()
   if p.busy{return p,nil,false}
+  if p.previewing{switch key{case "esc","q","backspace","ctrl+c":p.previewing=false;p.preview="";case "up","k":p.previewOffset=max(0,p.previewOffset-1);case "down","j":p.previewOffset++;case "pgup":p.previewOffset=max(0,p.previewOffset-p.page());case "pgdown":p.previewOffset+=p.page();case "end":p.previewOffset=100000;case "home":p.previewOffset=0};return p,nil,false}
   if p.editing{
    switch v.Type{
    case tea.KeyEsc,tea.KeyCtrlC:p.editing=false
@@ -83,6 +94,7 @@ func(p workspacePanel)update(msg tea.Msg)(workspacePanel,tea.Cmd,bool){
   switch key{
   case "esc","q","ctrl+c":return p,nil,true
   case "/":p.editing=true;p.input=p.query
+  case "p":if p.cursor>=0&&p.cursor<len(p.data.Files.Entries){e:=p.data.Files.Entries[p.cursor];if !e.Directory&&!e.Symlink{p.busy=true;p.previewTitle=e.Name;p.previewOffset=0;return p,previewWorkspace(e.Path),false};p.notice="Selecione um arquivo de texto regular."}
   case "r":return p.reload(p.dir,p.query)
   case "backspace","left":
    if p.query!=""{return p.reload(p.dir,"")}
@@ -97,7 +109,7 @@ func(p workspacePanel)update(msg tea.Msg)(workspacePanel,tea.Cmd,bool){
    if p.cursor>=0&&p.cursor<len(p.data.Files.Entries){
     e:=p.data.Files.Entries[p.cursor]
     if e.Directory&&!e.Symlink{return p.reload(e.Path,"")}
-    p.notice="Arquivo: "+safeText(strings.ReplaceAll(e.Path,"\n"," "))
+    if !e.Symlink{p.busy=true;p.previewTitle=e.Name;p.previewOffset=0;return p,previewWorkspace(e.Path),false};p.notice="Links simbólicos não são abertos."
    }
   }
   p.clamp()
@@ -111,6 +123,7 @@ func(p workspacePanel)view()string{
  line:=func(s string){b.WriteString(fit(workspaceLine(s),w)+"\n")}
  b.WriteString(colors.title().Render(fit("DarfinOS | Workspace",w))+"\n")
  if p.height<5{return b.String()+fit("Amplie o terminal · Esc voltar",w)}
+ if p.previewing{line("Prévia · "+p.previewTitle);lines:=model{width:w,output:p.preview}.lines();page:=max(1,p.height-4);start:=min(p.previewOffset,max(0,len(lines)-page));for _,l:=range lines[start:min(len(lines),start+page)]{b.WriteString(fit(l,w)+"\n")};return b.String()+fit("↑↓ rolar · Esc voltar · somente leitura",w)}
  line(p.dir)
  g:=p.data.Git
  git:="Git: "+g.State
@@ -134,7 +147,7 @@ func(p workspacePanel)view()string{
   note:=p.notice
   if note==""&&(p.data.Files.Truncated||p.data.Files.Skipped>0){note="Busca limitada ou diretórios inacessíveis."}
   line(note)
-  line("↑↓ Enter · / busca · ← pai · R atualizar")
+  line("↑↓ Enter abrir · P prévia · / busca · ← pai")
  }
  return b.String()+fit("Esc voltar · sem execução de arquivos",w)
 }
@@ -164,3 +177,13 @@ func workspaceCLI(args []string)int{
  enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ")
  if err:=enc.Encode(value);err!=nil{fmt.Fprintln(os.Stderr,err);return 1};return 0
 }
+
+func previewWorkspace(path string)tea.Cmd{return func()tea.Msg{
+ f,e:=os.OpenFile(path,os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK,0);if e!=nil{return workspacePreview{err:e}};defer f.Close()
+ info,e:=f.Stat();if e!=nil{return workspacePreview{err:e}};if !info.Mode().IsRegular(){return workspacePreview{err:fmt.Errorf("somente arquivos regulares")}}
+ raw,e:=io.ReadAll(io.LimitReader(f,16385));if e!=nil{return workspacePreview{err:e}}
+ truncated:=len(raw)>16384;if truncated{raw=raw[:16384];for len(raw)>0&&!utf8.Valid(raw)&&len(raw)>16380{raw=raw[:len(raw)-1]}}
+ if !utf8.Valid(raw)||strings.ContainsRune(string(raw),0){return workspacePreview{err:fmt.Errorf("arquivo binário ou codificação não suportada")}}
+ out:=safeText(string(raw));if truncated{out+="\n\n[Prévia limitada a 16 KiB]"}
+ return workspacePreview{text:out}
+}}
