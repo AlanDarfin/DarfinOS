@@ -26,7 +26,8 @@ func routes(mobile bool) []route {
  common := []route{
   {"Instalador · presets nativos", "", nil, false},
   {"Catálogo legado (leitura)", "", []string{"legacy-catalog"}, false},
-  {"Explorador de repositórios", "", []string{"repository"}, false},
+  {"Pacotes · repositórios nativos", "", []string{"native-packages"}, false},
+  {"Pacotes · prévia de remoção", "", []string{"native-removal"}, false},
   {"Terminal Workspace", "", []string{"workspace"}, false},
   {"Darsh · DarfinOS Shell", "darfinos_workspace.py", []string{"darsh"}, true},
   {"Obsidian CLI", "darfinos_workspace.py", []string{"obsidian-status"}, false},
@@ -254,12 +255,13 @@ func (m model) View() string {
 
 func run(args []string) int {
  if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
-  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|darsh|obsidian|native|tui] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|darsh|obsidian|native|packages|tui] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
   return 0
  }
  if os.Geteuid()==0 { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
  if len(args)>0 && args[0]=="completion" { return completionCLI(args[1:]) }
  if len(args)>0 && args[0]=="ui" { return uiCLI(args[1:]) }
+ if len(args)>0 && args[0]=="packages" {return packagesCLI(args[1:])}
  root,err:=backendRoot()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
