@@ -80,6 +80,9 @@ NAVEGAÇÃO E SELEÇÃO
   A / N      marcar todas / limpar seleção
   /          buscar (nome, descrição, grupo, detalhe)
   F          mostrar apenas selecionadas
+  ]          mostrar/ocultar etapas incompatíveis
+  Tab        alternar categoria
+  Esc        voltar/sair do instalador
   D          incluir dependências conhecidas
   ?          Inspeção completa da etapa (F1: ajuda)
   J          Diagnóstico da fonte e compatibilidade
@@ -457,6 +460,48 @@ def step_title(step):
 def step_explanation(step):
     return STEP_PRESENTATION.get(step.name,("",step.detail or step.desc,""))[1:]
 
+MOBILE_PRESENTATION = {
+    'fonts': ('Fonte OpenMono Nerd', 'Instala a fonte do terminal Android.', 'Ícones e glifos Nerd Font no Termux.'),
+    'cli_tools': ('Ferramentas de terminal', 'Utilitários nativos para arquivos, busca e terminal.', 'Navegar e pesquisar arquivos no HOME.'),
+    'dev_tools': ('Ferramentas de desenvolvimento', 'Compiladores e ferramentas para programar no Android.', 'Preparar projetos locais sem alterar o host.'),
+    'shells': ('Fish e Starship', 'Shell, prompt Gruvbox e cores quentes do desktop.', 'Comandos laranja e argumentos amarelos.'),
+    'terminal_extras': ('Tema e inicialização', 'Paleta Gruvbox, saudação, Fastfetch e atalhos.', 'Personaliza o Termux com backup.'),
+}
+
+def display_title(st, step):
+    return MOBILE_PRESENTATION[step.name][0] if st.distribution == 'termux' and step.name in MOBILE_PRESENTATION else step_title(step)
+
+def display_explanation(st, step):
+    if st.distribution == 'termux' and step.name in MOBILE_PRESENTATION:
+        return MOBILE_PRESENTATION[step.name][1:]
+    if step.name in st.blocked:
+        return st.blocked[step.name], ''
+    return step_explanation(step)
+
+@functools.lru_cache(maxsize=1)
+def installer_icons():
+    mode = os.environ.get('DARFINOS_TUI_ICONS', '')
+    if mode in ('nerd','ascii','off'):
+        return mode
+    try:
+        path = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'darfinos-app/ui.json'
+        if path.is_file() and path.stat().st_size <= 4096:
+            mode = json.loads(path.read_text()).get('icons', '')
+            if mode in ('nerd','ascii','off'):
+                return mode
+    except (OSError, ValueError, AttributeError):
+        pass
+    return 'ascii'
+
+def installer_marker(mode, selected, blocked, warned):
+    if mode == 'nerd':
+        return '' if blocked else '' if selected else ''
+    return 'x' if blocked else '[x]' if selected else '[ ]'
+
+def installer_groups(st):
+    return [''] + list(dict.fromkeys(step.group for step in st.steps
+                    if st.show_blocked or step.name not in st.blocked))
+
 def normalize_search(value):
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFKD",value.casefold()) if not unicodedata.combining(c))
@@ -493,14 +538,26 @@ def mouse_list_action(event,top,count,first_y,height,right,checkbox_x=4):
     return (None,None)
 
 def dashboard_layout(h,w):
-    wide=w>=100
+    wide=w>=100 and h>=18
     pane=w*54//100 if wide else w-2
-    return wide,pane,max(1,h-(9 if wide else 16))
+    compact=h<18 or w<54
+    return wide,pane,max(1,h-(9 if wide else 12 if compact else 14))
+
+def installer_small(h,w):
+    return h<14 or w<36
+
+def installer_compact(h,w):
+    return h<18 or w<54
 
 def footer_controls(width):
     rows=[]
-    for y,items in ((0,[("[S] Suite","s"),("[/] Busca","/"),("[E] Indie","e"),("[R] Revisar","r"),("[F] Marcados","f"),("[O] Presets","o")]),
-                    (1,[("[I] Checar","i"),("[P] Perfis","p"),("[L] Labs","l"),("[W] Temas","w"),("[F1] Ajuda",curses.KEY_F1),("[Q] Sair","q")])):
+    if width<54:
+        layout=((0,[("[S] Suite","s"),("[/] Busca","/"),("[R] Plano","r")]),
+                (1,[("[?] Info","?"),("[]] Filtro","]"),("[F1] Ajuda",curses.KEY_F1)]))
+    else:
+        layout=((0,[("[S] Suite","s"),("[/] Busca","/"),("[R] Plano","r"),("[O] Presets","o"),("[E] Indie","e")]),
+                (1,[("[?] Info","?"),("[]] Filtro","]"),("[I] Checar","i"),("[P] Perfis","p"),("[F1] Ajuda",curses.KEY_F1),("[W] Temas","w"),("[Q] Sair","q")]))
+    for y,items in layout:
         x=2
         for label,key in items:
             if x+len(label)>=width-1: break
@@ -762,6 +819,8 @@ class State:
     yes: bool = False
     force_modules: bool = False
     show_selected: bool = False
+    show_blocked: bool = False
+    group_filter: str = ''
     message: str = ""
     statuses: dict[str, str] = field(default_factory=dict)
     packages: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
@@ -814,12 +873,16 @@ class State:
         query = normalize_search(self.search).strip()
         matches = []
         for index, step in enumerate(self.steps):
+            if not self.show_blocked and step.name in self.blocked:
+                continue
+            if self.group_filter and step.group != self.group_filter:
+                continue
             if self.show_selected and step.name not in self.selected:
                 continue
             if not query:
                 matches.append((0, index))
                 continue
-            fields = (step.name, step_title(step), step.desc, step.group, step.detail, *step_explanation(step))
+            fields = (step.name, step_title(step), display_title(self, step), step.desc, step.group, step.detail, *display_explanation(self, step))
             joined = normalize_search(" ".join(fields))
             if step.name.casefold() == query:
                 score = 100
@@ -1027,11 +1090,12 @@ def package_summary(packages: list[tuple[str, str]], limit: int = 5) -> str:
 
 def inspection_lines(st: State, step: Step) -> list[str]:
     """Informações suficientes para a inspeção, sem mostrar dependências satisfeitas."""
-    explanation,example=step_explanation(step)
-    lines = [step_title(step), 'ID: '+step.name+'  /  '+step.group, '', explanation, '', 'EXEMPLO: '+example]
+    explanation,example=display_explanation(st, step)
+    lines = [display_title(st, step), 'ID: '+step.name+'  /  '+step.group, '', explanation]
+    if example: lines.extend(['', 'EXEMPLO: '+example])
     if step.name in st.blocked: lines.extend(['', 'BLOQUEADO: ' + st.blocked[step.name]])
     elif step.name in st.warnings: lines.extend(['', 'AVISO: ' + st.warnings[step.name]])
-    if step.detail and step.detail != step.desc:
+    if st.distribution != 'termux' and step.name not in st.blocked and step.detail and step.detail != step.desc:
         lines.extend(['', step.detail])
     if step.name in RISK_STEPS or step.name.startswith('lab_'):
         lines.extend(['', 'ATENÇÃO  etapa de alto impacto: revise o diff e tenha uma rota de recuperação.'])
@@ -1312,8 +1376,8 @@ def init_darfinos_palette():
         background = curses.COLOR_BLACK
     if curses.COLORS >= 256:
         # Dourado elétrico, âmbar, mel, creme e amarelo suave.
-        palette = {'pink': 220, 'green': 226, 'red': 172,
-                   'yellow': 214, 'muted': 186, 'blue': 178}
+        palette = {'pink': 220, 'green': 142, 'red': 167,
+                   'yellow': 214, 'muted': 144, 'blue': 178}
     else:
         palette = {'pink': curses.COLOR_YELLOW, 'green': curses.COLOR_YELLOW,
                    'red': curses.COLOR_YELLOW, 'yellow': curses.COLOR_YELLOW,
@@ -1338,7 +1402,7 @@ def line(win, y, ch="─"):
 
 def prompt(win, title: str, initial: str = "") -> str | None:
     h, w = win.getmaxyx()
-    if h < 12 or w < 45:
+    if h < 12 or w < 36:
         return None
     box_w = min(w - 6, 70)
     box = curses.newwin(5, box_w, (h - 5) // 2, (w - box_w) // 2)
@@ -1495,26 +1559,34 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
     """V6 responsive dashboard; stable execution IDs and keyboard actions."""
     h, w = win.getmaxyx()
     win.erase()
-    if h < 16 or w < 54:
-        put(win, 1, 2, 'Terminal pequeno: mínimo 54x16. Q sai.', colors('yellow'))
+    if installer_small(h,w):
+        put(win, 1, 2, 'Mínimo 36x14. Q sai.', colors('yellow'))
         win.refresh()
         return
     wide,pane,list_height = dashboard_layout(h,w)
     selected = len(st.selected)
-    put(win, 0, 2, '◆ DARFINOS', curses.A_BOLD | colors('pink'))
-    put(win, 0, 15, 'V6 / DRY-RUN' if st.dry_run else 'V6 / CONTROLE' if w<80 else 'V6 / CONTROL CENTER', curses.A_BOLD)
-    put(win, 0, max(32, w - 17), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
+    compatible = sum(step.name not in st.blocked for step in st.steps)
+    icon_mode = installer_icons()
+    compact = installer_compact(h,w)
+    heading = (' ' if icon_mode == 'nerd' else '') + 'DARFINOS'
+    put(win, 0, 2, heading, curses.A_BOLD | colors('pink'))
+    counter = f'{selected}/{compatible} marcadas'
+    put(win, 0, w-len(counter)-2, counter, colors('green') | curses.A_BOLD)
+    if w>=65:
+        put(win, 0, 17, 'PRÉVIA' if st.dry_run else 'INSTALADOR', curses.A_BOLD)
     line(win, 1)
     profile = st.profile_name or 'personalizado'
     if st.distribution in ('artix','proot'): profile='S: Arch Suite (backend legado bloqueado)'
-    put(win, 2, 2, f'{st.distribution.upper()}  ·  {st.source}  ·  {profile}'[:w-4], colors('muted'))
+    put(win, 2, 2, f'{st.distribution.upper()} · {profile}' if compact else f'{st.distribution.upper()} · {profile} · {st.source}', colors('muted'))
     flags = ('AUTO' if st.yes else 'INTERATIVO')+' · '+('REINSTALAR' if st.force_modules else 'DETECTAR')
     put(win, 3, 2, flags, colors('muted'))
     bar_x=len(flags)+4
-    put(win, 3, bar_x, progress_meter(selected,len(st.steps),max(0,w-bar_x-2)),colors('green'))
+    put(win, 3, bar_x, progress_meter(selected,compatible,max(0,w-bar_x-2)),colors('green'))
     line(win, 4)
     if mode == 'list':
-        put(win, 5, 2, f'ETAPAS {len(visible)} · {"MARCADAS" if st.show_selected else "TODAS"} · / {st.search or "buscar"}'[:pane-4], curses.A_BOLD | colors('pink'))
+        scope = 'Marcadas' if st.show_selected else 'Todas' if st.show_blocked else 'Compatíveis'
+        filter_label = st.search or st.group_filter or scope
+        put(win, 5, 2, f'{len(visible)} etapas · {filter_label}'[:pane-4], curses.A_BOLD | colors('pink'))
         for pos in range(top, min(len(visible), top + list_height)):
             step = st.steps[visible[pos]]
             y = 6 + pos - top
@@ -1523,13 +1595,15 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             attr = curses.A_REVERSE if active else 0
             if active:
                 put(win, y, 1, ' ' * (pane - 2), attr)
-            marker = '×' if step.name in st.blocked else '!' if step.name in st.warnings else '■' if checked else '□'
-            status_tag = '✓ ' if st.statuses.get(step.name, '').startswith('installed:') else ''
-            risk_tag = '!' if step.name in RISK_STEPS or step.name.startswith('lab_') else ' '
-            label = f'{marker}{risk_tag} {status_tag}{step_title(step)}  ·  {step.group.split(" (")[0]}'
+            marker = installer_marker(icon_mode, checked, step.name in st.blocked, step.name in st.warnings)
+            status_tag = (' ' if icon_mode == 'nerd' else 'OK ') if st.statuses.get(step.name, '').startswith('installed:') else ''
+            risk_tag = '! ' if step.name in st.warnings or step.name in RISK_STEPS or step.name.startswith('lab_') else ''
+            label = f'{marker} {risk_tag}{status_tag}{display_title(st, step)}'
+            if wide:
+                label += ' · ' + step.group.split(' (')[0]
             put(win, y, 2, label[:pane-4], attr | colors('muted' if step.name in st.blocked else 'yellow' if step.name in st.warnings else 'green' if checked else 'pink' if active else 'muted'))
         if not visible:
-            put(win, 6, 3, 'Nenhum resultado para a busca.', colors('yellow'))
+            put(win, 6, 2, 'Sem resultados. ] mostra bloqueadas.', colors('yellow'))
         if wide:
             x = pane + 1
             for y in range(5, h-3): put(win, y, x, '│', colors('muted'))
@@ -1546,20 +1620,22 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
                         put(win, yy, x+2, part)
                         yy += 1
         else:
-            line(win, h-8)
+            detail_y = h-6 if compact else h-8
+            line(win, detail_y)
             if visible:
                 step = st.steps[visible[cursor]]
-                explanation,example=step_explanation(step)
-                put(win, h-7, 2, step_title(step), curses.A_BOLD | colors('pink'))
-                put(win, h-6, 2, st.blocked.get(step.name) or st.warnings.get(step.name) or explanation)
-                put(win, h-5, 2, 'Ex.: '+example if example else 'Pacotes: '+package_summary(st.packages.get(step.name, []),3))
-                missing = [dep for dep in st.required_deps(step) if dep not in st.selected]
-                if missing:
-                    put(win, h-4, 2, 'Dependências pendentes: ' + ', '.join(missing), colors('yellow'))
+                explanation, example = display_explanation(st, step)
+                put(win, detail_y+1, 2, display_title(st, step), curses.A_BOLD | colors('pink'))
+                detail = st.blocked.get(step.name) or st.warnings.get(step.name) or explanation
+                if not compact and step.name not in st.blocked:
+                    detail += ' · ' + ('Pacotes: ' + package_summary(st.packages.get(step.name, []), 3))
+                available = h-3-(detail_y+2)
+                for i, part in enumerate(textwrap.wrap(detail, max(1,w-4))[:available]):
+                    put(win, detail_y+2+i, 2, part)
         for row,left,_,label,_ in footer_controls(w):
             put(win,h-2+row,left,label,colors('yellow')|curses.A_BOLD)
     else:
-        put(win, 5, 2, '02  REVISÃO DA INSTALAÇÃO  /  ENTER CONFIRMA', curses.A_BOLD | colors('pink'))
+        put(win, 5, 2, 'REVISÃO · Enter executar', curses.A_BOLD | colors('pink'))
         chosen = [step for step in st.steps if step.name in st.selected]
         rows = []
         risky = [step.name for step in chosen
@@ -1570,8 +1646,8 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             rows.append('')
         for step in chosen:
             risk = '!' if step.name in RISK_STEPS or step.name.startswith('lab_') else ' '
-            rows.append(f' {risk}{step_title(step)} [{step.name}]')
-            rows.append('    '+step_explanation(step)[0])
+            rows.append(f' {risk}{display_title(st, step)} [{step.name}]')
+            rows.append('    '+display_explanation(st, step)[0])
             if step.name in st.statuses:
                 rows.append('    Estado local: ' + st.statuses[step.name])
             packages = st.packages.get(step.name, [])
@@ -1584,7 +1660,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             rows += ['', 'Labs exige modo interativo. Pressione Y para desligar -y.']
         rows += ['', '! = etapa de alto impacto (Labs ou mudança profunda do sistema).',
                  'D: incluir dependências   Y: alternar -y   X: forçar reinstalação   B: aplicativos',
-                 'ATENÇÃO: o instalador pode executar comandos com sudo.']
+                 'Termux: instalação via pkg, sem sudo.' if st.distribution == 'termux' else 'ATENÇÃO: o instalador pode executar comandos com sudo.']
         wrapped = []
         for row in rows:
             wrapped.extend(textwrap.wrap(row, max(12, w-4), break_long_words=False,
@@ -1592,7 +1668,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
         offset = min(review_scroll, max(0, len(wrapped) - max(1, h - 9)))
         for i, row in enumerate(wrapped[offset:offset + h - 9]):
             put(win, 6+i, 2, row)
-        put(win, h-2, 2, '↑↓ rolar · D deps · Y -y · X reinstalar · B apps · ? ajuda · Enter executar · Esc voltar', colors('muted'))
+        put(win, h-2, 2, 'Enter executar · Esc voltar · ↑↓ rolar', colors('muted'))
     put(win, h-1 if mode == 'review' else h-3, 2, st.message[:w-4], colors('yellow'))
     win.refresh()
 
@@ -1752,7 +1828,7 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         key = win.getch()
         if key == curses.KEY_RESIZE: continue
         if key in (ord('q'), ord('Q')): return 'quit'
-        if h < 16 or w < 54: continue
+        if installer_small(h,w): continue
         if key == curses.KEY_MOUSE:
             event=mouse_event()
             if mode=='review':
@@ -1768,6 +1844,20 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
                 if action=='focus': continue
                 key=ord(' ') if action=='toggle' else ord('?')
         if key == ord('q'): return 'quit'
+        if mode == 'list' and key == 27: return 'quit'
+        if mode == 'list' and key == ord(']'):
+            st.show_blocked = not st.show_blocked
+            st.group_filter = ''
+            current = top = 0
+            st.message = 'Bloqueadas visíveis' if st.show_blocked else 'Somente etapas compatíveis'
+            continue
+        if mode == 'list' and key == 9:
+            groups = installer_groups(st)
+            pos = groups.index(st.group_filter) if st.group_filter in groups else 0
+            st.group_filter = groups[(pos+1)%len(groups)]
+            current = top = 0
+            st.message = 'Grupo: '+(st.group_filter or 'Todos')
+            continue
         if mode=='list' and key in (ord('s'),ord('S')):
             suite_screen(win,st,allow_updates)
             continue
@@ -2749,6 +2839,8 @@ def main() -> int:
             st.profile_name = previous_state.profile_name
             st.search = previous_state.search
             st.show_selected = previous_state.show_selected
+            st.show_blocked = previous_state.show_blocked
+            st.group_filter = previous_state.group_filter
             st.recovery_parent = previous_state.recovery_parent if previous_digest == digest else None
             st.enforce_compatibility()
         elif not args.empty:
