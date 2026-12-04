@@ -32,6 +32,7 @@ class BootstrapTests(unittest.TestCase):
         (source / 'indie_tweaks.py').write_text('')
         (source / 'indie-catalog.json').write_text('{}')
         (source / 'darfinos_suite.py').write_text('import sys\nprint("SUITE", *sys.argv[1:])\n')
+        (source / 'darfinos_mobile.py').write_text('')
         archive = root / 'fixture.tar.gz'
         with tarfile.open(archive, 'w:gz') as tar:
             tar.add(source, arcname=source.name)

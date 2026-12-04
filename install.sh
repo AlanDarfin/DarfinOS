@@ -89,7 +89,9 @@ bootstrap_main() (
   if [[ "$mode" == bash ]]; then
     command=(bash DarfinOSInstallScript.sh "$@")
   elif [[ "$mode" == suite ]]; then
-    [[ -f darfinos_suite.py && ! -L darfinos_suite.py ]] || { echo "Snapshot Suite incompleto." >&2; return 1; }
+    for tool in darfinos_suite.py darfinos_mobile.py; do
+      [[ -f "$tool" && ! -L "$tool" ]] || { echo "Snapshot Suite incompleto: $tool" >&2; return 1; }
+    done
     if (( $# == 0 )); then set -- menu; fi
     command=(python3 darfinos_suite.py "$@")
   elif [[ "$mode" == indie ]]; then

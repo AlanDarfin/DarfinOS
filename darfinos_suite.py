@@ -502,7 +502,7 @@ def menu():
         kinds=("mobile",) if env["distribution"]=="termux" else ("desktop","setup")
         print("\n1. Perfis "+kinds[0])
         if len(kinds)>1: print("2. Configuração do sistema")
-        else: print("2. Arch PRoot\n3. Silenciar boas-vindas\n4. Teclas extras e MOTD\n5. Acesso ao armazenamento Android")
+        else: print("2. Arch PRoot\n3. Silenciar boas-vindas\n4. Teclas extras e MOTD\n5. Acesso ao armazenamento Android\n6. Mobile Home")
         if env["distribution"]!="termux": print("3. Configurações locais · 4. Serviços / init")
         print("D. Diagnóstico · Q. Voltar")
         key=input("> ").strip().lower()
@@ -515,6 +515,9 @@ def menu():
             elif key=="3" and env["distribution"]=="termux": quiet_login(True)
             elif key=="4" and env["distribution"]=="termux": mobile_config(True)
             elif key=="5" and env["distribution"]=="termux": storage_access(True)
+            elif key=="6" and env["distribution"]=="termux":
+                from darfinos_mobile import home
+                home()
             elif key=="3":
                 print(json.dumps(settings_report(),ensure_ascii=False,indent=2))
                 name=input("timezone/hostname/locale/keymap (Enter volta): ").strip()
@@ -555,6 +558,13 @@ def main(argv=None):
     p.add_argument("name",choices=("timezone","hostname","locale","keymap"))
     p.add_argument("value")
     p.add_argument("--apply",action="store_true")
+    sub.add_parser("mobile-home")
+    sub.add_parser("mobile-features")
+    p=sub.add_parser("mobile-device")
+    p.add_argument("name",choices=("battery","volume","wifi"))
+    p=sub.add_parser("mobile-mode")
+    p.add_argument("name",choices=("minimal","terminal","mobile","developer","tablet","desktop","hybrid"))
+    p.add_argument("--apply",action="store_true")
     sub.add_parser("doctor")
     sub.add_parser("menu")
     args=parser.parse_args(argv)
@@ -569,6 +579,12 @@ def main(argv=None):
         if args.cmd=="storage-access": return storage_access(args.apply)
         if args.cmd=="settings": print(json.dumps(settings_report(),ensure_ascii=False,indent=2)); return 0
         if args.cmd=="configure": return settings_apply(args.name,args.value,args.apply)
+        if args.cmd in ("mobile-home","mobile-features","mobile-device","mobile-mode"):
+            import darfinos_mobile as mobile
+            if args.cmd=="mobile-home": return mobile.home()
+            if args.cmd=="mobile-mode": return mobile.mode(args.name,args.apply)
+            data=mobile.features() if args.cmd=="mobile-features" else mobile.device(args.name)
+            print(json.dumps(data,ensure_ascii=False,indent=2)); return 0
         if args.cmd=="menu": return menu()
         print(json.dumps(system_report(),ensure_ascii=False,indent=2)); return 0
     except (ValueError,OSError,EOFError) as exc:
