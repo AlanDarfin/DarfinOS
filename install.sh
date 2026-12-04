@@ -8,10 +8,13 @@ bootstrap_help() {
 DarfinOS bootstrap (development source)
   curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash
   ... | bash -s -- --preset cachyos
+  ... | bash -s -- --indie list --group Terminal
+  ... | bash -s -- --indie plan atuin zellij
   ... | bash -s -- --bash --distribution
   ... | bash -s -- --bash --only fonts
   ... | bash -s -- --ref FULL_COMMIT_SHA --bash --preflight
-Options: --bash (backend), --tui (default), --ref SHA (optional pinned snapshot),
+Options: --bash (backend), --tui (default), --indie (V6 catalog CLI),
+         --ref SHA (optional pinned snapshot),
          --help (this message). Remaining options are forwarded to the selected tool.
 Requires Bash, curl, tar and mktemp; Python 3 + curses for TUI.
 HELP
@@ -24,6 +27,7 @@ bootstrap_main() (
       --help|-h) bootstrap_help; return 0 ;;
       --bash) mode=bash; shift ;;
       --tui) mode=tui; shift ;;
+      --indie) mode=indie; shift ;;
       --ref)
         [[ $# -ge 2 && "$2" =~ ^[0-9a-fA-F]{40}$ ]] || { echo 'Use --ref with a full 40-character commit SHA.' >&2; return 2; }
         ref="$2"; shift 2 ;;
@@ -35,6 +39,12 @@ bootstrap_main() (
   for tool in curl tar mktemp; do
     command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; return 1; }
   done
+  if [[ "$mode" == indie ]]; then
+    command -v python3 >/dev/null || { echo "Python 3 requerido para Indie." >&2; return 1; }
+    if [[ "${1:-}" == mcp ]]; then
+      echo "Para MCP use um checkout persistente e execute python3 darfinos_indie.py mcp diretamente." >&2; return 2
+    fi
+  fi
   if [[ "$mode" == tui ]]; then
     command -v python3 >/dev/null && python3 -c 'import curses' >/dev/null 2>&1 || {
       echo 'Python 3 with curses is required for the TUI. Use --bash for the CLI.' >&2; return 1;
@@ -72,6 +82,11 @@ bootstrap_main() (
   local -a command
   if [[ "$mode" == bash ]]; then
     command=(bash DarfinOSInstallScript.sh "$@")
+  elif [[ "$mode" == indie ]]; then
+    for tool in darfinos_indie.py indie_extras.py indie_workflow.py indie_tweaks.py indie-catalog.json; do
+      [[ -f "$tool" && ! -L "$tool" ]] || { echo "Snapshot Indie incompleto: $tool" >&2; return 1; }
+    done
+    command=(python3 darfinos_indie.py "$@")
   else
     command=(python3 DarfinOSInstallScript-TUI.py --local "$@")
   fi

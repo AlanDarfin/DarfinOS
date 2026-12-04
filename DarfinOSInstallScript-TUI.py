@@ -66,8 +66,8 @@ RISK_STEPS = frozenset({'bedrock', 'cleanup', 'firewall', 'lab_chicago95', 'xfce
                         'repo_cachyos', 'repo_xlibre', 'repo_sonicde', 'xlibre',
                         'sonicde', 'terminal_extras'})
 ANSI_ESCAPE = re.compile(r'\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))')
-__version__ = '5.3.0'
-KEY_HELP = """ATALHOS DA TUI · V5
+__version__ = '6.0.0-dev'
+KEY_HELP = """ATALHOS DA TUI · V6
 
 NAVEGAÇÃO E SELEÇÃO
   ↑↓ / j k   mover entre etapas
@@ -80,6 +80,7 @@ NAVEGAÇÃO E SELEÇÃO
   D          incluir dependências conhecidas
   ?          Inspeção completa da etapa (F1: ajuda)
   J          Diagnóstico da fonte e compatibilidade
+  E          Catálogo V6 Indie Workstation
 
 SEGURANÇA E PLANO
   I          checar módulos já instalados
@@ -1075,7 +1076,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
     wide = w >= 100
     selected = len(st.selected)
     put(win, 0, 2, '◆ DARFINOS', curses.A_BOLD | colors('pink'))
-    put(win, 0, 15, 'V5  /  DRY-RUN' if st.dry_run else 'V5  /  CONTROL CENTER', curses.A_BOLD)
+    put(win, 0, 15, 'V6  /  DRY-RUN' if st.dry_run else 'V6  /  CONTROL CENTER', curses.A_BOLD)
     put(win, 0, max(36, w - 20), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
     line(win, 1)
     profile = st.profile_name or 'personalizado'
@@ -1129,7 +1130,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
                 if missing:
                     put(win, h-4, 2, 'Dependências pendentes: ' + ', '.join(missing), colors('yellow'))
         put(win, h-2, 2, '↑↓ mover · Espaço marcar · G grupo · A/N todos/nenhum · / buscar · F filtro · D deps', colors('muted'))
-        put(win, h-1, 2, 'R revisar · I checar · K uso · O presets · P perfis · L Labs · ? ajuda · Q sair', colors('muted'))
+        put(win, h-1, 2, 'E Indie · R revisar · I checar · O presets · P perfis · L Labs · F1 ajuda · Q sair', colors('muted'))
     else:
         put(win, 5, 2, '02  REVISÃO DA INSTALAÇÃO  /  ENTER CONFIRMA', curses.A_BOLD | colors('pink'))
         chosen = [step for step in st.steps if step.name in st.selected]
@@ -1166,6 +1167,101 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
         put(win, h-2, 2, '↑↓ rolar · D deps · Y -y · X reinstalar · B apps · ? ajuda · Enter executar · Esc voltar', colors('muted'))
     put(win, h-1 if mode == 'review' else h-3, 2, st.message[:w-4], colors('yellow'))
     win.refresh()
+
+def indie_screen(win, st, allow_changes=True):
+    """Separate V6 catalog, never changes the legacy installer selection."""
+    try:
+        import darfinos_indie as indie
+        groups = ["Todos"] + indie.catalog()["groups"]
+    except (ImportError, ValueError, OSError) as exc:
+        st.message = "Indie: " + str(exc)
+        return
+    group = cursor = top = 0
+    search = ""
+    selected = set()
+    use_aur = False
+    catalog_items = indie.catalog()["tools"]
+    while True:
+        query = search.casefold()
+        items = [x for x in catalog_items if (group == 0 or x["group"] == groups[group]) and query in " ".join((x["id"],x["title"],x["description"],x["group"])).casefold()]
+        h, w = win.getmaxyx()
+        win.erase()
+        if h < 14 or w < 44:
+            put(win, 1, 1, "Indie: mínimo 44x14; Esc volta.")
+            win.refresh()
+            if win.getch() in (27, ord("q"), ord("Q")): return
+            continue
+        height = max(1,h-8)
+        cursor = max(0,min(cursor,len(items)-1))
+        top = max(0,min(top,max(0,len(items)-height)))
+        if cursor < top: top = cursor
+        if cursor >= top+height: top = cursor-height+1
+        put(win,0,2,"◆ DARFINOS V6 / INDIE WORKSTATION",curses.A_BOLD | colors("pink"))
+        line(win,1)
+        put(win,2,2,f"{groups[group]} · {len(items)} itens · {len(selected)} marcados · {st.distribution} · AUR: {'ON' if use_aur else 'OFF'}",colors("yellow"))
+        put(win,3,2,"Busca: "+(search or "(todos)"))
+        for pos in range(top,min(len(items),top+height)):
+            item = items[pos]
+            supported = st.distribution in item["distros"]
+            marker = "×" if not supported else "■" if item["id"] in selected else "◇" if item["mode"] != "package" else "□"
+            put(win,4+pos-top,2,f"{marker} {item['title']} · {item['group']}",curses.A_REVERSE if pos == cursor else 0)
+        if items: put(win,h-4,2,items[cursor]["description"],colors("muted"))
+        line(win,h-3)
+        put(win,h-2,2,"↑↓ navegar · Tab grupo · / buscar · Espaço · A AUR",colors("muted"))
+        put(win,h-1,2,"Enter detalhes · R plano · X instalar · H hub · Esc",colors("yellow"))
+        win.refresh()
+        key=win.getch()
+        if key in (27,ord("q"),ord("Q")): return
+        if key in (ord("a"),ord("A")):
+            if st.distribution not in ("arch","cachyos"):
+                scroll_screen(win,"AUR","Desabilitado nesta distribuição.")
+            elif use_aur: use_aur=False
+            else: use_aur=prompt(win,"AUR pode executar PKGBUILDs. Digite AUR para autorizar:")=="AUR"
+        elif key == 9: group=(group+1)%len(groups); cursor=top=0
+        elif key in (curses.KEY_DOWN,ord("j")): cursor+=1
+        elif key in (curses.KEY_UP,ord("k")): cursor-=1
+        elif key in (curses.KEY_NPAGE,curses.KEY_PPAGE): cursor+=height if key==curses.KEY_NPAGE else -height
+        elif key==ord("/"):
+            value=prompt(win,"Buscar no catálogo Indie:",search)
+            if value is not None: search=value; cursor=top=0
+        elif key==ord(" ") and items:
+            item=items[cursor]
+            if item["id"] in selected: selected.remove(item["id"])
+            elif item["mode"]=="package" and st.distribution in item["distros"]: selected.add(item["id"])
+        elif key in (10,13) and items:
+            item=items[cursor]
+            scroll_screen(win,item["title"],"\n".join([item["description"],"Modo: "+item["mode"],"Distribuições: "+", ".join(item["distros"]),"Arch: "+", ".join(item["arch"]),"AUR: "+", ".join(item["aur"]),"Dependências: "+", ".join(item.get("extra_arch",[])),"Termux: "+", ".join(item["termux"]),item["note"],item["upstream"]]))
+        elif key in (ord("h"),ord("H")):
+            if not allow_changes:
+                scroll_screen(win,"INDIE · DRY-RUN","Hub bloqueado em dry-run.")
+                continue
+            curses.def_prog_mode()
+            curses.endwin()
+            try:
+                subprocess.run([sys.executable,str(LOCAL.parent/"darfinos_indie.py"),"hub"],check=False)
+            finally:
+                curses.reset_prog_mode()
+                win.refresh()
+        elif key in (ord("r"),ord("R"),ord("x"),ord("X")) and selected:
+            action="install" if key in (ord("x"),ord("X")) else "plan"
+            if action=="install" and not allow_changes:
+                scroll_screen(win,"INDIE · DRY-RUN","Instalação bloqueada no modo dry-run.")
+                continue
+            curses.def_prog_mode()
+            curses.endwin()
+            try:
+                argv=[sys.executable,str(LOCAL.parent/"darfinos_indie.py"),action,*sorted(selected)]
+                if use_aur: argv.append("--aur")
+                if action=="install": argv.append("--apply")
+                result=subprocess.run(argv,check=False)
+                print("\nCódigo:",result.returncode)
+                input("Enter para voltar...")
+            except (OSError,EOFError,KeyboardInterrupt):
+                pass
+            finally:
+                curses.reset_prog_mode()
+                win.refresh()
+
 
 def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
     try:
@@ -1266,6 +1362,7 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         elif key == ord('K'):
             if st.distribution == 'termux': st.message = 'Use V para auditoria de pacotes no Termux.'
             else: usage_screen(win)
+        elif key in (ord('e'), ord('E')): indie_screen(win, st, allow_updates)
         elif key in (ord('w'), ord('W')): styles_screen(win, st, allow_updates)
         elif key in (ord('v'), ord('V')): audit_screen(win, st)
         elif key in (ord('t'), ord('T')): launch_topgrade(win, st, allow_updates)
@@ -1909,7 +2006,7 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
 # ----------------------------------------------------------------------
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description='DarfinOS TUI V5 · curses · sem pip',
+        description='DarfinOS TUI V6 · curses · sem pip',
         epilog=('Exemplos (todos sem instalar):\n'
                 '  python3 DarfinOSInstallScript-TUI.py --plan --preset i3\n'
                 '  python3 DarfinOSInstallScript-TUI.py --explain lab_i3_notebook\n'

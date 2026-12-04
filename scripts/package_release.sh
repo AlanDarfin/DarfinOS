@@ -28,4 +28,7 @@ grep -Fxq "darfinos-${version}/DarfinOSInstallScript.sh" <<<"$listing" || {
   echo "Pacote sem instalador Bash" >&2
   exit 1
 }
+for asset in darfinos_indie.py indie_extras.py indie_workflow.py indie_tweaks.py indie-catalog.json; do
+  grep -Fxq "darfinos-${version}/$asset" <<<"$listing" || { echo "Pacote sem $asset" >&2; exit 1; }
+done
 printf 'Pacote: %s\nSHA256: %s\n' "$file" "$file.sha256"

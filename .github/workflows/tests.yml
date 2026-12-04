@@ -3,7 +3,7 @@ name: DarfinOS · Testes
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/v6-indie-workstation']
   pull_request:
   workflow_dispatch:
 
@@ -41,11 +41,18 @@ jobs:
 
       - name: Verificar compilação Python
         run: |
-          python -m py_compile DarfinOSInstallScript-TUI.py darfinos_control.py
+          python -m py_compile DarfinOSInstallScript-TUI.py darfinos_control.py darfinos_indie.py indie_extras.py indie_workflow.py indie_tweaks.py
           python -m compileall -q themes scripts tests
 
       - name: Rodar testes (sem rede, sudo ou instalações)
         run: python -m unittest discover -s tests -v
+
+      - name: Smoke CLI Indie (somente leitura)
+        run: |
+          python darfinos_indie.py list --group Gaming
+          python darfinos_indie.py tweak list
+          python darfinos_indie.py theme preview midnight
+          python darfinos_indie.py --help
 
       - name: Verificar lista de etapas do Bash
         run: bash DarfinOSInstallScript.sh --list

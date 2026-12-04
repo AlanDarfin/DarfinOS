@@ -1,0 +1,1880 @@
+{
+  "schema": 1,
+  "groups": [
+    "Terminal",
+    "Charm",
+    "Control",
+    "Automation",
+    "Indie",
+    "Ricing",
+    "Tweaks",
+    "Gaming",
+    "MCP"
+  ],
+  "tools": [
+    {
+      "id": "atuin",
+      "title": "Atuin",
+      "description": "Histórico pesquisável",
+      "group": "Terminal",
+      "arch": [
+        "atuin"
+      ],
+      "termux": [
+        "atuin"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/atuinsh/atuin",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Histórico e sincronização opt-in; nenhuma configuração automática."
+    },
+    {
+      "id": "television",
+      "title": "Television",
+      "description": "Fuzzy finder extensível",
+      "group": "Terminal",
+      "arch": [
+        "television"
+      ],
+      "termux": [
+        "television"
+      ],
+      "aur": [
+        "television-bin"
+      ],
+      "upstream": "https://github.com/alexpasmantier/television",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "zellij",
+      "title": "Zellij",
+      "description": "Multiplexador e sessões",
+      "group": "Terminal",
+      "arch": [
+        "zellij"
+      ],
+      "termux": [
+        "zellij"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/zellij-org/zellij",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "superfile",
+      "title": "Superfile",
+      "description": "Gerenciador visual de arquivos",
+      "group": "Terminal",
+      "arch": [
+        "superfile"
+      ],
+      "termux": [
+        "superfile"
+      ],
+      "aur": [
+        "superfile-bin"
+      ],
+      "upstream": "https://github.com/yorukot/superfile",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "carapace",
+      "title": "Carapace",
+      "description": "Completions para shells",
+      "group": "Terminal",
+      "arch": [
+        "carapace-bin",
+        "carapace"
+      ],
+      "termux": [
+        "carapace"
+      ],
+      "aur": [
+        "carapace-bin"
+      ],
+      "upstream": "https://github.com/carapace-sh/carapace-bin",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "pay-respects",
+      "title": "Pay Respects",
+      "description": "Sugestões de correção de comandos",
+      "group": "Terminal",
+      "arch": [
+        "pay-respects"
+      ],
+      "termux": [
+        "pay-respects"
+      ],
+      "aur": [
+        "pay-respects-bin"
+      ],
+      "upstream": "https://github.com/iffse/pay-respects",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Revise sugestões antes de executar."
+    },
+    {
+      "id": "nushell",
+      "title": "Nushell",
+      "description": "Shell estruturado",
+      "group": "Terminal",
+      "arch": [
+        "nushell"
+      ],
+      "termux": [
+        "nushell"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/nushell/nushell",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Não trocar shell padrão."
+    },
+    {
+      "id": "ouch",
+      "title": "ouch",
+      "description": "Arquivos compactados",
+      "group": "Terminal",
+      "arch": [
+        "ouch"
+      ],
+      "termux": [
+        "ouch"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/ouch-org/ouch",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "sd",
+      "title": "sd",
+      "description": "Substituição de texto",
+      "group": "Terminal",
+      "arch": [
+        "sd"
+      ],
+      "termux": [
+        "sd"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/chmln/sd",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "choose",
+      "title": "choose",
+      "description": "Seleção de campos",
+      "group": "Terminal",
+      "arch": [
+        "choose"
+      ],
+      "termux": [
+        "choose"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/theryangeary/choose",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "viddy",
+      "title": "Viddy",
+      "description": "Monitor interativo de comandos",
+      "group": "Terminal",
+      "arch": [
+        "viddy"
+      ],
+      "termux": [
+        "viddy"
+      ],
+      "aur": [
+        "viddy-bin"
+      ],
+      "upstream": "https://github.com/sachaos/viddy",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "git-delta",
+      "title": "Git Delta",
+      "description": "Diff com realce de sintaxe",
+      "group": "Terminal",
+      "arch": [
+        "git-delta"
+      ],
+      "termux": [
+        "git-delta"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/dandavison/delta",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Não altera configuração global do Git."
+    },
+    {
+      "id": "difftastic",
+      "title": "Difftastic",
+      "description": "Diff estrutural",
+      "group": "Terminal",
+      "arch": [
+        "difftastic"
+      ],
+      "termux": [
+        "difftastic"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/Wilfred/difftastic",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "hyperfine",
+      "title": "Hyperfine",
+      "description": "Benchmark de comandos",
+      "group": "Terminal",
+      "arch": [
+        "hyperfine"
+      ],
+      "termux": [
+        "hyperfine"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/sharkdp/hyperfine",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "mprocs",
+      "title": "Mprocs",
+      "description": "Painel de processos",
+      "group": "Terminal",
+      "arch": [
+        "mprocs"
+      ],
+      "termux": [
+        "mprocs"
+      ],
+      "aur": [
+        "mprocs-bin"
+      ],
+      "upstream": "https://github.com/pvolok/mprocs",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "gum",
+      "title": "Gum",
+      "description": "Menus e prompts",
+      "group": "Charm",
+      "arch": [
+        "gum"
+      ],
+      "termux": [
+        "gum"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/charmbracelet/gum",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "glow",
+      "title": "Glow",
+      "description": "Leitor Markdown",
+      "group": "Charm",
+      "arch": [
+        "glow"
+      ],
+      "termux": [
+        "glow"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/charmbracelet/glow",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "vhs",
+      "title": "VHS",
+      "description": "Gravação de demonstrações",
+      "group": "Charm",
+      "arch": [
+        "vhs"
+      ],
+      "termux": [],
+      "aur": [
+        "vhs-bin"
+      ],
+      "upstream": "https://github.com/charmbracelet/vhs",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "wishlist",
+      "title": "Wishlist",
+      "description": "Conexões SSH",
+      "group": "Charm",
+      "arch": [
+        "wishlist"
+      ],
+      "termux": [
+        "wishlist"
+      ],
+      "aur": [
+        "wishlist-bin"
+      ],
+      "upstream": "https://github.com/charmbracelet/wishlist",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "impala",
+      "title": "Impala",
+      "description": "Wi-Fi iwd",
+      "group": "Control",
+      "arch": [
+        "impala"
+      ],
+      "termux": [],
+      "aur": [
+        "impala-bin"
+      ],
+      "upstream": "https://github.com/pythops/impala",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [
+        "iwctl"
+      ],
+      "note": "Somente iwd existente; não trocar NetworkManager."
+    },
+    {
+      "id": "bluetui",
+      "title": "Bluetui",
+      "description": "Bluetooth BlueZ",
+      "group": "Control",
+      "arch": [
+        "bluetui"
+      ],
+      "termux": [],
+      "aur": [
+        "bluetui-bin"
+      ],
+      "upstream": "https://github.com/pythops/bluetui",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [
+        "bluetoothctl"
+      ],
+      "note": "BlueZ existente; não ativar serviços."
+    },
+    {
+      "id": "wiremix",
+      "title": "Wiremix",
+      "description": "Mixer PipeWire",
+      "group": "Control",
+      "arch": [
+        "wiremix"
+      ],
+      "termux": [],
+      "aur": [
+        "wiremix-bin"
+      ],
+      "upstream": "https://github.com/tsowell/wiremix",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [
+        "wpctl"
+      ],
+      "note": "PipeWire existente; não trocar servidor de áudio."
+    },
+    {
+      "id": "systemctl-tui",
+      "title": "Systemctl-TUI",
+      "description": "Serviços systemd",
+      "group": "Control",
+      "arch": [
+        "systemctl-tui"
+      ],
+      "termux": [],
+      "aur": [
+        "systemctl-tui-bin"
+      ],
+      "upstream": "https://github.com/rgwood/systemctl-tui",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [
+        "systemctl"
+      ],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "dua",
+      "title": "Dua",
+      "description": "Uso de armazenamento",
+      "group": "Control",
+      "arch": [
+        "dua-cli",
+        "dua"
+      ],
+      "termux": [
+        "dua"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/Byron/dua-cli",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "lazyjournal",
+      "title": "Lazyjournal",
+      "description": "Logs do sistema",
+      "group": "Control",
+      "arch": [
+        "lazyjournal"
+      ],
+      "termux": [],
+      "aur": [
+        "lazyjournal-bin"
+      ],
+      "upstream": "https://github.com/Lifailon/lazyjournal",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [
+        "journalctl"
+      ],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "mise",
+      "title": "Mise",
+      "description": "Versões de ferramentas",
+      "group": "Automation",
+      "arch": [
+        "mise"
+      ],
+      "termux": [
+        "mise"
+      ],
+      "aur": [],
+      "upstream": "https://mise.jdx.dev/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "just",
+      "title": "Just",
+      "description": "Receitas locais",
+      "group": "Automation",
+      "arch": [
+        "just"
+      ],
+      "termux": [
+        "just"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/casey/just",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "watchexec",
+      "title": "Watchexec",
+      "description": "Tarefas após mudanças de arquivos",
+      "group": "Automation",
+      "arch": [
+        "watchexec"
+      ],
+      "termux": [
+        "watchexec"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/watchexec/watchexec",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "espanso",
+      "title": "Espanso",
+      "description": "Expansão de texto",
+      "group": "Automation",
+      "arch": [
+        "espanso"
+      ],
+      "termux": [],
+      "aur": [
+        "espanso-x11",
+        "espanso-wayland"
+      ],
+      "upstream": "https://espanso.org/",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Selecionar backend X11/Wayland e revisar autostart."
+    },
+    {
+      "id": "taskwarrior",
+      "title": "Taskwarrior",
+      "description": "Gerenciamento de tarefas",
+      "group": "Automation",
+      "arch": [
+        "task",
+        "taskwarrior"
+      ],
+      "termux": [
+        "taskwarrior"
+      ],
+      "aur": [],
+      "upstream": "https://taskwarrior.org/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "restic",
+      "title": "Restic",
+      "description": "Backups incrementais",
+      "group": "Automation",
+      "arch": [
+        "restic"
+      ],
+      "termux": [
+        "restic"
+      ],
+      "aur": [],
+      "upstream": "https://restic.net/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Destino e senha de backup ficam locais."
+    },
+    {
+      "id": "fisher",
+      "title": "Fisher",
+      "description": "Plugins Fish",
+      "group": "Automation",
+      "arch": [
+        "fisher"
+      ],
+      "termux": [
+        "fisher"
+      ],
+      "aur": [
+        "fisher"
+      ],
+      "upstream": "https://github.com/jorgebucaran/fisher",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [
+        "fish"
+      ],
+      "note": "Não executar scripts remotos automaticamente."
+    },
+    {
+      "id": "automata",
+      "title": "DarfinOS Automata",
+      "description": "Relatórios locais, backups e planos de timers",
+      "group": "Automation",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "automata list, run, schedule e disable; timers locais opt-in, Termux manual."
+    },
+    {
+      "id": "ghostty",
+      "title": "Ghostty",
+      "description": "Terminal gráfico acelerado",
+      "group": "Indie",
+      "arch": [
+        "ghostty"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://ghostty.org/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "zed",
+      "title": "Zed",
+      "description": "Editor gráfico",
+      "group": "Indie",
+      "arch": [
+        "zed"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://zed.dev/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "helix",
+      "title": "Helix",
+      "description": "Editor modal",
+      "group": "Indie",
+      "arch": [
+        "helix"
+      ],
+      "termux": [
+        "helix"
+      ],
+      "aur": [],
+      "upstream": "https://helix-editor.com/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "localsend",
+      "title": "LocalSend",
+      "description": "Transferência em rede local",
+      "group": "Indie",
+      "arch": [
+        "localsend"
+      ],
+      "termux": [],
+      "aur": [
+        "localsend-bin"
+      ],
+      "upstream": "https://localsend.org/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Não abrir firewall automaticamente."
+    },
+    {
+      "id": "rmpc",
+      "title": "RMPC",
+      "description": "Cliente MPD",
+      "group": "Indie",
+      "arch": [
+        "rmpc"
+      ],
+      "termux": [
+        "rmpc"
+      ],
+      "aur": [
+        "rmpc-bin"
+      ],
+      "upstream": "https://github.com/mierak/rmpc",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Configure MPD manualmente."
+    },
+    {
+      "id": "cava",
+      "title": "CAVA",
+      "description": "Espectro de áudio",
+      "group": "Indie",
+      "arch": [
+        "cava"
+      ],
+      "termux": [
+        "cava"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/karlstav/cava",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "presenterm",
+      "title": "Presenterm",
+      "description": "Apresentações Markdown",
+      "group": "Indie",
+      "arch": [
+        "presenterm"
+      ],
+      "termux": [
+        "presenterm"
+      ],
+      "aur": [
+        "presenterm-bin"
+      ],
+      "upstream": "https://github.com/mfontanini/presenterm",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "newsboat",
+      "title": "Newsboat",
+      "description": "Leitor RSS",
+      "group": "Indie",
+      "arch": [
+        "newsboat"
+      ],
+      "termux": [
+        "newsboat"
+      ],
+      "aur": [],
+      "upstream": "https://newsboat.org/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "posting",
+      "title": "Posting",
+      "description": "Cliente HTTP",
+      "group": "Indie",
+      "arch": [
+        "posting"
+      ],
+      "termux": [],
+      "aur": [
+        "posting"
+      ],
+      "upstream": "https://github.com/darrenburns/posting",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "gh",
+      "title": "GitHub CLI",
+      "description": "GitHub no terminal",
+      "group": "Indie",
+      "arch": [
+        "github-cli"
+      ],
+      "termux": [
+        "gh"
+      ],
+      "aur": [],
+      "upstream": "https://cli.github.com/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "gh-dash",
+      "title": "gh-dash",
+      "description": "Dashboard GitHub",
+      "group": "Indie",
+      "arch": [
+        "github-cli"
+      ],
+      "termux": [
+        "gh"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/dlvhdr/gh-dash",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instale gh e revise gh extension install dlvhdr/gh-dash localmente."
+    },
+    {
+      "id": "chafa",
+      "title": "Chafa",
+      "description": "Imagens no terminal",
+      "group": "Indie",
+      "arch": [
+        "chafa"
+      ],
+      "termux": [
+        "chafa"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/hpjansson/chafa",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "musikcube",
+      "title": "Musikcube",
+      "description": "Player de música",
+      "group": "Indie",
+      "arch": [
+        "musikcube"
+      ],
+      "termux": [],
+      "aur": [
+        "musikcube-bin"
+      ],
+      "upstream": "https://github.com/clangen/musikcube",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "harlequin",
+      "title": "Harlequin",
+      "description": "Cliente SQL",
+      "group": "Indie",
+      "arch": [
+        "harlequin"
+      ],
+      "termux": [],
+      "aur": [
+        "harlequin"
+      ],
+      "upstream": "https://harlequin.sh/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "visidata",
+      "title": "VisiData",
+      "description": "Análise de tabelas",
+      "group": "Indie",
+      "arch": [
+        "visidata"
+      ],
+      "termux": [
+        "visidata"
+      ],
+      "aur": [
+        "visidata"
+      ],
+      "upstream": "https://www.visidata.org/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "wallust",
+      "title": "Wallust",
+      "description": "Paletas de imagens",
+      "group": "Ricing",
+      "arch": [
+        "wallust"
+      ],
+      "termux": [
+        "wallust"
+      ],
+      "aur": [
+        "wallust"
+      ],
+      "upstream": "https://codeberg.org/explosion-mental/wallust",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "tinty",
+      "title": "Tinty",
+      "description": "Temas base16/base24",
+      "group": "Ricing",
+      "arch": [
+        "tinty"
+      ],
+      "termux": [
+        "tinty"
+      ],
+      "aur": [
+        "tinty-bin"
+      ],
+      "upstream": "https://github.com/tinted-theming/tinty",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "pywal16",
+      "title": "Pywal16",
+      "description": "Paletas dinâmicas",
+      "group": "Ricing",
+      "arch": [
+        "python-pywal16"
+      ],
+      "termux": [],
+      "aur": [
+        "python-pywal16"
+      ],
+      "upstream": "https://github.com/eylles/pywal16",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "rofi",
+      "title": "Rofi",
+      "description": "Launcher e menus",
+      "group": "Ricing",
+      "arch": [
+        "rofi"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/davatorium/rofi",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos"
+      ],
+      "requires": [],
+      "note": "Preservar launcher Omarchy."
+    },
+    {
+      "id": "eww",
+      "title": "Eww",
+      "description": "Widgets",
+      "group": "Ricing",
+      "arch": [
+        "eww"
+      ],
+      "termux": [],
+      "aur": [
+        "eww"
+      ],
+      "upstream": "https://github.com/elkowar/eww",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+    },
+    {
+      "id": "picom",
+      "title": "Picom",
+      "description": "Compositor X11",
+      "group": "Ricing",
+      "arch": [
+        "picom"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/yshui/picom",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos"
+      ],
+      "requires": [],
+      "note": "X11 apenas; não ativar compositor."
+    },
+    {
+      "id": "matugen",
+      "title": "Matugen",
+      "description": "Cores Material",
+      "group": "Ricing",
+      "arch": [
+        "matugen"
+      ],
+      "termux": [
+        "matugen"
+      ],
+      "aur": [
+        "matugen-bin"
+      ],
+      "upstream": "https://github.com/InioX/matugen",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Também disponível nos Labs."
+    },
+    {
+      "id": "quickshell",
+      "title": "Quickshell",
+      "description": "Toolkit Wayland",
+      "group": "Ricing",
+      "arch": [
+        "quickshell"
+      ],
+      "termux": [],
+      "aur": [
+        "quickshell-git"
+      ],
+      "upstream": "https://quickshell.org/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Wayland apenas; sem alterações de sessão."
+    },
+    {
+      "id": "noctalia",
+      "title": "Noctalia",
+      "description": "Shell Wayland",
+      "group": "Ricing",
+      "arch": [
+        "noctalia-shell"
+      ],
+      "termux": [],
+      "aur": [
+        "noctalia-shell"
+      ],
+      "upstream": "https://github.com/noctalia-dev/noctalia-shell",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Experimento Wayland, exige teste da sessão e rollback."
+    },
+    {
+      "id": "retro-hacker",
+      "title": "Retro Hacker",
+      "description": "Gruvbox e OpenMono",
+      "group": "Ricing",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview retro-hacker"
+    },
+    {
+      "id": "monochrome",
+      "title": "Monochrome",
+      "description": "Preto e branco",
+      "group": "Ricing",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview monochrome"
+    },
+    {
+      "id": "darfin-industrial",
+      "title": "Darfin Industrial",
+      "description": "Amarelo elétrico",
+      "group": "Ricing",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview darfin-industrial"
+    },
+    {
+      "id": "midnight",
+      "title": "Midnight",
+      "description": "Azul e violeta",
+      "group": "Ricing",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview midnight"
+    },
+    {
+      "id": "ananicy",
+      "title": "Ananicy-cpp",
+      "description": "Prioridades de processos",
+      "group": "Tweaks",
+      "arch": [
+        "ananicy-cpp"
+      ],
+      "termux": [],
+      "aur": [
+        "ananicy-cpp"
+      ],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos"
+      ],
+      "requires": [],
+      "note": "CachyOS pode ter política nativa; não ativar automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect ananicy."
+    },
+    {
+      "id": "earlyoom",
+      "title": "EarlyOOM",
+      "description": "Pressão de memória",
+      "group": "Tweaks",
+      "arch": [
+        "earlyoom"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos"
+      ],
+      "requires": [],
+      "note": "Verificar systemd-oomd e política de memória. Diagnóstico: python3 darfinos_indie.py tweak inspect earlyoom."
+    },
+    {
+      "id": "gamemode",
+      "title": "GameMode",
+      "description": "Otimizações por jogo",
+      "group": "Tweaks",
+      "arch": [
+        "gamemode"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/FeralInteractive/gamemode",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect gamemode."
+    },
+    {
+      "id": "profile-sync-daemon",
+      "title": "Profile-sync-daemon",
+      "description": "Perfis do navegador na RAM",
+      "group": "Tweaks",
+      "arch": [
+        "profile-sync-daemon"
+      ],
+      "termux": [],
+      "aur": [
+        "profile-sync-daemon"
+      ],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Verificar RAM, backup e risco de dados. Diagnóstico: python3 darfinos_indie.py tweak inspect profile-sync-daemon."
+    },
+    {
+      "id": "uresourced",
+      "title": "Uresourced",
+      "description": "Recursos da sessão",
+      "group": "Tweaks",
+      "arch": [
+        "uresourced"
+      ],
+      "termux": [],
+      "aur": [
+        "uresourced"
+      ],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Verificar cgroups e políticas nativas. Diagnóstico: python3 darfinos_indie.py tweak inspect uresourced."
+    },
+    {
+      "id": "btrfs-assistant",
+      "title": "Btrfs Assistant",
+      "description": "Gerenciamento Btrfs",
+      "group": "Tweaks",
+      "arch": [
+        "btrfs-assistant"
+      ],
+      "termux": [],
+      "aur": [
+        "btrfs-assistant"
+      ],
+      "upstream": "",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect btrfs-assistant."
+    },
+    {
+      "id": "power-profiles",
+      "title": "Power Profiles",
+      "description": "Perfis de energia",
+      "group": "Tweaks",
+      "arch": [
+        "power-profiles-daemon"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Evitar conflito com TLP e tuned. Diagnóstico: python3 darfinos_indie.py tweak inspect power-profiles. Aplicação reversível disponível somente nas distribuições permitidas e após diagnóstico."
+    },
+    {
+      "id": "service-optimizer",
+      "title": "Service Optimizer",
+      "description": "Inspeção de serviços",
+      "group": "Tweaks",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "python3 darfinos_indie.py diagnose services; não desativa serviços. Diagnóstico: python3 darfinos_indie.py tweak inspect service-optimizer."
+    },
+    {
+      "id": "boot-analyzer",
+      "title": "Boot Analyzer",
+      "description": "Análise de inicialização",
+      "group": "Tweaks",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "python3 darfinos_indie.py diagnose boot; somente leitura. Diagnóstico: python3 darfinos_indie.py tweak inspect boot-analyzer."
+    },
+    {
+      "id": "storage-analyzer",
+      "title": "Storage Analyzer",
+      "description": "Uso do disco HOME",
+      "group": "Tweaks",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "CLI automata run storage. Diagnóstico: python3 darfinos_indie.py tweak inspect storage-analyzer."
+    },
+    {
+      "id": "bbr",
+      "title": "BBR",
+      "description": "Controle de congestionamento",
+      "group": "Tweaks",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos"
+      ],
+      "requires": [],
+      "note": "Não alterar sysctl automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect bbr. Aplicação reversível disponível somente nas distribuições permitidas e após diagnóstico."
+    },
+    {
+      "id": "zram",
+      "title": "zram",
+      "description": "Swap comprimida",
+      "group": "Tweaks",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos"
+      ],
+      "requires": [],
+      "note": "Já existe na etapa hardware; verificar swapon --show e zramctl. Diagnóstico: python3 darfinos_indie.py tweak inspect zram."
+    },
+    {
+      "id": "iwd",
+      "title": "iwd",
+      "description": "Backend Wi-Fi",
+      "group": "Tweaks",
+      "arch": [
+        "iwd"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos"
+      ],
+      "requires": [],
+      "note": "Migração de rede exige rollback. Diagnóstico: python3 darfinos_indie.py tweak inspect iwd."
+    },
+    {
+      "id": "grub-btrfs",
+      "title": "GRUB-Btrfs",
+      "description": "Snapshots no menu GRUB",
+      "group": "Tweaks",
+      "arch": [
+        "grub-btrfs"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos"
+      ],
+      "requires": [],
+      "note": "Somente GRUB+Btrfs; não mudar bootloader. Diagnóstico: python3 darfinos_indie.py tweak inspect grub-btrfs."
+    },
+    {
+      "id": "mcp",
+      "title": "DarfinOS MCP",
+      "description": "Servidor stdio de consulta e planos",
+      "group": "MCP",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "",
+      "mode": "builtin",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "CLI mcp; somente leitura e planos."
+    },
+    {
+      "id": "lsfg-vk",
+      "title": "LSFG-VK + interface Qt6",
+      "description": "Geração de quadros Vulkan com perfis por jogo",
+      "group": "Gaming",
+      "arch": [
+        "lsfg-vk",
+        "lsfg-vk-bin"
+      ],
+      "termux": [],
+      "aur": [
+        "lsfg-vk-bin",
+        "lsfg-vk"
+      ],
+      "upstream": "https://lsfg-vk.dev/docs/installation/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Necessita Lossless Scaling adquirido no Steam e branch lsfg-vk. Não instala DLL proprietária nem ativa a camada globalmente.",
+      "extra_arch": [
+        "qt6-base",
+        "qt6-declarative"
+      ]
+    },
+    {
+      "id": "gamescope",
+      "title": "Gamescope",
+      "description": "Microcompositor para jogos",
+      "group": "Gaming",
+      "arch": [
+        "gamescope"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/ValveSoftware/gamescope",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Sessão por jogo; não substituir compositor global."
+    },
+    {
+      "id": "mangohud",
+      "title": "MangoHud",
+      "description": "Overlay de FPS e métricas",
+      "group": "Gaming",
+      "arch": [
+        "mangohud"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/flightlessmango/MangoHud",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Já faz parte de gaming; instalação idempotente."
+    },
+    {
+      "id": "goverlay",
+      "title": "GOverlay",
+      "description": "Interface para MangoHud e ajustes de jogos",
+      "group": "Gaming",
+      "arch": [
+        "goverlay"
+      ],
+      "termux": [],
+      "aur": [
+        "goverlay"
+      ],
+      "upstream": "https://github.com/benjamimgois/goverlay",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Evite ativar duas integrações de frame generation no mesmo jogo."
+    },
+    {
+      "id": "protonup-qt",
+      "title": "ProtonUp-Qt",
+      "description": "Gerenciador gráfico de versões de Proton",
+      "group": "Gaming",
+      "arch": [
+        "protonup-qt"
+      ],
+      "termux": [],
+      "aur": [
+        "protonup-qt"
+      ],
+      "upstream": "https://github.com/DavidoTek/ProtonUp-Qt",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Escolha versões manualmente; não altera Steam automaticamente."
+    },
+    {
+      "id": "lutris",
+      "title": "Lutris",
+      "description": "Biblioteca de jogos e runners",
+      "group": "Gaming",
+      "arch": [
+        "lutris"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://lutris.net/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Não instala jogos nem executa scripts de terceiros por padrão."
+    },
+    {
+      "id": "heroic",
+      "title": "Heroic Games Launcher",
+      "description": "Launcher alternativo de lojas",
+      "group": "Gaming",
+      "arch": [
+        "heroic-games-launcher"
+      ],
+      "termux": [],
+      "aur": [
+        "heroic-games-launcher-bin"
+      ],
+      "upstream": "https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Login e instalação dos jogos ficam no aplicativo."
+    },
+    {
+      "id": "vulkan-tools",
+      "title": "Vulkan Tools",
+      "description": "Diagnóstico de suporte Vulkan",
+      "group": "Gaming",
+      "arch": [
+        "vulkan-tools"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/KhronosGroup/Vulkan-Tools",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Não troca drivers; vulkaninfo --summary para inspeção."
+    }
+  ]
+}
