@@ -251,3 +251,7 @@ PR #43 885bbf42 aprovado integralmente. DF4 e sessão libalpm retida para revis�
 ## Etapa 11 — diagnóstico DF4
 
 Implementado nesta branch separada da #45, a partir de #44 2e1b703a. Diagnóstico estruturado e testes da sessão retida em laboratório; CI novo pendente, VM pendente, não publicado. Nenhuma mutação produtiva. X11 separado. Darsh/workspace não reaplicado.
+
+## Etapa 12 — X11 independente
+
+Base #46 2ea87e1f. Falha histórica de XFixes: [job 145363873388](https://github.com/AlanDarfin/DarfinOS/actions/runs/47425233887/job/145363873388), NULL pointer access em check_cursor barra. Implementado: leitura segura do ponteiro, readiness de Xvfb/i3/Polybar/Xresources/XSETTINGS com prazo, diagnóstico de geometria e artefatos de falha, teste de rejeição de altura errada e amostras nulas. Asserções de altura 28/32/28/29 e igualdade de pixels permanecem; nenhum skip. CI novo pendente; VM pendente; não publicado. Não é alteração do worker; reprodução do timeout histórico de altura ainda não confirmada.

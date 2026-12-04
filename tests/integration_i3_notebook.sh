@@ -87,6 +87,19 @@ x_pid= i3_pid= status_pid= mpris_pid= tray_steam_pid= tray_connect_pid=
 cleanup() {
   local status=$?
   if (( status )); then
+    printf 'Diagnóstico final X11 (DISPLAY=%s)\n' "${DISPLAY:-não definido}" >&2
+    if [[ -n "${DISPLAY:-}" ]]; then
+      timeout 2 xrandr --current >&2 || :
+      timeout 2 i3-msg -t get_workspaces >&2 || :
+      timeout 2 xdotool search --name '^darfinos-notebook-bar$' >&2 || :
+    fi
+    if [[ -f "$tmp/x11-condition" ]]; then cat "$tmp/x11-condition" >&2; fi
+    if [[ -n "${DARFINOS_PREVIEW_DIR:-}" ]]; then
+      mkdir -p "$DARFINOS_PREVIEW_DIR"
+      for log in i3.log xvfb.log polybar.log x11-condition bar-geometry cursor-probe.log; do
+        [[ ! -f "$tmp/$log" ]] || cp "$tmp/$log" "$DARFINOS_PREVIEW_DIR/$log"
+      done
+    fi
     tail -n 80 "$tmp/i3.log" "$tmp/xvfb.log" "$tmp/polybar.log" "$tmp/dolphin.log" "$tmp"/gtk-*.log "$tmp"/qt-*.log >&2 || :
     if [[ -f "$tmp/widgets.hist" ]]; then sort -nr "$tmp/widgets.hist" | head -20 >&2 || :; fi
   fi
@@ -109,6 +122,38 @@ await_result() {
   return 1
 }
 
+# Bounded readiness checks have their own explicit deadline. Keep the exact
+# geometry and pixel assertions; a missing sample is never treated as a match.
+await_x11() {
+  local label=$1
+  shift
+  local deadline=$((SECONDS + 15))
+  while (( SECONDS < deadline )); do
+    if "$@"; then return 0; fi
+    sleep 0.1
+  done
+  printf 'X11 timeout: %s (%s)\n' "$label" "$*" >&2
+  printf 'X11 timeout: %s (%s)\n' "$label" "$*" >> "$tmp/x11-condition"
+  return 1
+}
+x11_ready() {
+  kill -0 "$x_pid" 2>/dev/null &&
+    timeout 2 xrandr --current >/dev/null 2>&1
+}
+cursor_sample() {
+  local sample
+  if ! sample=$(timeout 2 python tests/i3_notebook_mouse_fixture.py cursor 2>"$tmp/cursor-probe.log"); then
+    return 1
+  fi
+  [[ "$sample" =~ ^[1-9][0-9]*x[1-9][0-9]*\+[0-9]+\+[0-9]+[[:space:]][a-f0-9]{64}$ ]] || return 1
+  printf '%s\n' "$sample"
+}
+capture_cursor() {
+  local sample
+  sample=$(cursor_sample) || return 1
+  printf '%s\n' "$sample" > "$tmp/cursor-sample"
+}
+
 python scripts/papirus_yellow.py
 grep -Fx 'Theme=Papirus-Yellow' "$XDG_CONFIG_HOME/kdeglobals"
 grep -Fx 'Theme=Papirus-Yellow' "$HOME/.trinity/share/config/kdeglobals"
@@ -119,16 +164,17 @@ rofi -no-config -rasi-validate "$profile/rofi.rasi"
 
 Xvfb -displayfd 3 -screen 0 1280x720x24 -nolisten tcp 3>"$tmp/display" >"$tmp/xvfb.log" 2>&1 &
 x_pid=$!
-await_result test -s "$tmp/display"
+await_x11 "Xvfb displayfd" test -s "$tmp/display"
 export DISPLAY=":$(cat "$tmp/display")"
+await_x11 "Xvfb conectado e RandR disponível" x11_ready
 i3 -c "$XDG_CONFIG_HOME/i3/config" >"$tmp/i3.log" 2>&1 &
 i3_pid=$!
-wm_ready() { i3-msg -t get_workspaces >/dev/null 2>&1; }
-await_result wm_ready
+wm_ready() { kill -0 "$i3_pid" 2>/dev/null && timeout 2 i3-msg -t get_workspaces >/dev/null 2>&1; }
+await_x11 "i3 IPC disponível" wm_ready
 xrandr --current | grep -F '1280x720'
-bar_mapped() { xdotool search --onlyvisible --name '^darfinos-notebook-bar$' >/dev/null 2>&1; }
+bar_mapped() { timeout 2 xdotool search --onlyvisible --name '^darfinos-notebook-bar$' >/dev/null 2>&1; }
 bar_hidden() { ! bar_mapped; }
-await_result bar_mapped
+await_x11 "Polybar mapeada" bar_mapped
 bar_window=$(xdotool search --onlyvisible --name '^darfinos-notebook-bar$')
 bar_pid=$(xdotool getwindowpid "$bar_window")
 xwininfo -id "$bar_window" > "$tmp/bar-geometry"
@@ -138,7 +184,9 @@ grep -Eq 'Height:[[:space:]]+28$' "$tmp/bar-geometry"
 xprop -id "$bar_window" _NET_WM_WINDOW_TYPE | grep -Fq _NET_WM_WINDOW_TYPE_DOCK
 [[ "$(i3-msg -t get_bar_config notebook | python -c 'import json, sys; print(json.load(sys.stdin)["mode"])')" == invisible ]]
 cursor_loaded() { xrdb -query | grep -q 'Xcursor.theme:.*Bibata-NotebookTest'; }
-await_result cursor_loaded
+await_x11 "Xresources do cursor" cursor_loaded
+xsettings_ready() { timeout 2 dump_xsettings 2>/dev/null | grep -Fq 'Gtk/CursorThemeName "Bibata-NotebookTest"'; }
+await_x11 "XSETTINGS do cursor" xsettings_ready
 
 # Test both GTK versions installed by the runner and the same Qt style
 # through two different Qt ABIs. The tests share the real Notebook environment.
@@ -207,7 +255,8 @@ done
 
 # Compare the cursor's actual XFixes pixels in every toolkit, including libadwaita.
 xdotool mousemove 640 716
-toolkit_cursor=$(python tests/i3_notebook_mouse_fixture.py cursor)
+await_x11 "amostra XFixes inicial" capture_cursor
+toolkit_cursor=$(cat "$tmp/cursor-sample")
 toolkit_cursor_matches() {
   local cursor_x cursor_y actual
   read -r cursor_x cursor_y < <(xwininfo -id "$1" | awk '
@@ -217,7 +266,7 @@ toolkit_cursor_matches() {
     /Height:/ {h=$NF}
     END {print x+w-12, y+h-12}')
   xdotool mousemove "$cursor_x" "$cursor_y"
-  actual=$(python tests/i3_notebook_mouse_fixture.py cursor)
+  actual=$(cursor_sample) || return 1
   [[ "$actual" == "$toolkit_cursor" ]] || {
     printf 'Cursor em %s: %s (esperado %s)\n' "$2" "$actual" "$toolkit_cursor" >&2
     return 1
@@ -239,7 +288,7 @@ for gtk in 3 4 adw; do
     python tests/i3_notebook_color_fixture.py "$tmp/widgets.hist" "$2" 100
   }
   await_result gold_visible "$gtk_window" 1500
-  await_result toolkit_cursor_matches "$gtk_window" "$gtk_title"
+  await_x11 "cursor do toolkit" toolkit_cursor_matches "$gtk_window" "$gtk_title"
   if [[ -n "${DARFINOS_PREVIEW_DIR:-}" ]]; then
     magick import -window "$gtk_window" "$DARFINOS_PREVIEW_DIR/gtk-$gtk-gold.png"
   fi
@@ -257,7 +306,7 @@ for qt in 5 6; do
   await_result qt_visible
   qt_window=$(xdotool search --onlyvisible --name "^Notebook Qt$qt swatches$")
   await_result gold_visible "$qt_window" 1500
-  await_result toolkit_cursor_matches "$qt_window" "Qt$qt"
+  await_x11 "cursor do toolkit" toolkit_cursor_matches "$qt_window" "Qt$qt"
   if [[ -n "${DARFINOS_PREVIEW_DIR:-}" ]]; then
     magick import -window "$qt_window" "$DARFINOS_PREVIEW_DIR/qt-$qt-gold.png"
   fi
@@ -404,24 +453,25 @@ wait "$status_pid" || :
 status_pid=
 
 # Compare the real X11 cursor pixels on the root, on the bar and in GTK.
-cursor_stamp() { python tests/i3_notebook_mouse_fixture.py cursor; }
-xdotool mousemove --sync 450 360
-root_cursor=$(cursor_stamp)
+cursor_stamp() { cursor_sample; }
+xdotool mousemove 450 360
+await_x11 "amostra XFixes da raiz" capture_cursor
+root_cursor=$(cat "$tmp/cursor-sample")
 printf 'Cursor na área de trabalho: %s\n' "$root_cursor"
 check_cursor() {
   local actual
   actual=$(cursor_stamp) || return 1
   [[ "$actual" == "$root_cursor" ]] || { printf 'Cursor em %s: %s\n' "$1" "$actual" >&2; return 1; }
 }
-xdotool mousemove --sync 35 14
-await_result check_cursor barra
+xdotool mousemove 35 14
+await_x11 "cursor XFixes sobre a barra" check_cursor barra
 
 xdotool key super+F3
 await_result popup_visible
 await_result popup_y
 audio_window=$(xdotool search --onlyvisible --class '^DarfinOSNotebookPopup$')
 xdotool mousemove --sync --window "$audio_window" 35 25
-await_result check_cursor popup
+await_x11 "cursor XFixes sobre o popup" check_cursor popup
 # The first available slider gets keyboard focus after the audio backend responds.
 # End moves it to 100%; tab to the mic and use Home to verify independence.
 audio_output_changed() {
@@ -686,24 +736,42 @@ python "$profile/desktop.py" desktop-start
 xprop -root _XROOTPMAP_ID | grep -q 'pixmap id #'
 
 bar_has_height() {
-  local window
-  window=$(xdotool search --onlyvisible --name '^darfinos-notebook-bar$') || return 1
-  [[ "$window" != *$'\n'* ]] && xwininfo -id "$window" 2>/dev/null | grep -Eq "Height:[[:space:]]+$1$"
+  local window geometry
+  window=$(timeout 2 xdotool search --onlyvisible --name '^darfinos-notebook-bar$') || {
+    printf 'Polybar: nenhuma janela visível; altura esperada %s\n' "$1" > "$tmp/bar-geometry"
+    return 1
+  }
+  if [[ "$window" == *$'\n'* ]]; then
+    printf 'Polybar: múltiplas janelas: %s\n' "$window" > "$tmp/bar-geometry"
+    return 1
+  fi
+  geometry=$(timeout 2 xwininfo -id "$window" 2>/dev/null) || {
+    printf 'Polybar: janela %s desapareceu durante consulta\n' "$window" > "$tmp/bar-geometry"
+    return 1
+  }
+  printf 'Altura esperada: %s\n%s\n' "$1" "$geometry" > "$tmp/bar-geometry"
+  grep -Eq "Height:[[:space:]]+$1$" <<<"$geometry"
 }
+# A live 28px dock must never be accepted as a 32px dock.
+await_x11 "altura inicial da Polybar" bar_has_height 28
+if bar_has_height 32; then
+  echo 'Falha: geometria incorreta aceita antes do reload' >&2
+  exit 1
+fi
 # X11 can reuse a window ID on restart. Change a visible setting to prove the
 # config was actually read again, and ensure a second dock was not created.
 sed -i 's/^height = 28px$/height = 32px/' "$profile/polybar.ini"
 xdotool key super+shift+c
-await_result bar_has_height 32
+await_x11 "altura exata da Polybar após reload" bar_has_height 32
 sed -i 's/^height = 32px$/height = 28px/' "$profile/polybar.ini"
 xdotool key super+shift+c
-await_result bar_has_height 28
+await_x11 "altura exata da Polybar após reload" bar_has_height 28
 
 # Exercise wheel events on the actual modules with deterministic positions
 # independent of the status text, fonts and battery on the test machine.
 sed -i -e 's/^modules-left =.*/modules-left = audio brightness/' -e 's/^modules-right =.*/modules-right =/' -e 's/^height = 28px$/height = 29px/' "$profile/polybar.ini"
 xdotool key super+shift+c
-await_result bar_has_height 29
+await_x11 "altura exata da Polybar após reload" bar_has_height 29
 printf '0.55\n' > "$tmp/sink"
 sleep 0.2
 xdotool mousemove 40 14 click 4
