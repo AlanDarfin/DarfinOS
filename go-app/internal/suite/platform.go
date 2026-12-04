@@ -1,0 +1,44 @@
+package suite
+
+import (
+ "bytes"
+ "context"
+ "fmt"
+ "os"
+ "os/exec"
+ "path/filepath"
+ "runtime"
+ "strings"
+ "time"
+)
+type Platform struct {
+ ID, IDLike, Arch, Init, Session string
+ Guest, Mobile bool
+ Repositories []string
+ Tools map[string]bool
+}
+type bounded struct { bytes.Buffer; max int; overflow bool }
+func (b *bounded) Write(p []byte)(int,error){n:=len(p);left:=b.max-b.Len();if left<n{b.overflow=true};if left>0{_,_=b.Buffer.Write(p[:min(left,n)])};return n,nil}
+func command(ctx context.Context,limit int,name string,args ...string)([]byte,error){
+ b:=&bounded{max:limit};c:=exec.CommandContext(ctx,name,args...);c.Stdout=b;c.Stderr=&bounded{max:8192};c.Stdin=nil
+ if err:=c.Run();err!=nil{return nil,fmt.Errorf("operação %s falhou: %w",filepath.Base(name),err)}
+ if b.overflow{return nil,fmt.Errorf("resposta excede limite")};return b.Bytes(),nil
+}
+func Detect(ctx context.Context) Platform {
+ p:=Platform{Arch:runtime.GOARCH,Tools:map[string]bool{},Session:os.Getenv("XDG_CURRENT_DESKTOP")}
+ data,_:=os.ReadFile("/etc/os-release")
+ for _,l:=range strings.Split(string(data),"\n"){k,v,ok:=strings.Cut(l,"=");if !ok{continue};v=strings.Trim(v,"\"'");switch k{case "ID":p.ID=v;case "ID_LIKE":p.IDLike=v}}
+ prefix:=os.Getenv("PREFIX");p.Mobile=strings.HasPrefix(prefix,"/data/")&&strings.HasSuffix(prefix,"/files/usr")&&p.ID!="arch"&&p.ID!="cachyos"&&p.ID!="artix"
+ container:=strings.ToLower(os.Getenv("container"));p.Guest=os.Getenv("PD_CONTAINER")!=""||os.Getenv("PROOT_TMP_DIR")!=""||os.Getenv("PROOT_LOADER")!=""||strings.Contains(container,"proot")||(!p.Mobile&&strings.HasPrefix(prefix,"/data/"))
+ if p.ID=="arch"{for _,path:=range []string{"/usr/share/omarchy","/etc/omarchy-release",filepath.Join(os.Getenv("HOME"),".local/share/omarchy")}{if _,e:=os.Stat(path);e==nil{p.ID="omarchy"}};if _,e:=exec.LookPath("omarchy-update");e==nil{p.ID="omarchy"}}
+ init,_:=os.ReadFile("/proc/1/comm");p.Init=strings.TrimSpace(string(init));if p.Guest{p.Init="none"}
+ for _,t:=range []string{"pacman","pacman-conf","i3","i3status","dmenu_run","i3-sensible-terminal","chafa","sudo","python3","pkg"}{_,e:=exec.LookPath(t);p.Tools[t]=e==nil}
+ if p.Tools["pacman-conf"]&&!p.Mobile{q,cancel:=context.WithTimeout(ctx,3*time.Second);defer cancel();if raw,e:=command(q,32768,"pacman-conf","--repo-list");e==nil{p.Repositories=strings.Fields(string(raw))}}
+ return p
+}
+func (p Platform) Eligible() error {
+ if p.Guest||p.Mobile||(p.ID!="arch"&&p.ID!="cachyos"){return fmt.Errorf("perfil em desenvolvimento: somente host Arch/CachyOS; demais ambientes em diagnóstico")}
+ if !p.Tools["pacman"]||len(p.Repositories)==0{return fmt.Errorf("pacman e repositórios locais não confirmados")}
+ for _,t:=range Catalog()[0].Dependencies{if !p.Tools[t]{return fmt.Errorf("pré-requisito ausente: %s",t)}}
+ return nil
+}
