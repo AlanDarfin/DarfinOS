@@ -91,7 +91,16 @@ cleanup() {
     if [[ -n "${DISPLAY:-}" ]]; then
       timeout 2 xrandr --current >&2 || :
       timeout 2 i3-msg -t get_workspaces >&2 || :
-      timeout 2 xdotool search --name '^darfinos-notebook-bar "$tmp/xvfb.log" "$tmp/polybar.log" "$tmp/dolphin.log" "$tmp"/gtk-*.log "$tmp"/qt-*.log >&2 || :
+      timeout 2 xdotool search --name '^darfinos-notebook-bar$' >&2 || :
+    fi
+    if [[ -f "$tmp/x11-condition" ]]; then cat "$tmp/x11-condition" >&2; fi
+    if [[ -n "${DARFINOS_PREVIEW_DIR:-}" ]]; then
+      mkdir -p "$DARFINOS_PREVIEW_DIR"
+      for log in i3.log xvfb.log polybar.log x11-condition bar-geometry cursor-probe.log; do
+        [[ ! -f "$tmp/$log" ]] || cp "$tmp/$log" "$DARFINOS_PREVIEW_DIR/$log"
+      done
+    fi
+    tail -n 80 "$tmp/i3.log" "$tmp/xvfb.log" "$tmp/polybar.log" "$tmp/dolphin.log" "$tmp"/gtk-*.log "$tmp"/qt-*.log >&2 || :
     if [[ -f "$tmp/widgets.hist" ]]; then sort -nr "$tmp/widgets.hist" | head -20 >&2 || :; fi
   fi
   [[ -z "$tray_steam_pid" ]] || kill "$tray_steam_pid" 2>/dev/null || :
