@@ -39,6 +39,7 @@ type modulePlan struct {
 type catalogMsg struct { catalog moduleCatalog; err error }
 type planMsg struct { plan modulePlan; err error }
 type moduleExit struct { err error }
+type systemReviewResult struct { frame transactions.SystemReviewFrame; err error }
 
 func bridge(root string,args ...string) ([]byte,error) {
  ctx,cancel:=context.WithTimeout(context.Background(),45*time.Second)
@@ -90,6 +91,7 @@ type moduleModel struct {
  presetIndex int
  txRunner *transactions.Runner // nil in production until authorization is homologated
  tx *transactionPanel
+ reviewCancel context.CancelFunc
 }
 func newModules(root string,w,h int) moduleModel {
  return moduleModel{root:root,width:w,height:h,selected:map[string]bool{},busy:true,notice:"Carregando módulos..."}
@@ -140,12 +142,16 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
  case planMsg:
   m.busy=false; m.notice=""
   if v.err!=nil { m.notice=v.err.Error() } else { m.plan=&v.plan; m.offset=0 }
+ case systemReviewResult:
+  if m.reviewCancel!=nil{m.reviewCancel();m.reviewCancel=nil};m.busy=false
+  if v.err!=nil{m.notice=transactions.SafeDiagnostic(v.err)}else{m.notice="Prévia revalidada por Polkit; nenhuma execução autorizada."}
  case moduleExit:
   m.busy=false; m.plan=nil; m.offset=0
   if v.err!=nil { m.notice=v.err.Error() } else { m.notice="Processo encerrado; revise o inventário atualizado." }
   m.busy=true; m.selected=map[string]bool{}; return m,loadCatalogQuery(m.root,m.kind,m.search),false
  case tea.KeyMsg:
   k:=v.String()
+  if m.reviewCancel!=nil&&(k=="ctrl+c"||k=="esc"){m.reviewCancel();m.notice="Cancelando consulta autorizada...";return m,nil,false}
   if k=="ctrl+c" { return m,tea.Quit,false }
   if m.busy { return m,nil,false }
   if m.height<5 || m.width<16 { if k=="esc" || k=="q" { return m,nil,true }; return m,nil,false }
@@ -167,6 +173,12 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "down","j": m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+1)
    case "pgup": m.offset=max(0,m.offset-m.page())
    case "pgdown": m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+m.page())
+   case "end":m.offset=max(0,len(m.detailLines())-m.page())
+   case "h":
+    if isPackageKind(m.kind)&&m.plan!=nil&&m.plan.Native!=nil&&m.txRunner==nil{
+     if m.width<24||m.height<6||m.offset<max(0,len(m.detailLines())-m.page()){m.notice="Leia a prévia até o final (End).";return m,nil,false}
+     ctx,cancel:=context.WithTimeout(context.Background(),3*time.Minute);m.reviewCancel=cancel;m.busy=true;m.notice="Autorização externa para revalidar prévia; Esc cancela.";p:=*m.plan.Native;return m,func()tea.Msg{f,e:=transactions.AuthorizeSystemReview(ctx,p);return systemReviewResult{f,e}},false
+    }
    case "enter":
     if m.plan!=nil {
      if isPackageKind(m.kind)&&m.txRunner!=nil&&m.plan.Native!=nil {p,cmd:=beginTransaction(m.txRunner,*m.plan.Native,m.width,m.height,m.prefs);m.tx=&p;return m,cmd,false}
@@ -267,7 +279,7 @@ func (m moduleModel) view() string {
  }
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
- if m.plan!=nil { footer="Somente leitura · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
+ if m.plan!=nil { footer="Somente leitura · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" };if isPackageKind(m.kind)&&m.plan.Native!=nil&&m.txRunner==nil{footer="End · H revalidar via Polkit · Esc"} } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
  if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else if m.presetMenu {footer="↑↓ Enter · Esc"} else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="O presets · Tab grupo · B bloqueados · N limpar"};if m.kind=="native-packages"{extra="U atualização integral · N limpar · Tab origem"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
  return b.String()
 }
@@ -277,7 +289,7 @@ func (m moduleModel) touchActions() []touchAction {
  enter:=tea.KeyMsg{Type:tea.KeyEnter}
  back:=touchAction{"Voltar",tea.KeyMsg{Type:tea.KeyEsc}}
  runeKey:=func(r rune) tea.KeyMsg { return tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{r}} }
- if m.plan!=nil {if m.txRunner!=nil&&m.plan.Native!=nil&&isPackageKind(m.kind){return []touchAction{{"Preparar",enter},back}};return []touchAction{back}}
+ if m.plan!=nil {if m.txRunner!=nil&&m.plan.Native!=nil&&isPackageKind(m.kind){return []touchAction{{"Preparar",enter},back}};if isPackageKind(m.kind)&&m.plan.Native!=nil{return []touchAction{{"Final",tea.KeyMsg{Type:tea.KeyEnd}},{"Revalidar",runeKey('h')},back}};return []touchAction{back}}
  if m.detail!="" { return []touchAction{back} }
  if m.kind=="" && m.width>=45 {return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},{"Presets",runeKey('o')},back}}
  if m.kind=="native-packages" && m.width>=36{return []touchAction{{"Plano",enter},{"Upgrade",runeKey('u')},{"Busca",runeKey('/')},{"Limpar",runeKey('n')},back}}

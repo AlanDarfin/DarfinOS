@@ -255,3 +255,7 @@ Implementado nesta branch separada da #45, a partir de #44 2e1b703a. Diagnóstic
 ## Etapa 13 — helper de sistema
 
 Base #46 2ea87e1f, branch independente de X11 e Darsh. Implementado: executável compilado separado, receita de pacote experimental, ação Polkit de capacidades e cliente explícito somente leitura. CI pendente; homologação VM pendente; não publicado. Execução de pacotes continua B (somente prévia no host). Consulte transactions.md.
+
+## Etapa 14 — sessão privilegiada de revisão
+
+Implementado na branch independente de X11, base #48 fb74eb6: sessão de revalidação somente leitura, autorização Polkit específica, vínculo à prévia e à identidade, CLI/TUI, pacote experimental e matriz de homologação. CI novo pendente; VM pendente; não publicado. Sem commit produtivo; não confundir verified-preview com transação verificada.
