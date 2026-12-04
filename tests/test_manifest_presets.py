@@ -31,7 +31,7 @@ class ManifestPresetTests(unittest.TestCase):
         self.assertIn({'manager': 'pacman', 'name': 'git'}, base['packages'])
 
     def test_preset_names_and_risk(self):
-        self.assertEqual(set(TUI.PRESETS), {'minimal', 'desktop', 'i3', 'retro', 'workstation', 'gaming', 'full', 'cachyos', 'omarchy', 'termux'})
+        self.assertEqual(set(TUI.PRESETS), {'minimal', 'desktop', 'i3', 'retro', 'workstation', 'gaming', 'full', 'cachyos', 'omarchy', 'termux', 'safe'})
         for preset in ('desktop', 'i3', 'gaming', 'full'):
             self.assertIn('icons', TUI.preset_selection(preset, self.steps))
         self.assertNotIn('icons', TUI.preset_selection('retro', self.steps))
@@ -92,3 +92,28 @@ class ManifestPresetTests(unittest.TestCase):
         result = subprocess.run([sys.executable, str(ROOT / 'DarfinOSInstallScript-TUI.py'), '--list-presets'],
                                 capture_output=True, text=True, check=True)
         self.assertIn('gaming', result.stdout)
+
+    def test_safe_preset_excludes_warnings_and_risk(self):
+        for distro in ('arch', 'cachyos', 'omarchy', 'termux'):
+            with self.subTest(distro=distro):
+                st = TUI.State(self.steps, 'test', distribution=distro,
+                               blocked={'hardware': 'blocked'}, warnings={'fonts': 'warning'})
+                TUI.apply_preset(st, 'safe')
+                self.assertFalse(st.selected & (TUI.RISK_STEPS | st.blocked.keys() | st.warnings.keys()))
+                self.assertFalse(st.missing())
+
+    def test_inventory_cache_is_content_keyed(self):
+        TUI._inventory_cached.cache_clear()
+        TUI.inventory(BASH, {'base'})
+        first = TUI._inventory_cached.cache_info()
+        TUI.inventory(BASH, {'fonts'})
+        second = TUI._inventory_cached.cache_info()
+        self.assertEqual(first.misses, second.misses)
+        self.assertEqual(second.hits, first.hits + 1)
+
+    def test_termux_preview_uses_backend_metadata(self):
+        st = TUI.State(self.steps, 'test', distribution='termux')
+        TUI.load_package_preview(st, BASH)
+        self.assertIn(('pkg', 'fish'), st.packages['shells'])
+        self.assertIn(('pkg', 'fastfetch'), st.packages['cli_tools'])
+        self.assertNotIn('base', st.packages)

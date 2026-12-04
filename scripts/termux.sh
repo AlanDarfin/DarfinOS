@@ -2,6 +2,14 @@
 # Native Termux backend. No root, pacman, Android permissions or system services.
 set -euo pipefail
 
+declare -Ar TERMUX_PACKAGES=(
+  [fonts]="curl python coreutils"
+  [cli_tools]="git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh"
+  [dev_tools]="python nodejs clang make cmake pkg-config rust golang neovim"
+  [shells]="fish starship zoxide"
+  [terminal_extras]=""
+)
+
 main() (
   [[ "$EUID" != 0 && -n "${PREFIX:-}" && "$PREFIX" == /data/*/files/usr &&
      -x "$PREFIX/bin/pkg" && "$(command -v pkg || true)" == "$PREFIX/bin/pkg" &&
@@ -51,10 +59,17 @@ event() {
 }
 
 packages() {
-  local p missing=0
+  local p missing=0 snapshot name status
   local -a available=()
+  local -A installed=()
+  if snapshot=$(dpkg-query -W -f='${Package}\t${Status}\n' 2>/dev/null); then
+    while IFS=$'\t' read -r name status; do
+      if [[ -n "$name" && "$status" == 'install ok installed' ]]; then installed[$name]=1; fi
+    done <<<"$snapshot"
+  fi
   for p in "$@"; do
-    if apt-cache show "$p" >/dev/null 2>&1; then available+=("$p")
+    if [[ -n "${installed[$p]:-}" ]]; then continue
+    elif apt-cache show "$p" >/dev/null 2>&1; then available+=("$p")
     else printf 'AVISO: pacote indisponível no repositório local: %s\n' "$p" >&2; missing=1; fi
   done
   if (( ${#available[@]} )); then
@@ -62,13 +77,14 @@ packages() {
     pkg install "${available[@]}" || return 1
   fi
   if (( missing )); then echo 'Revise os pacotes ausentes; use pkg update/upgrade nativos se necessário.' >&2; return 1; fi
+  return 0
 }
 
 termux_cli_tools() {
-  packages git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh
+  packages ${TERMUX_PACKAGES[cli_tools]}
 }
 termux_dev_tools() {
-  packages python nodejs clang make cmake pkg-config rust golang neovim
+  packages ${TERMUX_PACKAGES[dev_tools]}
 }
 
 # Only the selected path is replaced. A pre-existing file is backed up once.
@@ -99,7 +115,7 @@ reload_termux() {
 }
 
 termux_fonts() {
-  packages curl python coreutils || return 1
+  packages ${TERMUX_PACKAGES[fonts]} || return 1
   local archive="$work/OpenMonoNerd.zip"
   curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
     -o "$archive" https://github.com/anomalyco/openmono/releases/download/v1.001/OpenMonoNerd-1.001.zip || return 1
@@ -120,7 +136,7 @@ PY
 }
 
 termux_shells() {
-  packages fish starship zoxide || return 1
+  packages ${TERMUX_PACKAGES[shells]} || return 1
   cat > "$work/darfinos.fish" <<'FISH'
 # DarfinOS terminal helpers; original config.fish remains intact.
 if status is-interactive

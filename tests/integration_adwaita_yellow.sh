@@ -67,7 +67,7 @@ Gtk.init() if major==4 else Gtk.init([])
 window=Gtk.Window()
 settings=Gtk.Settings.get_default()
 assert settings.get_property('gtk-theme-name')==('Adwaita-yellow-dark' if major==3 else 'Adwaita')
-assert settings.get_property('gtk-font-name')=='DejaVu Sans 10'
+assert settings.get_property('gtk-font-name')=='OpenMono 10', settings.get_property('gtk-font-name')
 assert settings.get_property('gtk-icon-theme-name')=='Papirus-Yellow'
 assert settings.get_property('gtk-application-prefer-dark-theme') is True
 if major==3:
@@ -78,7 +78,7 @@ else:
  path=Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).lookup_icon('folder',None,48,1,Gtk.TextDirection.NONE,Gtk.IconLookupFlags(0)).get_file().get_path()
 assert Path(path).resolve().name=='folder-yellow.svg',path
 window.destroy()
-print(f'Global GTK{major}: theme, Sans10, Papirus-Yellow, dark and icon resolution PASS')
+print(f'Global GTK{major}: theme, OpenMono10, Papirus-Yellow, dark and icon resolution PASS')
 PY
   python tests/i3_notebook_theme_fixture.py "$gtk" >"$tmp/gtk-$gtk.log" 2>&1 &
   widget_pid=$!

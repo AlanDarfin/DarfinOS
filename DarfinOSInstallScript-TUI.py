@@ -10,6 +10,7 @@ import argparse
 import collections
 import curses
 import difflib
+import functools
 import hashlib
 import json
 import locale
@@ -57,6 +58,7 @@ PRESETS = {
     'retro': ('Xfce + Chicago95 (temas copiados para o HOME)', ('base', 'xfce', 'lab_chicago95')),
     'workstation': ('Window Maker + chezmoi, estilo Workstation 1995', ('base', 'lab_windowmaker', 'lab_chezmoi')),
     'gaming': ('Desktop + Steam/Wine e utilitários de jogo', ('pacman_conf', 'mirrors', 'repo_xlibre', 'repo_sonicde', 'sysupgrade', 'base', 'aur_helper', 'fonts', 'hardware', 'xlibre', 'sonicde', 'desktop_extras', 'bluetooth', 'icons', 'cli_tools', 'flatpak', 'gaming', 'maintenance')),
+    'safe': ('Seleção conservadora sem etapas de alto impacto ou avisos', tuple()),
     'full': ('Todas as etapas convencionais; Labs fora; inclui Bedrock', tuple()),
 }
 CURRENT_SCRIPT = LOCAL
@@ -76,7 +78,8 @@ NAVEGAÇÃO E SELEÇÃO
   /          buscar (nome, descrição, grupo, detalhe)
   F          mostrar apenas selecionadas
   D          incluir dependências conhecidas
-  ? / F1     Esta ajuda
+  ?          Inspeção completa da etapa (F1: ajuda)
+  J          Diagnóstico da fonte e compatibilidade
 
 SEGURANÇA E PLANO
   I          checar módulos já instalados
@@ -178,7 +181,10 @@ def preset_selection(name: str, steps: list[Step]) -> set[str]:
     if name not in PRESETS:
         raise ValueError('Preset desconhecido: ' + name)
     known = {step.name for step in steps}
-    chosen = set((step for step in known if not step.startswith('lab_')) if name == 'full' else PRESETS[name][1])
+    if name == 'safe':
+        chosen = (known & set(PRESETS['minimal'][1])) - RISK_STEPS
+    else:
+        chosen = set((step for step in known if not step.startswith('lab_')) if name == 'full' else PRESETS[name][1])
     unknown = chosen - known
     if unknown:
         raise ValueError('Preset incompatível com o Bash: ' + ', '.join(sorted(unknown)))
@@ -200,7 +206,15 @@ def compare_presets(steps: list[Step], base: str, target: str) -> dict:
 def apply_preset(st: State, name: str) -> None:
     if name in ('termux', 'omarchy', 'cachyos') and name != st.distribution:
         raise ValueError('Preset exige a distribuição ' + name)
-    st.selected = preset_selection(name, st.steps)
+    if name == 'safe':
+        base = st.distribution if st.distribution in ('termux', 'cachyos', 'omarchy') else 'minimal'
+        st.selected = preset_selection(base, st.steps) - RISK_STEPS - st.warnings.keys() - st.blocked.keys()
+        while True:
+            incomplete = {step.name for step in st.steps if step.name in st.selected and any(dep not in st.selected for dep in st.required_deps(step))}
+            if not incomplete: break
+            st.selected -= incomplete
+    else:
+        st.selected = preset_selection(name, st.steps)
     if st.distribution != 'arch' and name in ('full', 'desktop', 'i3', 'gaming', 'minimal'):
         st.selected -= {n for n in st.warnings if n.startswith('repo_') or n in ('xlibre', 'sonicde', 'desktop_extras', 'sysupgrade')}
     st.enforce_compatibility()
@@ -213,6 +227,13 @@ def build_manifest(script: Path) -> dict:
     packages = {s.name: [] for s in steps}
     for step, manager, name in rows:
         packages[step].append({'manager': manager, 'name': name})
+    preset_reports = {}
+    for name, (description, _) in PRESETS.items():
+        try:
+            chosen = preset_selection(name, steps)
+            preset_reports[name] = {'description': description, 'steps': [step.name for step in steps if step.name in chosen]}
+        except ValueError as exc:
+            preset_reports[name] = {'description': description, 'steps': [], 'error': str(exc)}
     return {
         'schema_version': 1,
         'script_sha256': sha(script),
@@ -223,8 +244,7 @@ def build_manifest(script: Path) -> dict:
              'dependencies': s.deps, 'packages': packages[s.name]}
             for s in steps
         ],
-        'presets': {name: {'description': description, 'steps': [s.name for s in steps if s.name in preset_selection(name, steps)]}
-                    for name, (description, _) in PRESETS.items()},
+        'presets': preset_reports,
     }
 
 def diagnose_script(script: Path) -> dict:
@@ -291,6 +311,8 @@ def diagnose_script(script: Path) -> dict:
 # ----------------------------------------------------------------------
 def distribution_compatibility(script: Path):
     """Use the Bash policy for all actual installations."""
+    if not script.is_file():
+        raise ValueError(f'Arquivo não encontrado: {script}')
     try:
         result = subprocess.run(['bash', str(script), '--distribution'], capture_output=True,
                                 text=True, timeout=20, check=True)
@@ -330,6 +352,9 @@ class State:
     distribution: str = "arch"
     blocked: dict[str, str] = field(default_factory=dict)
     warnings: dict[str, str] = field(default_factory=dict)
+    recovery_parent: str | None = None
+    dry_run: bool = False
+    checked_at: float | None = None
 
     def enforce_compatibility(self):
         rejected = self.selected & self.blocked.keys()
@@ -399,7 +424,7 @@ class State:
         return [index for _, index in matches]
 
 def command(path: Path, state: State) -> list[str]:
-    if state.selected & state.blocked.keys():
+    if state.distribution == 'unsupported' or state.selected & state.blocked.keys():
         raise ValueError("Seleção incompatível com " + state.distribution)
     ordered = [s.name for s in state.steps if s.name in state.selected]
     if not ordered:
@@ -413,8 +438,15 @@ def command(path: Path, state: State) -> list[str]:
     return result
 
 def inventory(script: Path, selected: set[str]):
-    """Extrai somente argumentos literais de chamadas de instalação completas."""
+    """Cache limitado por conteúdo; não persiste informações da máquina."""
     source = script.read_text(encoding='utf-8')
+    return [row for row in _inventory_cached(source) if row[0] in selected]
+
+
+@functools.lru_cache(maxsize=4)
+def _inventory_cached(source: str):
+    """Extrai argumentos literais uma vez por versão do Bash."""
+    selected = set(re.findall(r'(?m)^step_([\w-]+)\(\)\s*\{', source))
     result = []
     call = re.compile(r'^\s*(install_pkgs_replace|install_pkgs|aur_install|lab_aur_install|flatpak_install)(?=\s|$)')
     package = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9_.+@/-]*\Z')
@@ -471,7 +503,7 @@ def inventory(script: Path, selected: set[str]):
                        'com.discordapp.Discord'):
             if client in source:
                 result.append(('apps', 'flatpak', client))
-    return list(dict.fromkeys(result))
+    return tuple(dict.fromkeys(result))
 
 def _audit_inventory() -> dict[str, set[str] | None]:
     """Retorna None quando a ferramenta falhou; não confunde erro com pacote ausente."""
@@ -551,11 +583,17 @@ def package_match_score(query: str, name: str):
     return None
 
 def load_package_preview(st: State, script: Path) -> None:
+    """Prévia estática e parcial; a instalação depende de escolhas e condições."""
     if st.distribution == 'termux':
-        groups = {'fonts': 'curl python coreutils', 'cli_tools': 'git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh', 'dev_tools': 'python nodejs clang make cmake pkg-config rust golang neovim', 'shells': 'fish starship zoxide'}
-        st.packages = {name: [('pkg', p) for p in names.split()] for name, names in groups.items()}
+        backend = script.parent / 'scripts' / 'termux.sh'
+        st.packages = {}
+        try:
+            rows = block(backend.read_text(encoding='utf-8'), 'TERMUX_PACKAGES')
+            for step, names in re.findall(r'^\s*\[([\w-]+)\]="([a-zA-Z0-9_.+@ -]*)"\s*$', rows, re.M):
+                st.packages[step] = [('pkg', p) for p in names.split()]
+        except (OSError, ValueError):
+            st.message = 'Metadados Termux indisponíveis; use o snapshot completo.'
         return
-    """Prévia estática e parcial: a instalação real pode variar com escolhas e condições."""
     grouped = {step.name: [] for step in st.steps}
     for step, manager, package in inventory(script, set(grouped)):
         grouped[step].append((manager, package))
@@ -622,10 +660,12 @@ def inspect_steps(st: State) -> None:
         checks = module_checks(CURRENT_SCRIPT)
     except ValueError as exc:
         st.statuses = {}
+        st.checked_at = None
         st.message = str(exc)
         return
     st.statuses = {name: item['status'] + ': ' + item['reason']
                    for name, item in checks.items()}
+    st.checked_at = time.monotonic()
     complete = sum(item['status'] == 'installed' for item in checks.values())
     partial = sum(item['status'] == 'partial' for item in checks.values())
     st.message = f'Checagem: {complete} instalados, {partial} parciais; só instalados serão pulados.'
@@ -769,6 +809,7 @@ def load_named(st: State, name: str) -> None:
         raise ValueError('Perfil não encontrado ou inválido')
     st.selected = set(data['selected']) & set(st.lookup)
     st.yes = bool(data.get('yes', False))
+    st.enforce_compatibility()
     st.profile_name = name
     st.message = f'Perfil {name} carregado.'
 
@@ -826,10 +867,13 @@ def recovery_selection(st: State, script: Path, record: dict) -> tuple[set[str],
     queue = list(retry)
     while queue:
         name = queue.pop()
-        for dep in known[name].deps:
+        for dep in st.required_deps(known[name]):
             if dep in known and dep not in retry and previous.get(dep) not in ('DONE', 'ALREADY'):
                 retry.add(dep)
                 queue.append(dep)
+    incompatible = retry & st.blocked.keys()
+    if incompatible:
+        raise ValueError('Retomada incompatível com ' + st.distribution + ': ' + ', '.join(sorted(incompatible)))
     uncertain = [n for n in retry if previous.get(n) in ('RUN', 'PEND', None)]
     warning = ('ATENÇÃO: etapas RUN/PEND podem ter sido aplicadas parcialmente: ' + ', '.join(uncertain)) if uncertain else 'Etapas falhas/ignoradas selecionadas para nova tentativa.'
     return retry, warning
@@ -906,7 +950,10 @@ def prompt(win, title: str, initial: str = "") -> str | None:
             elif isinstance(key, str) and key.isprintable() and len(text) < 160:
                 text += key
     finally:
-        curses.curs_set(0)
+        try:
+            curses.curs_set(0)
+        except curses.error:
+            pass
 
 def progress_meter(completed: int, total: int, width: int) -> str:
     """Pure visual helper; does not infer installation success."""
@@ -922,10 +969,18 @@ def visual_status(flag: str) -> tuple[str, str]:
     }.get(flag, ('?', 'muted'))
 
 def scroll_screen(win, title: str, content: str, *, allow_help: bool = True) -> None:
-    lines = content.expandtabs(4).splitlines() or ['(vazio)']
+    source_lines = content.expandtabs(4).splitlines() or ['(vazio)']
+    lines = []
     offset = 0
+    last_width = None
     while True:
         h, w = win.getmaxyx()
+        width = max(1, w - 4)
+        if width != last_width:
+            old_length = len(lines)
+            lines = [part for row in source_lines for part in (textwrap.wrap(row, width, replace_whitespace=False, drop_whitespace=False) or [''])]
+            offset = min(max(0, len(lines) - max(1, h - 4)), round(offset * len(lines) / max(1, old_length)))
+            last_width = width
         win.erase()
         put(win, 0, 2, title, curses.A_BOLD | colors('pink'))
         line(win, 1)
@@ -944,9 +999,25 @@ def scroll_screen(win, title: str, content: str, *, allow_help: bool = True) -> 
         if key in (curses.KEY_UP, ord('k')): offset -= 1
         if key == curses.KEY_NPAGE: offset += height
         if key == curses.KEY_PPAGE: offset -= height
+        if key == curses.KEY_HOME: offset = 0
+        if key == curses.KEY_END: offset = len(lines)
         offset = max(0, min(offset, max(0, len(lines) - height)))
 
-def _modal(win, title, detail, choices=None, secret=False):
+def choice_response(value, options, default):
+    """None is cancellation; empty input uses the Bash default."""
+    if value is None:
+        return None
+    value = value.strip().lower()
+    if not value:
+        return default
+    if options.lower() == 'cidr/vazio':
+        return value  # Bash validates the network before applying firewall rules.
+    if value not in options.lower().split('/'):
+        raise ValueError('Escolha uma das opções: ' + options)
+    return value
+
+
+def _modal(win, title, detail, choices=None, secret=False, allowed=None, default=''):
     """Modal responsivo; nunca escreve conteúdo secreto no terminal ou log."""
     h,w=win.getmaxyx()
     width=min(max(34,w-8),86); height=9 if choices else 8
@@ -968,7 +1039,7 @@ def _modal(win, title, detail, choices=None, secret=False):
                 put(box,7,2,'Esc = cancelar resposta / voltar ao terminal',colors('muted'))
             else:
                 put(box,5,2,'Resposta: '+ ('•'*len(value) if secret else value[-(width-16):]))
-                put(box,6,2,'Enter confirma · Esc cancela',colors('muted'))
+                put(box,6,2,('Enter: '+(default or '(vazio)')+' · Esc: terminal') if allowed is not None else 'Enter confirma · Esc cancela',colors('muted'))
             box.refresh(); key=box.get_wch()
             if key=='\x1b': return None
             if choices:
@@ -976,11 +1047,17 @@ def _modal(win, title, detail, choices=None, secret=False):
                 if key in ('n','N'): return 'n'
                 if key in ('\n','\r'): return choices
             else:
-                if key in ('\n','\r'): return value
+                if key in ('\n','\r'):
+                    if allowed is None: return value
+                    try: return choice_response(value, allowed, default)
+                    except ValueError: value = ''
                 if key in ('\x7f','\b',curses.KEY_BACKSPACE): value=value[:-1]
                 elif isinstance(key,str) and key.isprintable() and len(value)<250: value+=key
     finally:
-        curses.curs_set(0)
+        try:
+            curses.curs_set(0)
+        except curses.error:
+            pass
 
 
 # ----------------------------------------------------------------------
@@ -998,7 +1075,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
     wide = w >= 100
     selected = len(st.selected)
     put(win, 0, 2, '◆ DARFINOS', curses.A_BOLD | colors('pink'))
-    put(win, 0, 15, 'V5  /  CONTROL CENTER', curses.A_BOLD)
+    put(win, 0, 15, 'V5  /  DRY-RUN' if st.dry_run else 'V5  /  CONTROL CENTER', curses.A_BOLD)
     put(win, 0, max(36, w - 20), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
     line(win, 1)
     profile = st.profile_name or 'personalizado'
@@ -1021,7 +1098,8 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
                 put(win, y, 1, ' ' * (pane - 2), attr)
             marker = '×' if step.name in st.blocked else '!' if step.name in st.warnings else '■' if checked else '□'
             status_tag = '✓ ' if st.statuses.get(step.name, '').startswith('installed:') else ''
-            label = f'{marker} {status_tag}{step.name:<19} {step.desc}'
+            risk_tag = '!' if step.name in RISK_STEPS or step.name.startswith('lab_') else ' '
+            label = f'{marker}{risk_tag} {status_tag}{step.name:<19} {step.desc}'
             put(win, y, 2, label[:pane-4], attr | (colors('green') if checked else 0))
         if not visible:
             put(win, 7, 3, 'Nenhum resultado para a busca.', colors('yellow'))
@@ -1090,7 +1168,10 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
     win.refresh()
 
 def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
-    curses.curs_set(0)
+    try:
+        curses.curs_set(0)
+    except curses.error:
+        pass
     win.keypad(True)
     init_darfinos_palette()
     mode, current, top, scroll = 'list', 0, 0, 0
@@ -1107,6 +1188,7 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         key = win.getch()
         if key == curses.KEY_RESIZE: continue
         if key in (ord('q'), ord('Q')): return 'quit'
+        if h < 16 or w < 54: continue
         if mode == 'review':
             if key in (ord('?'), curses.KEY_F1): help_screen(win)
             elif key in (27, curses.KEY_LEFT): mode = 'list'
@@ -1122,7 +1204,9 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
                 else:
                     return 'run'
             continue
-        if key in (ord('?'), curses.KEY_F1): help_screen(win)
+        if key == ord('?') and visible:
+            scroll_screen(win, 'INSPEÇÃO DA ETAPA', '\n'.join(inspection_lines(st, st.steps[visible[current]])))
+        elif key in (ord('?'), curses.KEY_F1): help_screen(win)
         elif key in (curses.KEY_DOWN, ord('j')): current += 1
         elif key in (curses.KEY_UP, ord('k')): current -= 1
         elif key == curses.KEY_NPAGE: current += height
@@ -1142,7 +1226,11 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
             elif names <= st.selected: st.selected -= names
             else: st.selected |= names
         elif key in (ord('a'), ord('A')):
-            st.selected = {name for name in st.lookup if not name.startswith('lab_') and name not in st.blocked and name not in st.warnings}
+            candidates = {name for name in st.lookup if not name.startswith('lab_') and name not in st.blocked and name not in st.warnings}
+            if candidates & RISK_STEPS and prompt(win, 'Etapas de alto impacto. Digite MARCAR para confirmar:') != 'MARCAR':
+                st.message = 'Seleção ampla cancelada.'
+                continue
+            st.selected = candidates
             st.message = 'Marcadas etapas tradicionais. Labs requer seleção individual.'
         elif key in (ord('n'), ord('N')): st.selected.clear()
         elif key in (ord('f'), ord('F')): st.show_selected = not st.show_selected; current = top = 0
@@ -1152,7 +1240,10 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         elif key in (ord('d'), ord('D')): st.add_deps()
         elif key in (ord('p'), ord('P')): profile_screen(win, st)
         elif key in (ord('o'), ord('O')): preset_screen(win, st)
-        elif key in (ord('i'), ord('I')): inspect_steps(st)
+        elif key in (ord('i'), ord('I')):
+            st.message = 'Consultando módulos locais…'
+            draw_v3(win, st, visible, current, top, mode, scroll, digest)
+            inspect_steps(st)
         elif key in (ord('x'), ord('X')):
             st.force_modules = not st.force_modules
             st.message = 'Reinstalação: ' + ('FORÇADA' if st.force_modules else 'com detecção automática')
@@ -1168,6 +1259,10 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
                 detected = termux_installed_packages()
                 scroll_screen(win, 'TERMUX · SISTEMA', '\n'.join(['Android / Termux nativo', 'Pacotes: ' + str(len(detected) if detected is not None else 'indisponível'), 'HOME: ' + str(Path.home()), 'Atualizações: pkg update / pkg upgrade']))
             else: control_center_screen(win)
+        elif key == ord('J'):
+            report = diagnose_script(CURRENT_SCRIPT)
+            lines = ['Distribuição: ' + st.distribution, 'SHA256: ' + report['script_sha256'], f"Etapas: {report['steps']} · Labs: {report['labs']} · Presets: {len(report['presets'])}", '', 'ERROS:', *report['errors'], '', 'AVISOS:', *report['warnings'], '', 'BLOQUEADAS:', *[n + ': ' + reason for n, reason in sorted(st.blocked.items())], '', 'REVISÃO:', *[n + ': ' + reason for n, reason in sorted(st.warnings.items())], '', '--manifest · --compare-presets · --runs · --doctor-json']
+            scroll_screen(win, 'DIAGNÓSTICO · SOMENTE LEITURA', '\n'.join(lines))
         elif key == ord('K'):
             if st.distribution == 'termux': st.message = 'Use V para auditoria de pacotes no Termux.'
             else: usage_screen(win)
@@ -1257,7 +1352,7 @@ def labs_screen(win, st: State, script: Path) -> None:
 def profile_screen(win, st: State) -> None:
     profiles = [p.stem for p in profile_paths()]
     text = 'Perfis: ' + (', '.join(profiles) or '(nenhum)')
-    value = prompt(win, text[:60] + ' · nome do perfil:', st.profile_name)
+    value = prompt(win, text[:60] + ' · nome do perfil:', st.profile_name.replace(':', '-'))
     if value is None: return
     action = prompt(win, 'S salvar / L carregar / E excluir:', 'S')
     if action is None: return
@@ -1266,6 +1361,9 @@ def profile_screen(win, st: State) -> None:
         elif action.lower() == 'l': load_named(st, value)
         elif action.lower() == 'e':
             if re.fullmatch(r'[\w-]{1,40}', value):
+                if prompt(win, f'Digite EXCLUIR para apagar {value}:') != 'EXCLUIR':
+                    st.message = 'Exclusão cancelada.'
+                    return
                 (PROFILE_DIR / f'{value}.json').unlink()
                 st.message = f'Perfil {value} excluído.'
     except (OSError, ValueError) as exc:
@@ -1645,6 +1743,18 @@ def _install_draw(win, names, status, current, tail, elapsed, log_mode, count, w
     put(win, h-1, 2, 'Prompts reconhecidos abrem modais; T abre o terminal para prompts desconhecidos.', colors('muted'))
     win.refresh()
 
+def apply_event(evt, statuses, packages, current):
+    """Single state reducer for live and replayed Bash protocol events."""
+    parts = evt.split(':', 2)
+    transitions = {'STEP_START':'RUN', 'STEP_DONE':'DONE', 'STEP_ALREADY':'ALREADY', 'STEP_FAIL':'FAIL', 'STEP_SKIP':'SKIP'}
+    if len(parts) >= 2 and parts[0] in transitions and parts[1] in statuses:
+        statuses[parts[1]] = transitions[parts[0]]
+        if parts[0] == 'STEP_START': current = parts[1]
+    elif len(parts) == 3 and parts[0] == 'PKG':
+        packages.update((parts[1], p) for p in parts[2].split())
+    return current
+
+
 def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, journal=None, run_data=None) -> int:
     """PTY para stdin/stdout; pipe dedicado para eventos; curses para monitoramento."""
     logfile.parent.mkdir(parents=True,exist_ok=True)
@@ -1686,29 +1796,23 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
                             evt=raw.decode('utf-8','replace').strip()
                             if journal is not None: update_run(journal, run_data, event=evt)
                             parts=evt.split(':',2); typ=parts[0]
-                            if typ.startswith('STEP_') and len(parts)>=2:
-                                name=parts[1]
-                                if name in statuses:
-                                    statuses[name]={'STEP_START':'RUN','STEP_DONE':'DONE',
-                                      'STEP_FAIL':'FAIL','STEP_SKIP':'SKIP','STEP_ALREADY':'ALREADY'}.get(typ,statuses[name])
-                                    if typ=='STEP_START':current=name
-                            elif typ=='PKG' and len(parts)==3:
-                                packages.update((parts[1],p) for p in parts[2].split())
-                            elif typ=='PROMPT_CONFIRM' and len(parts)==3:
+                            current=apply_event(evt,statuses,packages,current)
+                            if typ.startswith('STEP_'): waiting=False
+                            if typ=='PROMPT_CONFIRM' and len(parts)==3:
                                 default=parts[1];question=parts[2]
                                 waiting=True;_install_draw(win,step_names,statuses,current,tail,time.monotonic()-started,log_mode,0,waiting,packages)
                                 response=_modal(win,'Confirmação do instalador',question,'s' if default=='s' else 'n')
-                                if response is not None:os.write(master,(response+'\n').encode())
+                                if response is not None:
+                                    os.write(master,(response+'\n').encode()); waiting=False
                                 else: log_mode=True
-                                waiting=False
                             elif typ=='PROMPT_CHOOSE' and len(parts)==3:
                                 opts=parts[2].split(':',1)
                                 default=parts[1]; question=opts[1] if len(opts)>1 else parts[2]
                                 waiting=True
-                                response=_modal(win,'Escolha uma opção',question+'  ['+opts[0]+']')
-                                if response is not None:os.write(master,(response+'\n').encode())
+                                response=_modal(win,'Escolha uma opção',question+'  ['+opts[0]+']',allowed=opts[0],default=default)
+                                if response is not None:
+                                    os.write(master,(response+'\n').encode()); waiting=False
                                 else:log_mode=True
-                                waiting=False
                     else:
                         try:chunk=os.read(master,65536)
                         except (BlockingIOError,OSError):chunk=b''
@@ -1727,9 +1831,10 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
                             if not waiting and re.search(r'(?i)(?:\[sudo\].*password|\[sudo\].*senha|senha para .*:|password for .*:)\s*$',probe):
                                 waiting=True
                                 password=_modal(win,'Senha do sudo','Digite a senha para autenticar o instalador.',secret=True)
-                                if password is not None:os.write(master,(password+'\n').encode())
+                                if password is not None:
+                                    os.write(master,(password+'\n').encode()); waiting=False
                                 else:log_mode=True
-                                output_buf='';waiting=False
+                                output_buf=''
                 try:key=win.getch()
                 except curses.error:key=-1
                 if key in (ord('l'),ord('L')):log_mode=not log_mode
@@ -1769,9 +1874,8 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
                             raw,event_buf=event_buf.split(b'\n',1)
                             evt=raw.decode('utf-8','replace').strip()
                             if journal is not None: update_run(journal, run_data, event=evt)
-                            bits=evt.split(':',2)
-                            if len(bits)>=2 and bits[1] in statuses:
-                                statuses[bits[1]]={'STEP_START':'RUN','STEP_DONE':'DONE','STEP_FAIL':'FAIL','STEP_SKIP':'SKIP'}.get(bits[0],statuses[bits[1]])
+                            current=apply_event(evt,statuses,packages,current)
+                            if evt.startswith('STEP_'): waiting=False
                         curses.reset_prog_mode();win.refresh()
                 elif key==3:
                     try:os.killpg(proc.pid,signal.SIGINT)
@@ -1837,12 +1941,14 @@ def main() -> int:
     ap.add_argument('--status-json', action='store_true', help='Mostra estado local sem sudo ou alterações')
     ap.add_argument('--audit', action='store_true', help='Audita pacotes de um perfil/preset sem instalar')
     ap.add_argument('--check-modules', action='store_true', help='Consulta módulos verificáveis; JSON sem sudo')
+    ap.add_argument('--check-startup', action='store_true', help='Verifica módulos antes da TUI; por padrão, I consulta sob demanda')
     ap.add_argument('--compare-presets', nargs=2, metavar=('ORIGEM', 'DESTINO'),
                     help='Compara dois presets sem modificar o sistema')
     ap.add_argument('--plan', action='store_true', help='Mostra as etapas de um preset sem executar')
     args = ap.parse_args()
     if args.distribution:
         script = (args.script or LOCAL).expanduser().resolve()
+        if not script.is_file(): ap.error(f'Não encontrado: {script}')
         distro, blocked, warnings = distribution_compatibility(script)
         print(json.dumps({'distribution': distro, 'blocked': blocked, 'warnings': warnings}, ensure_ascii=False, indent=2))
         return 0
@@ -1938,7 +2044,9 @@ def main() -> int:
             if args.profile:
                 load_named(st, args.profile)
                 st.enforce_compatibility()
-            print(json.dumps(audit_selected(st, script), ensure_ascii=False, indent=2))
+            report = audit_selected(st, script)
+            report.update({'distribution': distro, 'blocked': blocked, 'warnings': warnings, 'executable_steps': sorted(st.selected - blocked.keys()), 'hypothetical': distro == 'unsupported'})
+            print(json.dumps(report, ensure_ascii=False, indent=2))
             return 0
         except (OSError, ValueError) as exc:
             ap.error(str(exc))
@@ -1977,6 +2085,7 @@ def main() -> int:
                 if distro != 'unsupported': state.enforce_compatibility()
             selected = state.selected
             print('Distribuição:', distro, '· consulte --distribution para restrições')
+            if distro == 'unsupported': print('Plano hipotético: execução bloqueada neste ambiente.')
             load_package_preview(state, script)
             source = f'perfil: {args.profile}' if args.profile else f'preset: {initial}'
             print(f"Plano DarfinOS · {source} · {len(selected)} etapas")
@@ -2008,7 +2117,10 @@ def main() -> int:
         ap.error('Execute como usuário normal, não como root')
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         ap.error('Precisa de um terminal interativo')
-    locale.setlocale(locale.LC_ALL, '')
+    try:
+        locale.setlocale(locale.LC_ALL, '')
+    except locale.Error:
+        pass
     os.environ.setdefault('ESCDELAY', '25')
     if args.script or args.local or (LOCAL.is_file() and not args.fetch):
         script = (args.script or LOCAL).expanduser().resolve()
@@ -2018,6 +2130,8 @@ def main() -> int:
     else:
         try: script, origin, _ = fetch_version()
         except (OSError, RuntimeError, ValueError) as exc: ap.error(str(exc))
+    previous_state = None
+    previous_digest = None
     while True:
         global CURRENT_SCRIPT
         CURRENT_SCRIPT = script
@@ -2027,18 +2141,35 @@ def main() -> int:
         distro, blocked, warnings = distribution_compatibility(script)
         initial = distro if distro in ('cachyos', 'omarchy', 'termux') else 'minimal'
         st = State(steps=steps, source=origin, selected=set(),
-                   profile_name='manual', distribution=distro, blocked=blocked, warnings=warnings)
-        if not args.empty:
+                   profile_name='manual', distribution=distro, blocked=blocked, warnings=warnings, dry_run=args.dry_run)
+        if previous_state is not None:
+            st.selected = previous_state.selected & st.lookup.keys()
+            st.yes = previous_state.yes
+            st.force_modules = previous_state.force_modules
+            st.profile_name = previous_state.profile_name
+            st.search = previous_state.search
+            st.show_selected = previous_state.show_selected
+            st.recovery_parent = previous_state.recovery_parent if previous_digest == digest else None
+            st.enforce_compatibility()
+        elif not args.empty:
             apply_preset(st, initial)
         load_package_preview(st, script)
-        inspect_steps(st)
-        if args.preset:
+        if previous_state is not None and previous_digest == digest and previous_state.distribution == distro and previous_state.checked_at is not None and time.monotonic() - previous_state.checked_at < 60:
+            st.statuses = previous_state.statuses.copy()
+            st.checked_at = previous_state.checked_at
+            st.message = 'Detecção recente (prévia); I atualiza. Bash verifica ao instalar.'
+        elif args.check_startup:
+            print('Consultando módulos locais…', file=sys.stderr, flush=True)
+            inspect_steps(st)
+        else:
+            st.message = 'Inicialização rápida: I consulta módulos; Bash verifica ao instalar.'
+        if args.preset and previous_state is None:
             try: apply_preset(st, args.preset)
             except ValueError as exc: ap.error(str(exc))
-        if args.profile:
+        if args.profile and previous_state is None:
             try: load_named(st, args.profile)
             except ValueError as exc: st.message = str(exc)
-        if args.resume:
+        if args.resume and previous_state is None:
             _, old = latest_run()
             if not old: ap.error('Nenhuma execução anterior registrada')
             try:
@@ -2050,6 +2181,7 @@ def main() -> int:
         except KeyboardInterrupt: return 130
         if action == 'quit': return 0
         if action == 'refresh':
+            previous_state, previous_digest = st, digest
             if args.script or args.local:
                 print('Fonte local: atualize o arquivo manualmente ou rode sem --local.')
                 input('Enter para continuar...')

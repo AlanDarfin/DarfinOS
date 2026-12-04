@@ -304,9 +304,6 @@ class ProfilesTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 TUI.save_named(st, '../fora')
 
-if __name__ == '__main__':
-    unittest.main()
-
 class CliTests(unittest.TestCase):
     def test_help_and_runs_are_noninteractive(self):
         import subprocess
@@ -324,3 +321,47 @@ class CliTests(unittest.TestCase):
                               text=True, timeout=10)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(len([line for line in proc.stdout.splitlines() if line.strip()]), 65)
+
+class StabilizationTests(unittest.TestCase):
+    def test_event_reducer_replays_already_and_packages(self):
+        status = {'base': 'PEND'}
+        packages = set()
+        current = TUI.apply_event('STEP_START:base', status, packages, '')
+        self.assertEqual(current, 'base')
+        TUI.apply_event('PKG:pacman:git curl', status, packages, current)
+        TUI.apply_event('STEP_ALREADY:base', status, packages, current)
+        self.assertEqual(status['base'], 'ALREADY')
+        self.assertEqual(packages, {('pacman', 'git'), ('pacman', 'curl')})
+        TUI.apply_event('STEP_FAIL:unknown', status, packages, current)
+        self.assertNotIn('unknown', status)
+
+    def test_choice_default_and_validation(self):
+        self.assertEqual(TUI.choice_response('', 'labs/n', 'n'), 'n')
+        self.assertEqual(TUI.choice_response('LABS', 'labs/n', 'n'), 'labs')
+        self.assertIsNone(TUI.choice_response(None, 'labs/n', 'n'))
+        with self.assertRaises(ValueError):
+            TUI.choice_response('invalid', 'labs/n', 'n')
+        self.assertEqual(TUI.choice_response('192.168.1.0/24', 'CIDR/vazio', ''), '192.168.1.0/24')
+
+    def test_unsupported_command_is_never_generated(self):
+        st = TUI.State(TUI.parse_script(BASH), 'test', selected={'base'}, distribution='unsupported')
+        with self.assertRaises(ValueError):
+            TUI.command(BASH, st)
+
+    def test_recovery_rejects_blocked_pending_step(self):
+        st = TUI.State(TUI.parse_script(BASH), 'test', blocked={'base': 'blocked'})
+        record = {'script_sha256': TUI.sha(BASH), 'selected': ['base'], 'statuses': {'base': 'FAIL'}}
+        with self.assertRaisesRegex(ValueError, 'incompatível'):
+            TUI.recovery_selection(st, BASH, record)
+
+    def test_small_terminal_ignores_hidden_actions(self):
+        st = TUI.State(TUI.parse_script(BASH), 'test', selected={'base'})
+        win = mock.Mock()
+        win.getmaxyx.return_value = (10, 40)
+        win.getch.side_effect = [ord('n'), ord('r'), 10, ord('q')]
+        with mock.patch.object(TUI, 'draw_v3'), mock.patch.object(TUI, 'init_darfinos_palette'), mock.patch.object(TUI.curses, 'curs_set'):
+            self.assertEqual(TUI.ui_v3(win, st, 'abc'), 'quit')
+        self.assertEqual(st.selected, {'base'})
+
+if __name__ == '__main__':
+    unittest.main()

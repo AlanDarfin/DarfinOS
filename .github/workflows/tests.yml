@@ -40,7 +40,9 @@ jobs:
           bash -n scripts/termux.sh
 
       - name: Verificar compilação Python
-        run: python -m py_compile DarfinOSInstallScript-TUI.py darfinos_control.py
+        run: |
+          python -m py_compile DarfinOSInstallScript-TUI.py darfinos_control.py
+          python -m compileall -q themes scripts tests
 
       - name: Rodar testes (sem rede, sudo ou instalações)
         run: python -m unittest discover -s tests -v
@@ -62,7 +64,7 @@ jobs:
 
       - name: Analisar Bash (avisos não bloqueiam enquanto houver legado)
         run: |
-          shellcheck -S warning DarfinOSInstallScript.sh > shellcheck-report.txt 2>&1 || {
+          shellcheck -S warning DarfinOSInstallScript.sh install.sh scripts/termux.sh scripts/package_release.sh > shellcheck-report.txt 2>&1 || {
             echo '::warning::ShellCheck encontrou avisos. Veja o relatório no artifact.'
             cat shellcheck-report.txt
           }
