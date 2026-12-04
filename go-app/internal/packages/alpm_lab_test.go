@@ -129,7 +129,10 @@ func TestConfiguredALPMPreparation(t *testing.T) {
 }
 
 func newALPMFixture(t *testing.T, databaseSigLevel string) (string, resolvedPolicy) {
-	t.Helper()
+ return newALPMFixtureMode(t,databaseSigLevel,true)
+}
+func newALPMFixtureMode(t *testing.T,databaseSigLevel string,unchanged bool)(string,resolvedPolicy){
+ t.Helper()
 	base, err := os.MkdirTemp(t.TempDir(), "darfinos-alpm-")
 	if err != nil {
 		t.Fatal(err)
@@ -207,9 +210,9 @@ Usage = All
 	}
 	before := fixtureDigest(t, base)
 	t.Cleanup(func() {
-		if after := fixtureDigest(t, base); after != before {
+		if unchanged {if after := fixtureDigest(t, base); after != before {
 			t.Errorf("prepare changed the private root, fixture databases, or their configuration")
-		}
+		}}
 	})
 	return base, policy
 }
@@ -322,4 +325,48 @@ func TestResolverTransportLab(t *testing.T){
  cmd.Env=append(os.Environ(),"DARFINOS_TEST_RESOLVER_ROOT="+base,"DARFINOS_TEST_RESOLVER_SNAPSHOT="+snapshot)
  out,e:=cmd.CombinedOutput();t.Log(string(out));if e!=nil{t.Fatal(e)}
  if !strings.Contains(string(out),"--- PASS: TestResolverIPCRealLab"){t.Fatal("subprocess integration did not run")}
+}
+
+func TestHeldTransactionLab(t *testing.T){
+ bin,testbin:=os.Getenv("DARFINOS_TEST_HELD"),os.Getenv("DARFINOS_TEST_RESOLVER_TEST")
+ if bin==""||testbin==""{t.Skip("requires DF4 subprocess")}
+ base,policy:=newALPMFixtureMode(t,"DatabaseOptional",false)
+ // All signing happens in a disposable keyring, never the user's or host's.
+ gpg:=func(args ...string)[]byte{
+  c:=exec.Command("gpg",append([]string{"--homedir",policy.GPGDir,"--batch","--yes","--pinentry-mode","loopback","--passphrase",""},args...)...)
+  out,e:=c.CombinedOutput();if e!=nil{t.Fatalf("gpg: %v %s",e,out)};return out
+ }
+ gpg("--quick-generate-key","DarfinOS CI Fixture <fixture@example.invalid>","ed25519","sign","1d")
+ t.Cleanup(func(){_ = exec.Command("gpgconf","--homedir",policy.GPGDir,"--kill","all").Run()})
+ repo:=filepath.Join(base,"repos/fixture/x86_64")
+ names:=[]string{"darfinos-app-fixture","darfinos-dependency","darfinos-provider-a","darfinos-provider-b"}
+ var archives []string
+ for _,name:=range names{
+  path:=filepath.Join(repo,name+"-1-1-any.pkg.tar.gz")
+  info:="pkgname = "+name+"\npkgver = 1-1\npkgdesc = Synthetic fixture\nbuilddate = 1\npackager = DarfinOS CI\nsize = 4\narch = any\n"
+  switch name{case "darfinos-app-fixture":info+="depend = darfinos-dependency>=1\ndepend = darfinos-virtual>=1\n";case "darfinos-provider-a":info+="provides = darfinos-virtual=1\n";case "darfinos-provider-b":info+="provides = darfinos-virtual=2\n"}
+  var data bytes.Buffer
+  gz:=gzip.NewWriter(&data);tw:=tar.NewWriter(gz)
+  for _,entry:=range []struct{name,content string}{{".PKGINFO",info},{name+".txt","test"}}{
+   if e:=tw.WriteHeader(&tar.Header{Name:entry.name,Mode:0644,Size:int64(len(entry.content))});e!=nil{t.Fatal(e)}
+   if _,e:=tw.Write([]byte(entry.content));e!=nil{t.Fatal(e)}
+  }
+  if e:=tw.Close();e!=nil{t.Fatal(e)};if e:=gz.Close();e!=nil{t.Fatal(e)}
+  if e:=os.WriteFile(path,data.Bytes(),0600);e!=nil{t.Fatal(e)}
+  gpg("--detach-sign",path)
+  archives=append(archives,path)
+ }
+ // repo-add includes detached package signatures in the sync database.
+ db:=filepath.Join(repo,"fixture.db.tar.gz")
+ cmd:=exec.Command("repo-add",append([]string{db},archives...)...)
+ cmd.Env=append(os.Environ(),"GNUPGHOME="+policy.GPGDir)
+ if out,e:=cmd.CombinedOutput();e!=nil{t.Fatalf("repo-add: %v %s",e,out)}
+ raw,e:=os.ReadFile(db);if e!=nil{t.Fatal(e)}
+ if e=os.WriteFile(filepath.Join(policy.DBPath,"sync/fixture.db"),raw,0600);e!=nil{t.Fatal(e)}
+ // Keep the repository paths and signed archives in the private fixture.
+ snapshot,e:=labChoiceSnapshot(base,policy);if e!=nil{t.Fatal(e)}
+ child:=exec.Command(testbin,"-test.run","^TestHeldIPCRealLab$","-test.v")
+ child.Env=append(os.Environ(),"DARFINOS_TEST_HELD_ROOT="+base,"DARFINOS_TEST_HELD_SNAPSHOT="+snapshot)
+ out,e:=child.CombinedOutput();t.Log(string(out));if e!=nil{t.Fatal(e)}
+ if !strings.Contains(string(out),"--- PASS: TestHeldIPCRealLab"){t.Fatal("held integration did not run")}
 }

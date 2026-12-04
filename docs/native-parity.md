@@ -243,3 +243,7 @@ PR #41 cb0d593f já implementa a preparação libalpm com política efetiva; tod
 ## Etapa 9
 
 PR #42 274098be: checks nativos aprovados, smoke X11 virtual falhou no teste de cursor. IPC DF3 de preparação real de laboratório, com escolhas tipadas e prévia final não executável. Worker de host, sessão libalpm mantida durante revisão de commit, autenticação humana e VM ainda B.
+
+## Etapa 10
+
+PR #43 885bbf42 aprovado integralmente. DF4 e sessão libalpm retida para revisão, com commit restrito à fixture assinada, sem execução no host. Worker real privilegiado e homologação continuam B.
