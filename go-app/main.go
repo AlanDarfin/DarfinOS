@@ -213,7 +213,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
    m.notice=""
    if m.grouped&&m.section==-1 {m.homeCursor=m.cursor;m.section=m.cursor;m.items=sections(m.mobile)[m.section].items;m.cursor,m.top=0,0;return m,nil}
    if r.file==""&&len(r.args)>0&&(r.args[0]=="presets-all"||r.args[0]=="profiles-saved") {child:=newModules(m.root,m.width,m.height);child.prefs=m.prefs;child.openPresets=r.args[0]=="presets-all";child.openProfiles=r.args[0]=="profiles-saved";child.defaultPreset=true;m.modules=&child;return m,loadCatalog(m.root,"")}
-   if r.file=="" && (len(r.args)==0||r.args[0]=="native-history") {if m.native==nil {s,e:=suite.New(m.root);if e!=nil{m.notice=e.Error();return m,nil};p:=newNativePanel(s,m.width,m.height,m.prefs);m.native=&p};m.native.width,m.native.height,m.native.prefs=m.width,m.height,m.prefs;m.nativeOpen=true;if len(r.args)>0&&r.args[0]=="native-history"&&!m.native.running&&!m.native.busy{m.native.busy=true;return m,m.native.historyCmd()};return m,nil}
+   if r.file=="" && (len(r.args)==0||r.args[0]=="native-history") {if m.native==nil {s,e:=suite.New(m.root);if e!=nil{m.notice=e.Error();return m,nil};p:=newNativePanel(s,m.width,m.height,m.prefs);p.root=m.root;m.native=&p};m.native.width,m.native.height,m.native.prefs=m.width,m.height,m.prefs;m.nativeOpen=true;if len(r.args)>0&&r.args[0]=="native-history"&&!m.native.running&&!m.native.busy{m.native.busy=true;return m,m.native.historyCmd()};return m,nil}
    if r.file=="" && len(r.args)>0 && r.args[0]=="workspace-native" {p:=newWorkspacePanel(m.width,m.height,m.prefs);m.workspace=&p;return m,p.load()}
    if r.file==""&&len(r.args)>0&&r.args[0]=="suite-dependencies"{m.viewing=true;m.reportTitle=r.title;m.offset=0;m.output=dependencyReport().text;return m,nil}
    if r.file=="" && len(r.args)>0 && r.args[0]=="workspace-obsidian" {m.busy=true;m.viewing=true;m.reportTitle=r.title;m.offset=0;return m,func()tea.Msg{return workspaceObsidianReport()}}
@@ -296,7 +296,7 @@ func run(args []string) int {
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  if len(args)>0 && args[0]=="darsh" {return darshCLI(root,args[1:])}
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
- if len(args)>0 && args[0]=="native" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};return nativeCLI(s,args[1:])}
+ if len(args)>0 && args[0]=="native" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};return nativeCLI(root,s,args[1:])}
  if len(args)==1&&args[0]=="tui"{mobile:=isMobile();_,err=tea.NewProgram(model{root:root,items:sections(mobile)[0].items,grouped:true,mobile:mobile,section:0,width:80,height:24,prefs:loadPrefs()},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil{fmt.Fprintln(os.Stderr,err);return 1};return 0}
  if len(args)>0 {
   if !legacyCLIAllowed(args) {fmt.Fprintln(os.Stderr,"Operação ainda indisponível no motor nativo; use darfinos native help.");return 2}

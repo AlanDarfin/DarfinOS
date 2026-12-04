@@ -81,6 +81,26 @@ def plan(ids):
     return payload, cmd
 
 
+def portable_preview(name):
+    st = state()
+    if st.distribution not in ("arch", "cachyos", "omarchy", "artix", "termux"):
+        raise ValueError("Ambiente não homologado.")
+    if name not in legacy.PRESETS:
+        raise ValueError("Preset desconhecido.")
+    if st.distribution == "termux" and name not in ("termux", "safe"):
+        raise ValueError("Use o preset auxiliar Termux ou safe.")
+    declared = legacy.preset_selection(name, st.steps)
+    legacy.apply_preset(st, name)
+    if not st.selected:
+        raise ValueError("Nenhuma ação compatível na máquina de destino.")
+    local, _ = plan(st.selected)
+    return {"schema": 1, "distribution": st.distribution, "profile": name,
+            "steps": local["steps"], "omitted": sorted(declared - st.selected),
+            "added": local["added"], "warnings": local["warnings"],
+            "packages": local["packages"],
+            "note": "Prévia somente leitura. Pacotes são estimativas do catálogo local. Nenhuma autorização foi produzida."}
+
+
 def labs_view():
     st = state()
     rows = []
@@ -117,6 +137,8 @@ def main(argv=None):
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("catalog")
+    portable = sub.add_parser("portable-preview")
+    portable.add_argument("name")
     from darfinos_go_catalog import attach
     attach(sub)
     sub.add_parser("labs-catalog")
@@ -150,6 +172,8 @@ def main(argv=None):
             if not args.ids or any(i not in rows or rows[i]["blocked"] for i in args.ids):
                 raise ValueError("Lab indisponível; consulte os detalhes.")
             value, _ = plan([rows[i]["step"] for i in args.ids])
+        elif args.action == "portable-preview":
+            value = portable_preview(args.name)
         elif args.action == "catalog":
             value = catalog()
         else:

@@ -220,3 +220,10 @@ darfinos native apply-profile perfil.json TOKEN_LOCAL
 ```
 
 Sem caminho, export escreve JSON no stdout. O arquivo não contém credenciais, conteúdo de dotfiles, HOME, tokens, comandos ou inventário pessoal. Declara apenas ações fixas, desktop, pré-requisitos de pacotes, serviços (nenhum nesta revisão) e caminhos relativos gerenciados. Não instala pacotes. Importação rejeita campos extras, duplicatas, divergências e versões desconhecidas. TUI: Instalação e presets → i3 compacto → E exportar / I importar; digite o caminho em diretório existente; revise até End antes de Enter. O motor verifica compatibilidade, dependências, conteúdo local e token a cada aplicação. A política atual requer XDG_CONFIG_HOME padrão para escrever ~/.config/i3/config; não contorna a proteção da instalação isolada. Histórico e recuperação existentes continuam válidos.
+
+## Perfis, ferramentas opcionais e manutenção
+
+- `darfinos native portable-list` mostra os 12 perfis exportáveis. Na tela nativa, ←/→ escolhem o perfil para E exportar, e I abre a importação. Enter do painel ainda inicia a revisão nativa de i3-compacto. Outros perfis são revisados localmente, sem token ou execução.
+- Em Workspace, X abre jless para JSON ou lnav para logs regulares quando instalados. CLI: `darfinos workspace tool jless ARQUIVO`, `darfinos workspace tool lnav ARQUIVO` ou `darfinos workspace tool gitui`. Sem instalar nada. `darfinos workspace suggest logs` só imprime uma referência local.
+- `darfinos performance status` consulta o host suportado. `darfinos performance energy performance -- PROGRAMA` usa a concessão temporária do daemon existente durante o processo, não altera o padrão permanentemente. `darfinos performance game -- PROGRAMA` delega ao GameMode já instalado. Nenhum comando é inventado pela Suite.
+- Em Manutenção e recuperação, a restauração seletiva se limita a arquivos independentes que a Suite registrou, mostra diff e exige nova revisão quando há divergência. A consulta de snapshot detecta ferramentas e, se acessível, a configuração Snapper de `/`; não confirma cobertura do HOME ou inicia criação/restauração de snapshot.

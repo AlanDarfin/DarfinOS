@@ -66,7 +66,7 @@ func loadCatalogQuery(root,kind,search string) tea.Cmd {
   var c moduleCatalog
   args:=[]string{"catalog"}; if kind!="" { args=[]string{"store-catalog",kind} }; if kind=="repository" {args=append(args,"--query",search)};if kind=="labs"{args=[]string{"labs-catalog"}};raw,err:=bridge(root,args...)
   if err==nil { err=json.Unmarshal(raw,&c) }
-  if err==nil && (c.Schema!=1 || (len(c.Steps)==0 && kind!="repository" && kind!="style-undo")) { err=fmt.Errorf("catálogo incompatível") }
+  if err==nil && (c.Schema!=1 || (len(c.Steps)==0 && kind!="repository" && kind!="style-undo" && kind!="style-file-undo")) { err=fmt.Errorf("catálogo incompatível") }
   return catalogMsg{c,err}
  }
 }
@@ -230,7 +230,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case " ":
     if len(rows)>0 {
      step:=rows[m.cursor]
-     if step.Blocked!="" { m.notice=step.Blocked } else { was:=m.selected[step.ID]; if m.kind=="performance" || m.kind=="styles" || m.kind=="style-undo" || m.kind=="services" || m.kind=="darsh-launcher" { m.selected=map[string]bool{} }; m.selected[step.ID]=!was;m.notice="" }
+     if step.Blocked!="" { m.notice=step.Blocked } else { was:=m.selected[step.ID]; if m.kind=="performance" || m.kind=="styles" || m.kind=="style-undo" || m.kind=="style-file-undo" || m.kind=="services" || m.kind=="darsh-launcher" { m.selected=map[string]bool{} }; m.selected[step.ID]=!was;m.notice="" }
     }
    case "i":
     if len(rows)>0 {
@@ -275,7 +275,7 @@ func (m moduleModel) view() string {
  title:=colors.title()
  muted:=colors.muted()
  var b strings.Builder
- heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência","style-undo":"Recuperação de temas","darsh-launcher":"Launcher Darsh","labs":"DarfinOS Labs","services":"Serviços","repository":"Repositórios","workspace":"Terminal Workspace","native-packages":"Pacotes nativos","native-removal":"Remoção (prévia)"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
+ heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência","style-undo":"Recuperação de temas","style-file-undo":"Restaurar um arquivo","darsh-launcher":"Launcher Darsh","labs":"DarfinOS Labs","services":"Serviços","repository":"Repositórios","workspace":"Terminal Workspace","native-packages":"Pacotes nativos","native-removal":"Remoção (prévia)"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
  if m.height<5 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
  if m.profileMode!=""{lines:=m.profileLines();for _,line:=range lines[:min(len(lines),m.page())]{b.WriteString(fit(safeText(line),w)+"\n")}}else if m.presetMenu {
@@ -348,7 +348,7 @@ func(m moduleModel)comparePreset(name string)string{
  return fmt.Sprintf("Seleção atual → %s\nComparação declarativa; não instala ou remove pacotes.\nEm comum: %d\n\nAdicionar à seleção:\n%s\n\nRetirar da seleção:\n%s",name,same,strings.Join(add,"\n"),strings.Join(remove,"\n"))
 }
 
-func isUserApply(kind string)bool{return kind=="styles"||kind=="style-undo"||kind=="darsh-launcher"}
+func isUserApply(kind string)bool{return kind=="styles"||kind=="style-undo"||kind=="style-file-undo"||kind=="darsh-launcher"}
 func applyUser(root,kind string,p modulePlan)tea.Cmd{return func()tea.Msg{
  if !isUserApply(kind)||len(p.Requested)!=1||p.Token==""||p.Denied!=""{return userApplyResult{err:fmt.Errorf("Plano indisponível")}}
  if kind=="darsh-launcher"{text,e:=applyDarshLauncher(root,p);return userApplyResult{text,e}}

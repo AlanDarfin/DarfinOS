@@ -29,8 +29,26 @@ type PortableProfile struct {
  Files []string `json:"managed_files"`
  Actions []string `json:"actions"`
 }
+// The legacy IDs describe intent only. Their steps and package sources are
+// always resolved by the destination's existing catalog, never from JSON.
+var legacyPortableIDs = []string{"termux", "cachyos", "omarchy", "minimal", "desktop", "i3", "retro", "workstation", "gaming", "safe", "full"}
+
+func PortableIDs() []string { return append([]string{ProfileID}, legacyPortableIDs...) }
+
 func Portable(id string)(PortableProfile,error){
- if id!=ProfileID{return PortableProfile{},fmt.Errorf("perfil portátil ainda não suportado")}
+ if id!=ProfileID{
+  for _, candidate := range legacyPortableIDs {
+   if id != candidate { continue }
+   compatible:=[]string{"arch","cachyos","omarchy","artix"}
+   switch id {
+   case "termux","cachyos","omarchy": compatible=[]string{id}
+   case "safe": compatible=append(compatible,"termux")
+   }
+   return PortableProfile{Schema:PortableSchema,Kind:"darfinos-profile",Profile:id,Revision:1,
+    Compatible:compatible,Packages:[]string{},Services:[]string{},Files:[]string{},Actions:[]string{"catalog.preset."+id}},nil
+  }
+  return PortableProfile{},fmt.Errorf("perfil portátil não suportado")
+ }
  return PortableProfile{Schema:PortableSchema,Kind:"darfinos-profile",Profile:ProfileID,Revision:1,
  Compatible:[]string{"arch","cachyos"},Desktop:"i3",Packages:[]string{"i3-wm","i3status","dmenu"},
  Services:[]string{},Files:[]string{".config/i3/config"},Actions:[]string{ActionID}},nil
@@ -78,5 +96,6 @@ func ReviewPortable(ctx context.Context,engine Engine,p PortableProfile)(Plan,er
  if e:=ValidatePortable(p);e!=nil{return Plan{},e}
  // All applicability, file fingerprints, template, validation and token are
  // recalculated using the destination engine. Packages are prerequisites ONLY.
+ if p.Profile != ProfileID { return Plan{},fmt.Errorf("perfil de catálogo: somente revisão; use review-profile") }
  return engine.Plan(ctx,p.Profile)
 }

@@ -29,6 +29,7 @@ func inspectWorkspace(dir, query string)(workspaceSnapshot,error){
  home,_:=os.UserHomeDir()
  return workspaceSnapshot{list,workspace.Git(ctx,list.Directory),workspace.Obsidian(home)},nil
 }
+type workspaceToolDone struct{err error}
 type workspacePreview struct{text string;err error}
 type workspaceLoaded struct{ data workspaceSnapshot; err error }
 type workspacePanel struct {
@@ -61,6 +62,8 @@ func(p workspacePanel)reload(dir,query string)(workspacePanel,tea.Cmd,bool){
 }
 func(p workspacePanel)update(msg tea.Msg)(workspacePanel,tea.Cmd,bool){
  switch v:=msg.(type){
+ case workspaceToolDone:
+  p.busy=false;if v.err!=nil{p.notice=safeText(v.err.Error())}else{p.notice="Ferramenta encerrada; de volta ao workspace."}
  case workspacePreview:
   p.busy=false;p.previewing=true;p.preview=v.text;if v.err!=nil{p.preview="Não foi possível visualizar: "+safeText(v.err.Error())}
  case workspaceLoaded:
@@ -95,6 +98,14 @@ func(p workspacePanel)update(msg tea.Msg)(workspacePanel,tea.Cmd,bool){
   case "esc","q","ctrl+c":return p,nil,true
   case "/":p.editing=true;p.input=p.query
   case "p":if p.cursor>=0&&p.cursor<len(p.data.Files.Entries){e:=p.data.Files.Entries[p.cursor];if !e.Directory&&!e.Symlink{p.busy=true;p.previewTitle=e.Name;p.previewOffset=0;return p,previewWorkspace(e.Path),false};p.notice="Selecione um arquivo de texto regular."}
+  case "x":
+   if p.cursor<0||p.cursor>=len(p.data.Files.Entries){return p,nil,false}
+   e:=p.data.Files.Entries[p.cursor]
+   tool:=map[string]string{".json":"jless",".log":"lnav"}[strings.ToLower(filepath.Ext(e.Name))]
+   if tool==""||e.Directory||e.Symlink{p.notice="X abre somente arquivos .json ou .log regulares.";return p,nil,false}
+   cmd,err:=workspaceToolCommand([]string{tool,e.Path})
+   if err!=nil{p.notice=safeText(err.Error());return p,nil,false}
+   p.busy=true;return p,tea.ExecProcess(cmd,func(err error)tea.Msg{return workspaceToolDone{err}}),false
   case "r":return p.reload(p.dir,p.query)
   case "backspace","left":
    if p.query!=""{return p.reload(p.dir,"")}
@@ -147,7 +158,7 @@ func(p workspacePanel)view()string{
   note:=p.notice
   if note==""&&(p.data.Files.Truncated||p.data.Files.Skipped>0){note="Busca limitada ou diretórios inacessíveis."}
   line(note)
-  line("↑↓ Enter abrir · P prévia · / busca · ← pai")
+  line("↑↓ Enter abrir · P prévia · X ferramenta · / busca")
  }
  return b.String()+fit("Esc voltar · sem execução de arquivos",w)
 }
@@ -156,11 +167,13 @@ func workspaceObsidianReport()result{
  return result{text:fmt.Sprintf("Obsidian CLI\nRegistro: %s\nExecutável: %s\n%s",o.Registered,o.Executable,o.Note)}
 }
 func workspaceCLI(args []string)int{
- usage:=func(){fmt.Println("darfinos workspace list [DIR] | search QUERY [DIR] | git [DIR] | obsidian")}
+ usage:=func(){fmt.Println("darfinos workspace list [DIR] | search QUERY [DIR] | git [DIR] | obsidian | tool ID [ARQUIVO] | suggest TÓPICO")}
  if len(args)==0||args[0]=="help"{usage();return 0}
  dir,err:=os.Getwd();if err!=nil{fmt.Fprintln(os.Stderr,err);return 1}
  var value any
  switch args[0]{
+ case "tool":return runWorkspaceTool(args[1:])
+ case "suggest":return suggestWorkspace(args[1:])
  case "list","search":
   query:="";rest:=args[1:]
   if args[0]=="search"{if len(rest)==0||strings.TrimSpace(rest[0])==""||len([]rune(rest[0]))>200{usage();return 2};query=rest[0];rest=rest[1:]}
