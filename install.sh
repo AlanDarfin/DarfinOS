@@ -8,12 +8,14 @@ bootstrap_help() {
 DarfinOS bootstrap (development source)
   curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash
   ... | bash -s -- --preset cachyos
+  ... | bash -s -- --suite desktop list
+  ... | bash -s -- --suite mobile list
   ... | bash -s -- --indie list --group Terminal
   ... | bash -s -- --indie plan atuin zellij
   ... | bash -s -- --bash --distribution
   ... | bash -s -- --bash --only fonts
   ... | bash -s -- --ref FULL_COMMIT_SHA --bash --preflight
-Options: --bash (backend), --tui (default), --indie (V6 catalog CLI),
+Options: --bash (backend), --tui (default), --indie (V6 catalog CLI), --suite (Arch Suite),
          --ref SHA (optional pinned snapshot),
          --help (this message). Remaining options are forwarded to the selected tool.
 Requires Bash, curl, tar and mktemp; Python 3 + curses for TUI.
@@ -28,6 +30,7 @@ bootstrap_main() (
       --bash) mode=bash; shift ;;
       --tui) mode=tui; shift ;;
       --indie) mode=indie; shift ;;
+      --suite) mode=suite; shift ;;
       --ref)
         [[ $# -ge 2 && "$2" =~ ^[0-9a-fA-F]{40}$ ]] || { echo 'Use --ref with a full 40-character commit SHA.' >&2; return 2; }
         ref="$2"; shift 2 ;;
@@ -39,6 +42,9 @@ bootstrap_main() (
   for tool in curl tar mktemp; do
     command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; return 1; }
   done
+  if [[ "$mode" == suite ]]; then
+    command -v python3 >/dev/null || { echo "Python 3 requerido para Arch Suite." >&2; return 1; }
+  fi
   if [[ "$mode" == indie ]]; then
     command -v python3 >/dev/null || { echo "Python 3 requerido para Indie." >&2; return 1; }
     if [[ "${1:-}" == mcp ]]; then
@@ -82,6 +88,12 @@ bootstrap_main() (
   local -a command
   if [[ "$mode" == bash ]]; then
     command=(bash DarfinOSInstallScript.sh "$@")
+  elif [[ "$mode" == suite ]]; then
+    for tool in darfinos_suite.py darfinos_mobile.py; do
+      [[ -f "$tool" && ! -L "$tool" ]] || { echo "Snapshot Suite incompleto: $tool" >&2; return 1; }
+    done
+    if (( $# == 0 )); then set -- menu; fi
+    command=(python3 darfinos_suite.py "$@")
   elif [[ "$mode" == indie ]]; then
     for tool in darfinos_indie.py indie_extras.py indie_workflow.py indie_tweaks.py indie-catalog.json; do
       [[ -f "$tool" && ! -L "$tool" ]] || { echo "Snapshot Indie incompleto: $tool" >&2; return 1; }

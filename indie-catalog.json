@@ -15,7 +15,7 @@
     {
       "id": "atuin",
       "title": "Atuin",
-      "description": "Histórico pesquisável",
+      "description": "Pesquisa o histórico por comando, diretório e contexto; sincronização opcional.",
       "group": "Terminal",
       "arch": [
         "atuin"
@@ -33,12 +33,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Histórico e sincronização opt-in; nenhuma configuração automática."
+      "note": "Histórico e sincronização opt-in; nenhuma configuração automática.",
+      "display_title": "Atuin · Histórico de comandos",
+      "example": "Ctrl+R após configurar a integração do shell."
     },
     {
       "id": "television",
       "title": "Television",
-      "description": "Fuzzy finder extensível",
+      "description": "Busca arquivos, processos e outros recursos através de canais configuráveis.",
       "group": "Terminal",
       "arch": [
         "television"
@@ -58,12 +60,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Television · Busca interativa",
+      "example": "tv para selecionar arquivos em um canal."
     },
     {
       "id": "zellij",
       "title": "Zellij",
-      "description": "Multiplexador e sessões",
+      "description": "Organiza sessões de terminal em painéis e abas, com layouts próprios.",
       "group": "Terminal",
       "arch": [
         "zellij"
@@ -81,12 +85,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Zellij · Sessões e painéis",
+      "example": "zellij para abrir sessão de trabalho com painéis."
     },
     {
       "id": "superfile",
       "title": "Superfile",
-      "description": "Gerenciador visual de arquivos",
+      "description": "Gerenciador visual de arquivos com painéis e operações locais.",
       "group": "Terminal",
       "arch": [
         "superfile"
@@ -106,12 +112,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Superfile · Gerenciador de arquivos",
+      "example": "spf para explorar pastas."
     },
     {
       "id": "carapace",
       "title": "Carapace",
-      "description": "Completions para shells",
+      "description": "Sugere opções e subcomandos para diferentes shells.",
       "group": "Terminal",
       "arch": [
         "carapace-bin",
@@ -132,12 +140,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Carapace · Autocompletar",
+      "example": "Completar subcomandos de ferramentas após configurar o shell."
     },
     {
       "id": "pay-respects",
       "title": "Pay Respects",
-      "description": "Sugestões de correção de comandos",
+      "description": "Sugere correções para comandos inválidos; revise antes de executar.",
       "group": "Terminal",
       "arch": [
         "pay-respects"
@@ -157,12 +167,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Revise sugestões antes de executar."
+      "note": "Revise sugestões antes de executar.",
+      "display_title": "Pay Respects · Sugestões de correção de comandos",
+      "example": "Revisar sugestões para um comando digitado incorretamente."
     },
     {
       "id": "nushell",
       "title": "Nushell",
-      "description": "Shell estruturado",
+      "description": "Shell que trabalha com tabelas e registros estruturados.",
       "group": "Terminal",
       "arch": [
         "nushell"
@@ -180,12 +192,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Não trocar shell padrão."
+      "note": "Não trocar shell padrão.",
+      "display_title": "Nushell · Shell estruturado",
+      "example": "ls seguido de sort-by size no Nu."
     },
     {
       "id": "ouch",
       "title": "ouch",
-      "description": "Arquivos compactados",
+      "description": "Cria e extrai arquivos compactados de vários formatos.",
       "group": "Terminal",
       "arch": [
         "ouch"
@@ -203,12 +217,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "ouch · Arquivos compactados",
+      "example": "ouch decompress arquivo.zip."
     },
     {
       "id": "sd",
       "title": "sd",
-      "description": "Substituição de texto",
+      "description": "Busca e substitui texto por expressões regulares.",
       "group": "Terminal",
       "arch": [
         "sd"
@@ -226,12 +242,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "sd · Substituição de texto",
+      "example": "Substituir foo por bar em texto usando sd."
     },
     {
       "id": "choose",
       "title": "choose",
-      "description": "Seleção de campos",
+      "description": "Seleciona campos de texto separados por delimitadores em pipelines.",
       "group": "Terminal",
       "arch": [
         "choose"
@@ -249,12 +267,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "choose · Seleção de campos",
+      "example": "Selecionar uma coluna de saída separada por espaços."
     },
     {
       "id": "viddy",
       "title": "Viddy",
-      "description": "Monitor interativo de comandos",
+      "description": "Repete comandos e destaca mudanças na saída.",
       "group": "Terminal",
       "arch": [
         "viddy"
@@ -274,12 +294,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Viddy · Monitor interativo de comandos",
+      "example": "viddy date para observar mudanças."
     },
     {
       "id": "git-delta",
       "title": "Git Delta",
-      "description": "Diff com realce de sintaxe",
+      "description": "Melhora diffs Git com realce de sintaxe e comparações legíveis.",
       "group": "Terminal",
       "arch": [
         "git-delta"
@@ -297,12 +319,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Não altera configuração global do Git."
+      "note": "Não altera configuração global do Git.",
+      "display_title": "Git Delta · Diff com realce de sintaxe",
+      "example": "git diff seguido de delta."
     },
     {
       "id": "difftastic",
       "title": "Difftastic",
-      "description": "Diff estrutural",
+      "description": "Compara a estrutura sintática de arquivos além de linhas.",
       "group": "Terminal",
       "arch": [
         "difftastic"
@@ -320,12 +344,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Difftastic · Diff estrutural",
+      "example": "difft antigo.py novo.py."
     },
     {
       "id": "hyperfine",
       "title": "Hyperfine",
-      "description": "Benchmark de comandos",
+      "description": "Executa benchmarks repetidos e apresenta estatísticas de tempo.",
       "group": "Terminal",
       "arch": [
         "hyperfine"
@@ -343,12 +369,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Hyperfine · Benchmark de comandos",
+      "example": "hyperfine 'printf teste'."
     },
     {
       "id": "mprocs",
       "title": "Mprocs",
-      "description": "Painel de processos",
+      "description": "Organiza vários processos e suas saídas em um painel.",
       "group": "Terminal",
       "arch": [
         "mprocs"
@@ -368,12 +396,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Mprocs · Painel de processos",
+      "example": "Acompanhar servidor de desenvolvimento e testes em painéis."
     },
     {
       "id": "gum",
       "title": "Gum",
-      "description": "Menus e prompts",
+      "description": "Cria menus, seletores, confirmações e entradas para scripts.",
       "group": "Charm",
       "arch": [
         "gum"
@@ -391,12 +421,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Gum · Menus e prompts",
+      "example": "gum choose claro escuro."
     },
     {
       "id": "glow",
       "title": "Glow",
-      "description": "Leitor Markdown",
+      "description": "Renderiza Markdown no terminal com títulos e blocos de código.",
       "group": "Charm",
       "arch": [
         "glow"
@@ -414,12 +446,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Glow · Leitor Markdown",
+      "example": "glow README.md."
     },
     {
       "id": "vhs",
       "title": "VHS",
-      "description": "Gravação de demonstrações",
+      "description": "Grava demonstrações reproduzíveis do terminal a partir de roteiros.",
       "group": "Charm",
       "arch": [
         "vhs"
@@ -436,12 +470,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "VHS · Gravação de demonstrações",
+      "example": "vhs demo.tape após preparar roteiro."
     },
     {
       "id": "wishlist",
       "title": "Wishlist",
-      "description": "Conexões SSH",
+      "description": "Organiza conexões SSH usando destinos configurados.",
       "group": "Charm",
       "arch": [
         "wishlist"
@@ -461,12 +497,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Wishlist · Conexões SSH",
+      "example": "Escolher host SSH configurado no menu."
     },
     {
       "id": "impala",
       "title": "Impala",
-      "description": "Wi-Fi iwd",
+      "description": "Gerencia Wi-Fi com iwd existente; não migra NetworkManager.",
       "group": "Control",
       "arch": [
         "impala"
@@ -485,12 +523,14 @@
       "requires": [
         "iwctl"
       ],
-      "note": "Somente iwd existente; não trocar NetworkManager."
+      "note": "Somente iwd existente; não trocar NetworkManager.",
+      "display_title": "Impala · Wi-Fi iwd",
+      "example": "Escolher rede em uma sessão com iwd."
     },
     {
       "id": "bluetui",
       "title": "Bluetui",
-      "description": "Bluetooth BlueZ",
+      "description": "Gerencia dispositivos Bluetooth por meio do BlueZ.",
       "group": "Control",
       "arch": [
         "bluetui"
@@ -509,12 +549,14 @@
       "requires": [
         "bluetoothctl"
       ],
-      "note": "BlueZ existente; não ativar serviços."
+      "note": "BlueZ existente; não ativar serviços.",
+      "display_title": "Bluetui · Bluetooth BlueZ",
+      "example": "Parear fone Bluetooth."
     },
     {
       "id": "wiremix",
       "title": "Wiremix",
-      "description": "Mixer PipeWire",
+      "description": "Controla volumes, entradas e saídas da sessão PipeWire.",
       "group": "Control",
       "arch": [
         "wiremix"
@@ -533,12 +575,14 @@
       "requires": [
         "wpctl"
       ],
-      "note": "PipeWire existente; não trocar servidor de áudio."
+      "note": "PipeWire existente; não trocar servidor de áudio.",
+      "display_title": "Wiremix · Mixer de áudio",
+      "example": "Ajustar volume de um aplicativo PipeWire."
     },
     {
       "id": "systemctl-tui",
       "title": "Systemctl-TUI",
-      "description": "Serviços systemd",
+      "description": "Inspeciona e administra unidades systemd em interface interativa.",
       "group": "Control",
       "arch": [
         "systemctl-tui"
@@ -557,12 +601,14 @@
       "requires": [
         "systemctl"
       ],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Systemctl-TUI · Serviços systemd",
+      "example": "Conferir estado de serviço de usuário."
     },
     {
       "id": "dua",
       "title": "Dua",
-      "description": "Uso de armazenamento",
+      "description": "Analisa tamanho de arquivos e diretórios; exclusões exigem revisão.",
       "group": "Control",
       "arch": [
         "dua-cli",
@@ -581,12 +627,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Dua · Análise de disco",
+      "example": "dua interactive para localizar pastas grandes."
     },
     {
       "id": "lazyjournal",
       "title": "Lazyjournal",
-      "description": "Logs do sistema",
+      "description": "Navega no journal para encontrar erros e eventos de serviços.",
       "group": "Control",
       "arch": [
         "lazyjournal"
@@ -605,12 +653,14 @@
       "requires": [
         "journalctl"
       ],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Lazyjournal · Logs do sistema",
+      "example": "Procurar mensagem de falha no journal."
     },
     {
       "id": "mise",
       "title": "Mise",
-      "description": "Versões de ferramentas",
+      "description": "Gerencia runtimes e versões de ferramentas por projeto.",
       "group": "Automation",
       "arch": [
         "mise"
@@ -628,12 +678,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Mise · Versões de ferramentas",
+      "example": "Usar uma versão específica de Node por projeto."
     },
     {
       "id": "just",
       "title": "Just",
-      "description": "Receitas locais",
+      "description": "Executa receitas de tarefas definidas em um justfile.",
       "group": "Automation",
       "arch": [
         "just"
@@ -651,12 +703,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Just · Receitas locais",
+      "example": "just --list para consultar receitas."
     },
     {
       "id": "watchexec",
       "title": "Watchexec",
-      "description": "Tarefas após mudanças de arquivos",
+      "description": "Observa mudanças em arquivos e executa comandos escolhidos.",
       "group": "Automation",
       "arch": [
         "watchexec"
@@ -674,12 +728,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Watchexec · Tarefas após mudanças de arquivos",
+      "example": "watchexec -e py -- python -m unittest."
     },
     {
       "id": "espanso",
       "title": "Espanso",
-      "description": "Expansão de texto",
+      "description": "Expande abreviações em texto com backend adequado à sessão.",
       "group": "Automation",
       "arch": [
         "espanso"
@@ -697,12 +753,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Selecionar backend X11/Wayland e revisar autostart."
+      "note": "Selecionar backend X11/Wayland e revisar autostart.",
+      "display_title": "Espanso · Expansão de texto",
+      "example": "Expandir abreviação em assinatura de texto."
     },
     {
       "id": "taskwarrior",
       "title": "Taskwarrior",
-      "description": "Gerenciamento de tarefas",
+      "description": "Organiza tarefas, prioridades e prazos pelo terminal.",
       "group": "Automation",
       "arch": [
         "task",
@@ -721,12 +779,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Taskwarrior · Gerenciamento de tarefas",
+      "example": "task list para consultar pendências."
     },
     {
       "id": "restic",
       "title": "Restic",
-      "description": "Backups incrementais",
+      "description": "Realiza backups incrementais criptografados em repositório configurado.",
       "group": "Automation",
       "arch": [
         "restic"
@@ -744,12 +804,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Destino e senha de backup ficam locais."
+      "note": "Destino e senha de backup ficam locais.",
+      "display_title": "Restic · Backups incrementais",
+      "example": "restic snapshots após configurar repositório."
     },
     {
       "id": "fisher",
       "title": "Fisher",
-      "description": "Plugins Fish",
+      "description": "Instala e organiza plugins Fish escolhidos pelo usuário.",
       "group": "Automation",
       "arch": [
         "fisher"
@@ -771,12 +833,14 @@
       "requires": [
         "fish"
       ],
-      "note": "Não executar scripts remotos automaticamente."
+      "note": "Não executar scripts remotos automaticamente.",
+      "display_title": "Fisher · Plugins Fish",
+      "example": "fisher list para listar plugins."
     },
     {
       "id": "automata",
       "title": "DarfinOS Automata",
-      "description": "Relatórios locais, backups e planos de timers",
+      "description": "Executa relatórios e backups locais, com timers opcionais.",
       "group": "Automation",
       "arch": [],
       "termux": [],
@@ -790,12 +854,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "automata list, run, schedule e disable; timers locais opt-in, Termux manual."
+      "note": "automata list, run, schedule e disable; timers locais opt-in, Termux manual.",
+      "display_title": "DarfinOS Automata · Tarefas locais",
+      "example": "python3 darfinos_indie.py automata list."
     },
     {
       "id": "ghostty",
       "title": "Ghostty",
-      "description": "Terminal gráfico acelerado",
+      "description": "Emulador gráfico de terminal acelerado, com abas e configuração própria.",
       "group": "Indie",
       "arch": [
         "ghostty"
@@ -810,12 +876,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Ghostty · Terminal gráfico acelerado",
+      "example": "Abrir terminal gráfico acelerado."
     },
     {
       "id": "zed",
       "title": "Zed",
-      "description": "Editor gráfico",
+      "description": "Editor gráfico de código para navegar e editar projetos.",
       "group": "Indie",
       "arch": [
         "zed"
@@ -830,12 +898,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Zed · Editor gráfico",
+      "example": "Abrir projeto de código e navegar nos arquivos."
     },
     {
       "id": "helix",
       "title": "Helix",
-      "description": "Editor modal",
+      "description": "Editor modal de terminal com seleções e integração de linguagens.",
       "group": "Indie",
       "arch": [
         "helix"
@@ -853,12 +923,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Helix · Editor modal",
+      "example": "hx README.md."
     },
     {
       "id": "localsend",
       "title": "LocalSend",
-      "description": "Transferência em rede local",
+      "description": "Transfere arquivos pela rede local, sem alterar firewall.",
       "group": "Indie",
       "arch": [
         "localsend"
@@ -875,12 +947,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Não abrir firewall automaticamente."
+      "note": "Não abrir firewall automaticamente.",
+      "display_title": "LocalSend · Transferência em rede local",
+      "example": "Enviar foto do celular ao computador pela rede local."
     },
     {
       "id": "rmpc",
       "title": "RMPC",
-      "description": "Cliente MPD",
+      "description": "Controla biblioteca e reprodução de um servidor MPD configurado.",
       "group": "Indie",
       "arch": [
         "rmpc"
@@ -900,12 +974,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Configure MPD manualmente."
+      "note": "Configure MPD manualmente.",
+      "display_title": "RMPC · Cliente MPD",
+      "example": "Navegar em álbuns de um servidor MPD configurado."
     },
     {
       "id": "cava",
       "title": "CAVA",
-      "description": "Espectro de áudio",
+      "description": "Visualiza frequências de áudio em barras animadas.",
       "group": "Indie",
       "arch": [
         "cava"
@@ -923,12 +999,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "CAVA · Espectro de áudio",
+      "example": "cava enquanto toca música."
     },
     {
       "id": "presenterm",
       "title": "Presenterm",
-      "description": "Apresentações Markdown",
+      "description": "Apresenta slides Markdown no terminal.",
       "group": "Indie",
       "arch": [
         "presenterm"
@@ -948,12 +1026,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Presenterm · Apresentações Markdown",
+      "example": "presenterm slides.md."
     },
     {
       "id": "newsboat",
       "title": "Newsboat",
-      "description": "Leitor RSS",
+      "description": "Organiza assinaturas RSS e leitura de notícias.",
       "group": "Indie",
       "arch": [
         "newsboat"
@@ -971,12 +1051,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Newsboat · Leitor RSS",
+      "example": "Acompanhar feeds de blogs e projetos."
     },
     {
       "id": "posting",
       "title": "Posting",
-      "description": "Cliente HTTP",
+      "description": "Cria e organiza requisições HTTP de forma interativa.",
       "group": "Indie",
       "arch": [
         "posting"
@@ -993,12 +1075,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Posting · Cliente HTTP",
+      "example": "Testar GET em API de desenvolvimento."
     },
     {
       "id": "gh",
       "title": "GitHub CLI",
-      "description": "GitHub no terminal",
+      "description": "Consulta e administra repositórios, PRs e issues com autenticação local.",
       "group": "Indie",
       "arch": [
         "github-cli"
@@ -1016,12 +1100,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "GitHub CLI · Repositórios e PRs",
+      "example": "gh pr list em checkout autenticado."
     },
     {
       "id": "gh-dash",
       "title": "gh-dash",
-      "description": "Dashboard GitHub",
+      "description": "Extensão GitHub CLI que reúne PRs e issues em um painel.",
       "group": "Indie",
       "arch": [
         "github-cli"
@@ -1039,12 +1125,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instale gh e revise gh extension install dlvhdr/gh-dash localmente."
+      "note": "Instale gh e revise gh extension install dlvhdr/gh-dash localmente.",
+      "display_title": "gh-dash · Dashboard GitHub",
+      "example": "gh dash após configurar extensão."
     },
     {
       "id": "chafa",
       "title": "Chafa",
-      "description": "Imagens no terminal",
+      "description": "Converte imagens em representações compatíveis com terminais.",
       "group": "Indie",
       "arch": [
         "chafa"
@@ -1062,12 +1150,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Chafa · Imagens no terminal",
+      "example": "chafa wallpaper.png."
     },
     {
       "id": "musikcube",
       "title": "Musikcube",
-      "description": "Player de música",
+      "description": "Player de terminal para biblioteca musical local.",
       "group": "Indie",
       "arch": [
         "musikcube"
@@ -1084,12 +1174,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Musikcube · Player de música",
+      "example": "Navegar por álbuns de biblioteca local."
     },
     {
       "id": "harlequin",
       "title": "Harlequin",
-      "description": "Cliente SQL",
+      "description": "Cliente SQL interativo para consultar bancos configurados.",
       "group": "Indie",
       "arch": [
         "harlequin"
@@ -1106,12 +1198,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Harlequin · Cliente SQL",
+      "example": "Consultar banco SQLite de testes."
     },
     {
       "id": "visidata",
       "title": "VisiData",
-      "description": "Análise de tabelas",
+      "description": "Explora, filtra e transforma dados tabulares em interface interativa.",
       "group": "Indie",
       "arch": [
         "visidata"
@@ -1131,12 +1225,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "VisiData · Análise de tabelas",
+      "example": "vd dados.csv."
     },
     {
       "id": "wallust",
       "title": "Wallust",
-      "description": "Paletas de imagens",
+      "description": "Extrai cores de imagens para criar paletas de temas.",
       "group": "Ricing",
       "arch": [
         "wallust"
@@ -1156,12 +1252,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Wallust · Paletas de imagens",
+      "example": "Gerar paleta de wallpaper em configuração isolada."
     },
     {
       "id": "tinty",
       "title": "Tinty",
-      "description": "Temas base16/base24",
+      "description": "Gerencia esquemas Base16 e Base24 para aplicativos compatíveis.",
       "group": "Ricing",
       "arch": [
         "tinty"
@@ -1181,12 +1279,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Tinty · Temas base16/base24",
+      "example": "Selecionar cores consistentes entre editor e terminal."
     },
     {
       "id": "pywal16",
       "title": "Pywal16",
-      "description": "Paletas dinâmicas",
+      "description": "Extrai paletas de 16 cores a partir de imagens.",
       "group": "Ricing",
       "arch": [
         "python-pywal16"
@@ -1203,12 +1303,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Pywal16 · Paletas dinâmicas",
+      "example": "Gerar paleta de 16 cores a partir de wallpaper."
     },
     {
       "id": "rofi",
       "title": "Rofi",
-      "description": "Launcher e menus",
+      "description": "Launcher e menus personalizados para sessões compatíveis.",
       "group": "Ricing",
       "arch": [
         "rofi"
@@ -1222,12 +1324,14 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Preservar launcher Omarchy."
+      "note": "Preservar launcher Omarchy.",
+      "display_title": "Rofi · Launcher e menus",
+      "example": "rofi -show drun em sessão compatível."
     },
     {
       "id": "eww",
       "title": "Eww",
-      "description": "Widgets",
+      "description": "Cria widgets e painéis de desktop com configurações próprias.",
       "group": "Ricing",
       "arch": [
         "eww"
@@ -1244,12 +1348,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente.",
+      "display_title": "Eww · Widgets",
+      "example": "Criar um relógio ou painel de informações."
     },
     {
       "id": "picom",
       "title": "Picom",
-      "description": "Compositor X11",
+      "description": "Compositor X11 para transparências, sombras e efeitos.",
       "group": "Ricing",
       "arch": [
         "picom"
@@ -1263,12 +1369,14 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "X11 apenas; não ativar compositor."
+      "note": "X11 apenas; não ativar compositor.",
+      "display_title": "Picom · Compositor X11",
+      "example": "Testar efeitos X11 sem trocar compositor atual."
     },
     {
       "id": "matugen",
       "title": "Matugen",
-      "description": "Cores Material",
+      "description": "Extrai cores no estilo Material You de wallpapers.",
       "group": "Ricing",
       "arch": [
         "matugen"
@@ -1288,12 +1396,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Também disponível nos Labs."
+      "note": "Também disponível nos Labs.",
+      "display_title": "Matugen · Cores Material",
+      "example": "Extrair destaque de imagem para um tema."
     },
     {
       "id": "quickshell",
       "title": "Quickshell",
-      "description": "Toolkit Wayland",
+      "description": "Toolkit Qt/QML para construir painéis e shells Wayland.",
       "group": "Ricing",
       "arch": [
         "quickshell"
@@ -1310,12 +1420,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Wayland apenas; sem alterações de sessão."
+      "note": "Wayland apenas; sem alterações de sessão.",
+      "display_title": "Quickshell · Toolkit Wayland",
+      "example": "Montar barra de status Qt/QML em Wayland."
     },
     {
       "id": "noctalia",
       "title": "Noctalia",
-      "description": "Shell Wayland",
+      "description": "Shell gráfico Wayland alternativo com requisitos próprios.",
       "group": "Ricing",
       "arch": [
         "noctalia-shell"
@@ -1332,12 +1444,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Experimento Wayland, exige teste da sessão e rollback."
+      "note": "Experimento Wayland, exige teste da sessão e rollback.",
+      "display_title": "Noctalia · Shell Wayland",
+      "example": "Testar shell Wayland sem alterar XLibre."
     },
     {
       "id": "retro-hacker",
       "title": "Retro Hacker",
-      "description": "Gruvbox e OpenMono",
+      "description": "Paleta Gruvbox exportável para Fish, Starship e Termux.",
       "group": "Ricing",
       "arch": [],
       "termux": [],
@@ -1351,12 +1465,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview retro-hacker"
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview retro-hacker",
+      "display_title": "Retro Hacker · Gruvbox e OpenMono",
+      "example": "theme preview retro-hacker na CLI Indie."
     },
     {
       "id": "monochrome",
       "title": "Monochrome",
-      "description": "Preto e branco",
+      "description": "Paleta de cinzas de alto contraste para terminal.",
       "group": "Ricing",
       "arch": [],
       "termux": [],
@@ -1370,12 +1486,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview monochrome"
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview monochrome",
+      "display_title": "Monochrome · Preto e branco",
+      "example": "theme preview monochrome."
     },
     {
       "id": "darfin-industrial",
       "title": "Darfin Industrial",
-      "description": "Amarelo elétrico",
+      "description": "Paleta escura com amarelo elétrico e destaques.",
       "group": "Ricing",
       "arch": [],
       "termux": [],
@@ -1389,12 +1507,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview darfin-industrial"
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview darfin-industrial",
+      "display_title": "Darfin Industrial · Amarelo elétrico",
+      "example": "theme preview darfin-industrial."
     },
     {
       "id": "midnight",
       "title": "Midnight",
-      "description": "Azul e violeta",
+      "description": "Paleta noturna de azul, violeta e cinza.",
       "group": "Ricing",
       "arch": [],
       "termux": [],
@@ -1408,12 +1528,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview midnight"
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview midnight",
+      "display_title": "Midnight · Azul e violeta",
+      "example": "theme preview midnight."
     },
     {
       "id": "ananicy",
       "title": "Ananicy-cpp",
-      "description": "Prioridades de processos",
+      "description": "Ajusta prioridades de processos; confira políticas nativas antes de ativar.",
       "group": "Tweaks",
       "arch": [
         "ananicy-cpp"
@@ -1429,12 +1551,14 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "CachyOS pode ter política nativa; não ativar automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect ananicy."
+      "note": "CachyOS pode ter política nativa; não ativar automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect ananicy.",
+      "display_title": "Ananicy-cpp · Prioridades de processos",
+      "example": "tweak inspect ananicy antes de configurar."
     },
     {
       "id": "earlyoom",
       "title": "EarlyOOM",
-      "description": "Pressão de memória",
+      "description": "Monitora pressão de memória e pode encerrar processos; verifique conflitos.",
       "group": "Tweaks",
       "arch": [
         "earlyoom"
@@ -1448,12 +1572,14 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Verificar systemd-oomd e política de memória. Diagnóstico: python3 darfinos_indie.py tweak inspect earlyoom."
+      "note": "Verificar systemd-oomd e política de memória. Diagnóstico: python3 darfinos_indie.py tweak inspect earlyoom.",
+      "display_title": "EarlyOOM · Pressão de memória",
+      "example": "tweak inspect earlyoom para revisar conflitos."
     },
     {
       "id": "gamemode",
       "title": "GameMode",
-      "description": "Otimizações por jogo",
+      "description": "Aplica ajustes temporários por sessão de jogo.",
       "group": "Tweaks",
       "arch": [
         "gamemode"
@@ -1468,12 +1594,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect gamemode."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect gamemode.",
+      "display_title": "GameMode · Otimizações por jogo",
+      "example": "gamemoderun %command% nas opções Steam."
     },
     {
       "id": "profile-sync-daemon",
       "title": "Profile-sync-daemon",
-      "description": "Perfis do navegador na RAM",
+      "description": "Mantém perfis de navegador em RAM com sincronização; exige backup.",
       "group": "Tweaks",
       "arch": [
         "profile-sync-daemon"
@@ -1490,12 +1618,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Verificar RAM, backup e risco de dados. Diagnóstico: python3 darfinos_indie.py tweak inspect profile-sync-daemon."
+      "note": "Verificar RAM, backup e risco de dados. Diagnóstico: python3 darfinos_indie.py tweak inspect profile-sync-daemon.",
+      "display_title": "Profile-sync-daemon · Perfis do navegador na RAM",
+      "example": "Avaliar RAM e backups antes de ativar."
     },
     {
       "id": "uresourced",
       "title": "Uresourced",
-      "description": "Recursos da sessão",
+      "description": "Gerencia recursos de sessão por cgroups; verifique políticas existentes.",
       "group": "Tweaks",
       "arch": [
         "uresourced"
@@ -1512,12 +1642,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Verificar cgroups e políticas nativas. Diagnóstico: python3 darfinos_indie.py tweak inspect uresourced."
+      "note": "Verificar cgroups e políticas nativas. Diagnóstico: python3 darfinos_indie.py tweak inspect uresourced.",
+      "display_title": "Uresourced · Recursos da sessão",
+      "example": "Inspecionar política de cgroups existente."
     },
     {
       "id": "btrfs-assistant",
       "title": "Btrfs Assistant",
-      "description": "Gerenciamento Btrfs",
+      "description": "Interface para inspecionar e gerenciar volumes e snapshots Btrfs.",
       "group": "Tweaks",
       "arch": [
         "btrfs-assistant"
@@ -1534,12 +1666,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect btrfs-assistant."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect btrfs-assistant.",
+      "display_title": "Btrfs Assistant · Gerenciamento Btrfs",
+      "example": "Inspecionar snapshots sem restaurar."
     },
     {
       "id": "power-profiles",
       "title": "Power Profiles",
-      "description": "Perfis de energia",
+      "description": "Consulta e seleciona perfis de energia com análise de conflitos.",
       "group": "Tweaks",
       "arch": [
         "power-profiles-daemon"
@@ -1554,12 +1688,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Evitar conflito com TLP e tuned. Diagnóstico: python3 darfinos_indie.py tweak inspect power-profiles. Aplicação reversível disponível somente nas distribuições permitidas e após diagnóstico."
+      "note": "Evitar conflito com TLP e tuned. Diagnóstico: python3 darfinos_indie.py tweak inspect power-profiles. Aplicação reversível disponível somente nas distribuições permitidas e após diagnóstico.",
+      "display_title": "Power Profiles · Perfis de energia",
+      "example": "tweak inspect power-profiles."
     },
     {
       "id": "service-optimizer",
       "title": "Service Optimizer",
-      "description": "Inspeção de serviços",
+      "description": "Inspeciona serviços ativos sem desligá-los automaticamente.",
       "group": "Tweaks",
       "arch": [],
       "termux": [],
@@ -1572,12 +1708,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "python3 darfinos_indie.py diagnose services; não desativa serviços. Diagnóstico: python3 darfinos_indie.py tweak inspect service-optimizer."
+      "note": "python3 darfinos_indie.py diagnose services; não desativa serviços. Diagnóstico: python3 darfinos_indie.py tweak inspect service-optimizer.",
+      "display_title": "Service Optimizer · Inspeção de serviços",
+      "example": "diagnose services na CLI Indie."
     },
     {
       "id": "boot-analyzer",
       "title": "Boot Analyzer",
-      "description": "Análise de inicialização",
+      "description": "Consulta tempo de boot e cadeia crítica do systemd.",
       "group": "Tweaks",
       "arch": [],
       "termux": [],
@@ -1590,12 +1728,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "python3 darfinos_indie.py diagnose boot; somente leitura. Diagnóstico: python3 darfinos_indie.py tweak inspect boot-analyzer."
+      "note": "python3 darfinos_indie.py diagnose boot; somente leitura. Diagnóstico: python3 darfinos_indie.py tweak inspect boot-analyzer.",
+      "display_title": "Boot Analyzer · Análise de inicialização",
+      "example": "diagnose boot na CLI Indie."
     },
     {
       "id": "storage-analyzer",
       "title": "Storage Analyzer",
-      "description": "Uso do disco HOME",
+      "description": "Mostra espaço total, usado e livre no volume HOME.",
       "group": "Tweaks",
       "arch": [],
       "termux": [],
@@ -1609,12 +1749,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "CLI automata run storage. Diagnóstico: python3 darfinos_indie.py tweak inspect storage-analyzer."
+      "note": "CLI automata run storage. Diagnóstico: python3 darfinos_indie.py tweak inspect storage-analyzer.",
+      "display_title": "Storage Analyzer · Uso do disco HOME",
+      "example": "automata run storage."
     },
     {
       "id": "bbr",
       "title": "BBR",
-      "description": "Controle de congestionamento",
+      "description": "Inspeciona congestionamento TCP e permite alteração reversível no Arch puro.",
       "group": "Tweaks",
       "arch": [],
       "termux": [],
@@ -1626,12 +1768,14 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Não alterar sysctl automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect bbr. Aplicação reversível disponível somente nas distribuições permitidas e após diagnóstico."
+      "note": "Não alterar sysctl automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect bbr. Aplicação reversível disponível somente nas distribuições permitidas e após diagnóstico.",
+      "display_title": "BBR · Controle de congestionamento",
+      "example": "tweak inspect bbr para ver algoritmos TCP."
     },
     {
       "id": "zram",
       "title": "zram",
-      "description": "Swap comprimida",
+      "description": "Inspeciona swap comprimida existente; não cria dispositivos.",
       "group": "Tweaks",
       "arch": [],
       "termux": [],
@@ -1643,12 +1787,14 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Já existe na etapa hardware; verificar swapon --show e zramctl. Diagnóstico: python3 darfinos_indie.py tweak inspect zram."
+      "note": "Já existe na etapa hardware; verificar swapon --show e zramctl. Diagnóstico: python3 darfinos_indie.py tweak inspect zram.",
+      "display_title": "zram · Memória comprimida",
+      "example": "tweak inspect zram para consultar swap."
     },
     {
       "id": "iwd",
       "title": "iwd",
-      "description": "Backend Wi-Fi",
+      "description": "Inspeciona backend Wi-Fi e NetworkManager; migração manual.",
       "group": "Tweaks",
       "arch": [
         "iwd"
@@ -1662,12 +1808,14 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Migração de rede exige rollback. Diagnóstico: python3 darfinos_indie.py tweak inspect iwd."
+      "note": "Migração de rede exige rollback. Diagnóstico: python3 darfinos_indie.py tweak inspect iwd.",
+      "display_title": "iwd · Backend Wi-Fi",
+      "example": "tweak inspect iwd antes de migrar rede."
     },
     {
       "id": "grub-btrfs",
       "title": "GRUB-Btrfs",
-      "description": "Snapshots no menu GRUB",
+      "description": "Integra snapshots Btrfs ao GRUB em configurações compatíveis.",
       "group": "Tweaks",
       "arch": [
         "grub-btrfs"
@@ -1681,12 +1829,14 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Somente GRUB+Btrfs; não mudar bootloader. Diagnóstico: python3 darfinos_indie.py tweak inspect grub-btrfs."
+      "note": "Somente GRUB+Btrfs; não mudar bootloader. Diagnóstico: python3 darfinos_indie.py tweak inspect grub-btrfs.",
+      "display_title": "GRUB-Btrfs · Snapshots no menu GRUB",
+      "example": "Conferir filesystem e bootloader antes de configurar."
     },
     {
       "id": "mcp",
       "title": "DarfinOS MCP",
-      "description": "Servidor stdio de consulta e planos",
+      "description": "Servidor stdio de consulta e planejamento para agentes; sem mutações remotas.",
       "group": "MCP",
       "arch": [],
       "termux": [],
@@ -1700,12 +1850,14 @@
         "termux"
       ],
       "requires": [],
-      "note": "CLI mcp; somente leitura e planos."
+      "note": "CLI mcp; somente leitura e planos.",
+      "display_title": "DarfinOS MCP · Integração com IA",
+      "example": "python3 darfinos_indie.py mcp em checkout persistente."
     },
     {
       "id": "lsfg-vk",
       "title": "LSFG-VK + interface Qt6",
-      "description": "Geração de quadros Vulkan com perfis por jogo",
+      "description": "Geração de quadros Vulkan com Qt6 e perfis por jogo; requer Lossless Scaling adquirido.",
       "group": "Gaming",
       "arch": [
         "lsfg-vk",
@@ -1728,12 +1880,14 @@
       "extra_arch": [
         "qt6-base",
         "qt6-declarative"
-      ]
+      ],
+      "display_title": "LSFG-VK · Lossless Scaling (Qt6)",
+      "example": "launch lsfg-vk --apply após configurar Lossless Scaling do Steam."
     },
     {
       "id": "gamescope",
       "title": "Gamescope",
-      "description": "Microcompositor para jogos",
+      "description": "Executa jogos em microcompositor por sessão, sem substituir o compositor global.",
       "group": "Gaming",
       "arch": [
         "gamescope"
@@ -1748,12 +1902,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Sessão por jogo; não substituir compositor global."
+      "note": "Sessão por jogo; não substituir compositor global.",
+      "display_title": "Gamescope · Microcompositor para jogos",
+      "example": "gamescope -- %command% nas opções Steam."
     },
     {
       "id": "mangohud",
       "title": "MangoHud",
-      "description": "Overlay de FPS e métricas",
+      "description": "Mostra FPS, tempos de quadro e métricas de recursos em jogos.",
       "group": "Gaming",
       "arch": [
         "mangohud"
@@ -1768,12 +1924,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Já faz parte de gaming; instalação idempotente."
+      "note": "Já faz parte de gaming; instalação idempotente.",
+      "display_title": "MangoHud · Overlay de FPS e métricas",
+      "example": "mangohud %command% no Steam."
     },
     {
       "id": "goverlay",
       "title": "GOverlay",
-      "description": "Interface para MangoHud e ajustes de jogos",
+      "description": "Interface gráfica de configuração de overlays e ferramentas de jogos.",
       "group": "Gaming",
       "arch": [
         "goverlay"
@@ -1790,12 +1948,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Evite ativar duas integrações de frame generation no mesmo jogo."
+      "note": "Evite ativar duas integrações de frame generation no mesmo jogo.",
+      "display_title": "GOverlay",
+      "example": "Escolher métricas do overlay MangoHud."
     },
     {
       "id": "protonup-qt",
       "title": "ProtonUp-Qt",
-      "description": "Gerenciador gráfico de versões de Proton",
+      "description": "Instala versões escolhidas de Proton e ferramentas de compatibilidade.",
       "group": "Gaming",
       "arch": [
         "protonup-qt"
@@ -1812,12 +1972,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Escolha versões manualmente; não altera Steam automaticamente."
+      "note": "Escolha versões manualmente; não altera Steam automaticamente.",
+      "display_title": "ProtonUp-Qt",
+      "example": "Instalar GE-Proton pela interface."
     },
     {
       "id": "lutris",
       "title": "Lutris",
-      "description": "Biblioteca de jogos e runners",
+      "description": "Organiza jogos e runners de diferentes fontes em uma biblioteca.",
       "group": "Gaming",
       "arch": [
         "lutris"
@@ -1832,12 +1994,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Não instala jogos nem executa scripts de terceiros por padrão."
+      "note": "Não instala jogos nem executa scripts de terceiros por padrão.",
+      "display_title": "Lutris · Biblioteca de jogos e runners",
+      "example": "Organizar títulos instalados fora do Steam."
     },
     {
       "id": "heroic",
       "title": "Heroic Games Launcher",
-      "description": "Launcher alternativo de lojas",
+      "description": "Launcher alternativo de lojas; login e instalação ficam no aplicativo.",
       "group": "Gaming",
       "arch": [
         "heroic-games-launcher"
@@ -1854,12 +2018,14 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Login e instalação dos jogos ficam no aplicativo."
+      "note": "Login e instalação dos jogos ficam no aplicativo.",
+      "display_title": "Heroic Games Launcher · Launcher alternativo de lojas",
+      "example": "Abrir biblioteca da conta autenticada no aplicativo."
     },
     {
       "id": "vulkan-tools",
       "title": "Vulkan Tools",
-      "description": "Diagnóstico de suporte Vulkan",
+      "description": "Consulta suporte e informações do driver Vulkan sem trocar drivers.",
       "group": "Gaming",
       "arch": [
         "vulkan-tools"
@@ -1874,7 +2040,9 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Não troca drivers; vulkaninfo --summary para inspeção."
+      "note": "Não troca drivers; vulkaninfo --summary para inspeção.",
+      "display_title": "Vulkan Tools · Diagnóstico de suporte Vulkan",
+      "example": "vulkaninfo --summary."
     }
   ]
 }

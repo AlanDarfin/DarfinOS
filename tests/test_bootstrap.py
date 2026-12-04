@@ -31,6 +31,8 @@ class BootstrapTests(unittest.TestCase):
         (source / 'indie_workflow.py').write_text('')
         (source / 'indie_tweaks.py').write_text('')
         (source / 'indie-catalog.json').write_text('{}')
+        (source / 'darfinos_suite.py').write_text('import sys\nprint("SUITE", *sys.argv[1:])\n')
+        (source / 'darfinos_mobile.py').write_text('')
         archive = root / 'fixture.tar.gz'
         with tarfile.open(archive, 'w:gz') as tar:
             tar.add(source, arcname=source.name)
@@ -71,3 +73,10 @@ class BootstrapTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
         self.assertIn('checkout persistente', result.stderr)
+
+    def test_suite_bootstrap_forwards_arguments(self):
+        with tempfile.TemporaryDirectory() as root:
+            env=self.fixture(root)
+            result=subprocess.run(['bash','-s','--','--suite','desktop','list'],input=BOOTSTRAP.read_text(),capture_output=True,text=True,env=env)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(result.stdout.strip(),'SUITE desktop list')

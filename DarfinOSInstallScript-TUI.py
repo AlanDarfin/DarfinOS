@@ -70,6 +70,8 @@ __version__ = '6.0.0-dev'
 KEY_HELP = """ATALHOS DA TUI · V6
 
 NAVEGAÇÃO E SELEÇÃO
+  Mouse      clique no nome para focar; caixa para marcar; duplo clique detalhes
+             roda para navegar; botões inferiores clicáveis
   ↑↓ / j k   mover entre etapas
   PgUp/PgDn  pular uma página          Home/End  início/fim
   Espaço     marcar ou desmarcar a etapa atual
@@ -81,6 +83,7 @@ NAVEGAÇÃO E SELEÇÃO
   ?          Inspeção completa da etapa (F1: ajuda)
   J          Diagnóstico da fonte e compatibilidade
   E          Catálogo V6 Indie Workstation
+  S          Arch Suite · desktops, sistema, Artix e Termux
 
 SEGURANÇA E PLANO
   I          checar módulos já instalados
@@ -118,6 +121,418 @@ class Step:
     group: str
     deps: list[str] = field(default_factory=list)
     detail: str = ''
+
+STEP_PRESENTATION = {
+  "pacman_conf": [
+    "Gerenciador de pacotes",
+    "Downloads paralelos, cores e multilib; mantém backup.",
+    "Instalar bibliotecas 32 bits para Steam."
+  ],
+  "mirrors": [
+    "Servidores de download",
+    "Seleciona mirrors brasileiros e prepara renovação periódica.",
+    "Reduzir a demora dos downloads do pacman."
+  ],
+  "repo_cachyos": [
+    "Repositórios CachyOS",
+    "Fontes opcionais de pacotes otimizados.",
+    "Consultar versões otimizadas no Arch compatível."
+  ],
+  "repo_xlibre": [
+    "Repositório XLibre",
+    "Registra fonte e chave do servidor gráfico.",
+    "Preparar uma sessão X11 com XLibre."
+  ],
+  "repo_sonicde": [
+    "Repositório SonicDE",
+    "Registra a fonte assinada do desktop.",
+    "Disponibilizar pacotes do SonicDE."
+  ],
+  "repo_chaotic": [
+    "Chaotic-AUR",
+    "Adiciona binários comunitários pré-compilados.",
+    "Evitar compilar certos pacotes AUR localmente."
+  ],
+  "sysupgrade": [
+    "Atualização do sistema",
+    "Atualiza o conjunto de pacotes Arch em uma transação completa.",
+    "Manter kernel e bibliotecas sincronizados."
+  ],
+  "base": [
+    "Essenciais do sistema",
+    "Utilitários básicos de administração e recuperação.",
+    "Diagnosticar problemas e trabalhar com arquivos."
+  ],
+  "aur_helper": [
+    "Pacotes comunitários · AUR",
+    "Prepara paru ou yay; receitas exigem revisão.",
+    "Pesquisar um aplicativo fora dos repositórios oficiais."
+  ],
+  "fonts": [
+    "Fontes e tipografia",
+    "OpenMono, Nerd Fonts e alternativas.",
+    "Exibir símbolos do Starship corretamente."
+  ],
+  "hardware": [
+    "Drivers, CPU e memória",
+    "Microcode, drivers e zram conforme o hardware.",
+    "Preparar vídeo e swap comprimida em notebook."
+  ],
+  "xlibre": [
+    "Servidor gráfico XLibre",
+    "Substitui componentes X.Org quando selecionado.",
+    "Experimentar XLibre após preparar recuperação."
+  ],
+  "sonicde": [
+    "Desktop SonicDE",
+    "Ambiente KDE alternativo e serviços associados.",
+    "Usar painel e aplicativos Qt em X11."
+  ],
+  "desktop_extras": [
+    "Integração do desktop",
+    "Portais, energia e utilitários gráficos.",
+    "Integrar aplicativos sandbox e celular."
+  ],
+  "bluetooth": [
+    "Bluetooth e dispositivos",
+    "Prepara componentes e serviço Bluetooth.",
+    "Conectar fones e mouse sem fio."
+  ],
+  "icons": [
+    "Ícones Papirus Yellow",
+    "Aplica ícones com pastas amarelas ao usuário.",
+    "Unificar a aparência de GTK e Qt."
+  ],
+  "i3": [
+    "Gerenciador i3",
+    "Sessão X11 em mosaico sem trocar a sessão atual.",
+    "Organizar terminal e navegador lado a lado."
+  ],
+  "xfce": [
+    "Desktop Xfce",
+    "Sessão alternativa sem trocar o tema ou login.",
+    "Usar desktop compacto em hardware modesto."
+  ],
+  "cli_tools": [
+    "Ferramentas do terminal",
+    "Utilitários de busca, navegação e produtividade.",
+    "Pesquisar arquivos com fzf e navegar com Yazi."
+  ],
+  "dev_tools": [
+    "Programação e compilação",
+    "Editores, compiladores e linguagens.",
+    "Compilar C ou executar scripts Python e Node."
+  ],
+  "pkg_managers": [
+    "Gerenciadores de linguagens",
+    "Prepara pip, pipx, cargo, npm e Go.",
+    "Instalar utilitário Python isolado com pipx."
+  ],
+  "shells": [
+    "Shell e prompt DarfinOS",
+    "Fish, Zsh e Starship com complementos.",
+    "Prompt com contexto Git e navegação Zoxide."
+  ],
+  "git_setup": [
+    "Git e autenticação SSH",
+    "Identidade de commits e autenticação local.",
+    "Preparar um checkout pessoal do GitHub."
+  ],
+  "zerotier": [
+    "Rede virtual ZeroTier",
+    "Cliente de redes privadas virtuais.",
+    "Acessar servidor pessoal em rede autorizada."
+  ],
+  "hamachi": [
+    "Rede virtual Hamachi",
+    "Cliente e interfaces de rede virtual.",
+    "Conectar máquinas de uma rede privada de jogo."
+  ],
+  "syncthing": [
+    "Sincronização Syncthing",
+    "Sincroniza arquivos entre dispositivos autorizados.",
+    "Manter notas em computador e celular."
+  ],
+  "docker": [
+    "Contêineres Docker / Podman",
+    "Prepara o motor escolhido pelo usuário.",
+    "Executar ambiente de desenvolvimento isolado."
+  ],
+  "flatpak": [
+    "Aplicativos Flatpak",
+    "Prepara Flatpak, Flathub e integração.",
+    "Instalar aplicativos com runtime próprio."
+  ],
+  "apps": [
+    "Aplicativos do cotidiano",
+    "Aplicativos opcionais de comunicação e multimídia.",
+    "Instalar Discord conforme seleção."
+  ],
+  "gaming": [
+    "Jogos e compatibilidade",
+    "Steam, Wine, GameMode e MangoHud; extras em Indie.",
+    "Executar jogos Proton e medir FPS."
+  ],
+  "browser": [
+    "Vivaldi e chaveiro",
+    "Prepara Vivaldi e preserva backend de credenciais escolhido.",
+    "Abrir o mesmo perfil em desktops diferentes."
+  ],
+  "maintenance": [
+    "Atualizações e manutenção",
+    "Topgrade e Arch-Update conforme distribuição.",
+    "Revisar atualizações pela bandeja."
+  ],
+  "firewall": [
+    "Firewall e regras de rede",
+    "Configura UFW após consentimento.",
+    "Restringir conexões de entrada."
+  ],
+  "cleanup": [
+    "Limpeza de pacotes e cache",
+    "Revisa órfãos e caches antes de excluir.",
+    "Identificar versões antigas no cache."
+  ],
+  "bobagens": [
+    "Extras experimentais",
+    "Personalizações opcionais com perguntas próprias.",
+    "Experimentar complementos fora do perfil básico."
+  ],
+  "bedrock": [
+    "Bedrock Linux · avançado",
+    "Integração opcional de alto impacto.",
+    "Combinar componentes de distribuições; prepare recuperação."
+  ],
+  "terminal_extras": [
+    "Terminal avançado",
+    "Tmux, Ranger, OpenCode e extras.",
+    "Dividir terminal e usar ferramentas de desenvolvimento."
+  ],
+  "lab_nscde": [
+    "NsCDE · UNIX clássico",
+    "Sessão alternativa inspirada no CDE.",
+    "Experimentar interface de workstation clássica."
+  ],
+  "lab_junest": [
+    "JuNest · Arch no HOME",
+    "Ambiente Arch em espaço de usuário.",
+    "Testar ferramentas separadas do host."
+  ],
+  "lab_decman": [
+    "Decman · sistema declarativo",
+    "Instala ferramenta de configuração, sem aplicá-la.",
+    "Versionar lista de software em Python."
+  ],
+  "lab_metapac": [
+    "Metapac · pacotes declarativos",
+    "Instala gerenciador sem sincronizar.",
+    "Reproduzir lista de aplicativos em outra máquina."
+  ],
+  "lab_chicago95": [
+    "Chicago95 · Xfce retrô",
+    "Tema, fontes, ícones e cursores clássicos.",
+    "Aparência inspirada no Windows 95."
+  ],
+  "lab_conty": [
+    "Conty · Linux portátil",
+    "Ambiente portátil verificado no HOME.",
+    "Testar um conjunto independente de aplicativos."
+  ],
+  "lab_nix_portable": [
+    "Nix Portable",
+    "Nix em espaço de usuário, sem daemon global.",
+    "Testar ferramenta sem configurar /nix."
+  ],
+  "lab_trinity": [
+    "Trinity Desktop",
+    "Desktop Qt clássico como sessão alternativa.",
+    "Experimentar interface inspirada no KDE 3."
+  ],
+  "lab_yserver": [
+    "yserver · X11 experimental",
+    "Servidor X11 alternativo com Vulkan.",
+    "Avaliar compatibilidade sem trocar a sessão padrão."
+  ],
+  "lab_xomposite": [
+    "Xomposite · compositor X11",
+    "Compila versão fixada em espaço de usuário.",
+    "Testar composição sem ativação automática."
+  ],
+  "lab_wayback": [
+    "Wayback · X11 sobre Wayland",
+    "Camada experimental sem substituir X padrão.",
+    "Testar sessão X11 sobre Wayland."
+  ],
+  "lab_booster": [
+    "Booster · initramfs",
+    "Gerador alternativo em paralelo.",
+    "Avaliar imagens de boot sem trocar bootloader."
+  ],
+  "lab_windowmaker": [
+    "Window Maker",
+    "Sessão X11 inspirada no NeXTSTEP.",
+    "Experimentar dock de workstation clássica."
+  ],
+  "lab_notion": [
+    "Notion WM",
+    "Mosaico estático e abas X11.",
+    "Agrupar editores em áreas fixas."
+  ],
+  "lab_e16": [
+    "Enlightenment E16",
+    "Sessão retrô X11 alternativa.",
+    "Experimentar efeitos e temas clássicos."
+  ],
+  "lab_xpra": [
+    "Xpra · janelas remotas",
+    "Encaminha aplicações X11 sem abrir portas.",
+    "Usar aplicação gráfica em sessão remota configurada."
+  ],
+  "lab_opengamepadui": [
+    "OpenGamepadUI",
+    "Launcher e overlay para controle.",
+    "Navegar pelos jogos com gamepad."
+  ],
+  "lab_wmutils": [
+    "wmutils · automação de janelas",
+    "Utilitários de controle X11 por comandos.",
+    "Criar script de posicionamento de janelas."
+  ],
+  "lab_pkgsrc": [
+    "pkgsrc · pacotes portáteis",
+    "Prefixo separado no HOME.",
+    "Testar ferramentas de outro ecossistema."
+  ],
+  "lab_pipeworld": [
+    "Arcan / Pipeworld",
+    "Ambiente gráfico experimental.",
+    "Explorar interfaces não convencionais."
+  ],
+  "lab_chezmoi": [
+    "Chezmoi · dotfiles",
+    "Motor de configuração pessoal e prévia.",
+    "Versionar configurações de terminal e editor."
+  ],
+  "lab_matugen": [
+    "Matugen · paletas",
+    "Extrai cores de imagens.",
+    "Gerar destaque a partir do wallpaper."
+  ],
+  "lab_autorandr": [
+    "Autorandr · monitores",
+    "Perfis de monitores X11.",
+    "Alternar layout ao conectar tela externa."
+  ],
+  "lab_desktop_config": [
+    "Xfconf / KConfig",
+    "Ajustes pontuais de Xfce e Qt.",
+    "Modificar preferência visual sem trocar desktop."
+  ],
+  "lab_etckeeper": [
+    "Etckeeper · histórico de /etc",
+    "Versionamento local de configurações.",
+    "Revisar alterações nos arquivos de /etc."
+  ],
+  "lab_rustic": [
+    "Rustic · backups",
+    "Backup criptografado em destino escolhido.",
+    "Guardar cópias incrementais de documentos."
+  ],
+  "lab_kvantum": [
+    "Kvantum · temas Qt",
+    "Motor de temas SVG para Qt.",
+    "Harmonizar janelas Qt com a paleta DarfinOS."
+  ],
+  "lab_i3_notebook": [
+    "i3 Notebook · 720p",
+    "Ferramentas de perfil compacto, sem alterar sessão.",
+    "Polybar e controles rápidos em tela 1280×720."
+  ]
+}
+
+def step_title(step):
+    return STEP_PRESENTATION.get(step.name,(step.name.replace("_"," ").title(),step.desc,""))[0]
+
+def step_explanation(step):
+    return STEP_PRESENTATION.get(step.name,("",step.detail or step.desc,""))[1:]
+
+def normalize_search(value):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD",value.casefold()) if not unicodedata.combining(c))
+
+
+def enable_mouse():
+    try:
+        curses.mousemask(curses.ALL_MOUSE_EVENTS)
+        curses.mouseinterval(180)
+    except curses.error:
+        pass
+
+def mouse_event():
+    try:
+        _,x,y,_,flags=curses.getmouse()
+    except curses.error:
+        return None
+    if flags & getattr(curses,"BUTTON4_PRESSED",0): return ("up",x,y)
+    if flags & getattr(curses,"BUTTON5_PRESSED",0): return ("down",x,y)
+    if flags & getattr(curses,"BUTTON1_DOUBLE_CLICKED",0): return ("double",x,y)
+    if flags & getattr(curses,"BUTTON1_CLICKED",0): return ("click",x,y)
+    return None
+
+def mouse_list_action(event,top,count,first_y,height,right,checkbox_x=4):
+    """Hit tests use the same geometry as drawing; blank rows never activate."""
+    if not event: return (None,None)
+    kind,x,y=event
+    if kind in ("up","down"): return (kind,None)
+    if not (0<=x<right and first_y<=y<first_y+height): return (None,None)
+    index=top+y-first_y
+    if not 0<=index<count: return (None,None)
+    if kind=="double": return ("details",index)
+    if kind=="click": return ("toggle" if 2<=x<=checkbox_x else "focus",index)
+    return (None,None)
+
+def dashboard_layout(h,w):
+    wide=w>=100
+    pane=w*54//100 if wide else w-2
+    return wide,pane,max(1,h-(9 if wide else 16))
+
+def footer_controls(width):
+    rows=[]
+    for y,items in ((0,[("[S] Suite","s"),("[/] Busca","/"),("[E] Indie","e"),("[R] Revisar","r"),("[F] Marcados","f"),("[O] Presets","o")]),
+                    (1,[("[I] Checar","i"),("[P] Perfis","p"),("[L] Labs","l"),("[W] Temas","w"),("[F1] Ajuda",curses.KEY_F1),("[Q] Sair","q")])):
+        x=2
+        for label,key in items:
+            if x+len(label)>=width-1: break
+            rows.append((y,x,x+len(label),label,ord(key) if isinstance(key,str) else key))
+            x+=len(label)+2
+    return rows
+
+def footer_key(event,h,w):
+    if not event or event[0]!="click": return None
+    _,x,y=event
+    for row,left,right,_,key in footer_controls(w):
+        if y==h-2+row and left<=x<right: return key
+    return None
+
+def indie_controls(width):
+    rows=[]
+    for y,items in ((0,[("[/] Busca","/"),("[Tab] Grupo",9),("[A] AUR","a"),("[H] Hub","h")]),
+                    (1,[("[R] Plano","r"),("[X] Tecla","x"),("[Esc] Voltar",27)])):
+        x=2
+        for label,key in items:
+            if x+len(label)>=width-1: break
+            rows.append((y,x,x+len(label),label,ord(key) if isinstance(key,str) else key))
+            x+=len(label)+2
+    return rows
+
+def indie_footer_key(event,h,w):
+    if not event or event[0]!="click": return None
+    _,x,y=event
+    for row,left,right,_,key in indie_controls(w):
+        if y==h-2+row and left<=x<right:
+            # Clicking installation only opens a plan; X remains keyboard-only.
+            return ord("r") if key==ord("x") else key
+    return None
 
 def block(source: str, key: str) -> str:
     pattern = rf"^\s*(?:(?:declare|typeset)\s+-[a-zA-Z]+\s+)?{re.escape(key)}=\(\s*\n(.*?)^\s*\)\s*$"
@@ -319,7 +734,7 @@ def distribution_compatibility(script: Path):
                                 text=True, timeout=20, check=True)
         rows = result.stdout.splitlines()
         first = rows[0].split('\t') if rows else []
-        if len(first) != 2 or first[0] != 'distribution' or first[1] not in ('arch', 'cachyos', 'omarchy', 'termux', 'unsupported'):
+        if len(first) != 2 or first[0] != 'distribution' or first[1] not in ('arch', 'cachyos', 'omarchy', 'termux', 'artix', 'proot', 'unsupported'):
             raise ValueError('Invalid distribution')
         blocked, warnings, seen = {}, {}, set()
         for row in rows[1:]:
@@ -395,7 +810,7 @@ class State:
 
     def filtered(self):
         """Busca por nome, grupo ou descrição; tolera pequenos erros de digitação."""
-        query = self.search.casefold().strip()
+        query = normalize_search(self.search).strip()
         matches = []
         for index, step in enumerate(self.steps):
             if self.show_selected and step.name not in self.selected:
@@ -403,8 +818,8 @@ class State:
             if not query:
                 matches.append((0, index))
                 continue
-            fields = (step.name, step.desc, step.group, step.detail)
-            joined = " ".join(fields).casefold()
+            fields = (step.name, step_title(step), step.desc, step.group, step.detail, *step_explanation(step))
+            joined = normalize_search(" ".join(fields))
             if step.name.casefold() == query:
                 score = 100
             elif step.name.casefold().startswith(query):
@@ -611,7 +1026,8 @@ def package_summary(packages: list[tuple[str, str]], limit: int = 5) -> str:
 
 def inspection_lines(st: State, step: Step) -> list[str]:
     """Informações suficientes para a inspeção, sem mostrar dependências satisfeitas."""
-    lines = [step.name.upper() + '  /  ' + step.group, '', step.desc]
+    explanation,example=step_explanation(step)
+    lines = [step_title(step), 'ID: '+step.name+'  /  '+step.group, '', explanation, '', 'EXEMPLO: '+example]
     if step.name in st.blocked: lines.extend(['', 'BLOQUEADO: ' + st.blocked[step.name]])
     elif step.name in st.warnings: lines.extend(['', 'AVISO: ' + st.warnings[step.name]])
     if step.detail and step.detail != step.desc:
@@ -993,6 +1409,10 @@ def scroll_screen(win, title: str, content: str, *, allow_help: bool = True) -> 
         key = win.getch()
         if key in (27, ord('q'), ord('Q')):
             return
+        if key==curses.KEY_MOUSE:
+            event=mouse_event()
+            if event and event[0] in ('up','down'): offset=max(0,min(offset+(-3 if event[0]=='up' else 3),max(0,len(lines)-height)))
+            continue
         if allow_help and key in (ord('?'), curses.KEY_F1):
             help_screen(win)
             continue
@@ -1066,29 +1486,29 @@ def _modal(win, title, detail, choices=None, secret=False, allowed=None, default
 # ----------------------------------------------------------------------
 def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             mode: str, review_scroll: int, digest: str) -> None:
-    """V5: responsive dashboard, keeping V4 navigation and state intact."""
+    """V6 responsive dashboard; stable execution IDs and keyboard actions."""
     h, w = win.getmaxyx()
     win.erase()
     if h < 16 or w < 54:
         put(win, 1, 2, 'Terminal pequeno: mínimo 54x16. Q sai.', colors('yellow'))
         win.refresh()
         return
-    wide = w >= 100
+    wide,pane,list_height = dashboard_layout(h,w)
     selected = len(st.selected)
     put(win, 0, 2, '◆ DARFINOS', curses.A_BOLD | colors('pink'))
-    put(win, 0, 15, 'V6  /  DRY-RUN' if st.dry_run else 'V6  /  CONTROL CENTER', curses.A_BOLD)
-    put(win, 0, max(36, w - 20), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
+    put(win, 0, 15, 'V6 / DRY-RUN' if st.dry_run else 'V6 / CONTROLE' if w<80 else 'V6 / CONTROL CENTER', curses.A_BOLD)
+    put(win, 0, max(32, w - 17), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
     line(win, 1)
     profile = st.profile_name or 'personalizado'
+    if st.distribution in ('artix','proot'): profile='S: Arch Suite (backend legado bloqueado)'
     put(win, 2, 2, f'{st.distribution.upper()}  ·  {st.source}  ·  {profile}'[:w-4], colors('muted'))
-    put(win, 3, 2, f'SHA {digest[:12]}  -y {"SIM" if st.yes else "NÃO"}  REINSTALAR {"SIM" if st.force_modules else "NÃO"}', colors('muted'))
-    bar_width = max(8, w - 39)
-    put(win, 3, min(w-2, 38), progress_meter(selected, len(st.steps), bar_width), colors('green'))
+    flags = ('AUTO' if st.yes else 'INTERATIVO')+' · '+('REINSTALAR' if st.force_modules else 'DETECTAR')
+    put(win, 3, 2, flags, colors('muted'))
+    bar_x=len(flags)+4
+    put(win, 3, bar_x, progress_meter(selected,len(st.steps),max(0,w-bar_x-2)),colors('green'))
     line(win, 4)
     if mode == 'list':
-        pane = w * 60 // 100 if wide else w - 2
-        list_height = max(1, h - (8 if wide else 15))
-        put(win, 5, 2, '01  ETAPAS  /  [ESPAÇO] MARCAR', curses.A_BOLD | colors('pink'))
+        put(win, 5, 2, f'ETAPAS {len(visible)} · {"MARCADAS" if st.show_selected else "TODAS"} · / {st.search or "buscar"}'[:pane-4], curses.A_BOLD | colors('pink'))
         for pos in range(top, min(len(visible), top + list_height)):
             step = st.steps[visible[pos]]
             y = 6 + pos - top
@@ -1100,10 +1520,10 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             marker = '×' if step.name in st.blocked else '!' if step.name in st.warnings else '■' if checked else '□'
             status_tag = '✓ ' if st.statuses.get(step.name, '').startswith('installed:') else ''
             risk_tag = '!' if step.name in RISK_STEPS or step.name.startswith('lab_') else ' '
-            label = f'{marker}{risk_tag} {status_tag}{step.name:<19} {step.desc}'
-            put(win, y, 2, label[:pane-4], attr | (colors('green') if checked else 0))
+            label = f'{marker}{risk_tag} {status_tag}{step_title(step)}  ·  {step.group.split(" (")[0]}'
+            put(win, y, 2, label[:pane-4], attr | colors('muted' if step.name in st.blocked else 'yellow' if step.name in st.warnings else 'green' if checked else 'pink' if active else 'muted'))
         if not visible:
-            put(win, 7, 3, 'Nenhum resultado para a busca.', colors('yellow'))
+            put(win, 6, 3, 'Nenhum resultado para a busca.', colors('yellow'))
         if wide:
             x = pane + 1
             for y in range(5, h-3): put(win, y, x, '│', colors('muted'))
@@ -1123,14 +1543,15 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             line(win, h-8)
             if visible:
                 step = st.steps[visible[cursor]]
-                put(win, h-7, 2, f'INSPEÇÃO  {step.name}  /  {step.group}', curses.A_BOLD | colors('pink'))
-                put(win, h-6, 2, st.blocked.get(step.name) or st.warnings.get(step.name) or step.detail or step.desc)
-                put(win, h-5, 2, 'Pacotes (prévia): ' + package_summary(st.packages.get(step.name, []), 3))
+                explanation,example=step_explanation(step)
+                put(win, h-7, 2, step_title(step), curses.A_BOLD | colors('pink'))
+                put(win, h-6, 2, st.blocked.get(step.name) or st.warnings.get(step.name) or explanation)
+                put(win, h-5, 2, 'Ex.: '+example if example else 'Pacotes: '+package_summary(st.packages.get(step.name, []),3))
                 missing = [dep for dep in st.required_deps(step) if dep not in st.selected]
                 if missing:
                     put(win, h-4, 2, 'Dependências pendentes: ' + ', '.join(missing), colors('yellow'))
-        put(win, h-2, 2, '↑↓ mover · Espaço marcar · G grupo · A/N todos/nenhum · / buscar · F filtro · D deps', colors('muted'))
-        put(win, h-1, 2, 'E Indie · R revisar · I checar · O presets · P perfis · L Labs · F1 ajuda · Q sair', colors('muted'))
+        for row,left,_,label,_ in footer_controls(w):
+            put(win,h-2+row,left,label,colors('yellow')|curses.A_BOLD)
     else:
         put(win, 5, 2, '02  REVISÃO DA INSTALAÇÃO  /  ENTER CONFIRMA', curses.A_BOLD | colors('pink'))
         chosen = [step for step in st.steps if step.name in st.selected]
@@ -1143,7 +1564,8 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             rows.append('')
         for step in chosen:
             risk = '!' if step.name in RISK_STEPS or step.name.startswith('lab_') else ' '
-            rows.append(f' {risk}{step.name:<20} {step.desc}')
+            rows.append(f' {risk}{step_title(step)} [{step.name}]')
+            rows.append('    '+step_explanation(step)[0])
             if step.name in st.statuses:
                 rows.append('    Estado local: ' + st.statuses[step.name])
             packages = st.packages.get(step.name, [])
@@ -1182,8 +1604,8 @@ def indie_screen(win, st, allow_changes=True):
     use_aur = False
     catalog_items = indie.catalog()["tools"]
     while True:
-        query = search.casefold()
-        items = [x for x in catalog_items if (group == 0 or x["group"] == groups[group]) and query in " ".join((x["id"],x["title"],x["description"],x["group"])).casefold()]
+        query = normalize_search(search)
+        items = [x for x in catalog_items if (group == 0 or x["group"] == groups[group]) and query in normalize_search(" ".join((x["id"],x["title"],x.get("display_title",""),x["description"],x.get("example",""),x["group"])))]
         h, w = win.getmaxyx()
         win.erase()
         if h < 14 or w < 44:
@@ -1191,7 +1613,7 @@ def indie_screen(win, st, allow_changes=True):
             win.refresh()
             if win.getch() in (27, ord("q"), ord("Q")): return
             continue
-        height = max(1,h-8)
+        height = max(1,h-10)
         cursor = max(0,min(cursor,len(items)-1))
         top = max(0,min(top,max(0,len(items)-height)))
         if cursor < top: top = cursor
@@ -1204,23 +1626,42 @@ def indie_screen(win, st, allow_changes=True):
             item = items[pos]
             supported = st.distribution in item["distros"]
             marker = "×" if not supported else "■" if item["id"] in selected else "◇" if item["mode"] != "package" else "□"
-            put(win,4+pos-top,2,f"{marker} {item['title']} · {item['group']}",curses.A_REVERSE if pos == cursor else 0)
-        if items: put(win,h-4,2,items[cursor]["description"],colors("muted"))
+            put(win,4+pos-top,2,f"{marker} {item.get('display_title',item['title'])} · {item['group']}",curses.A_REVERSE if pos == cursor else 0)
+        if items:
+            item=items[cursor]
+            details=textwrap.wrap(item["description"],max(10,w-4))[:2]
+            for i,part in enumerate(details): put(win,h-6+i,2,part,colors("muted"))
+            put(win,h-4,2,"Ex.: "+item.get("example",""),colors("yellow"))
+        else: put(win,4,2,"Nenhum resultado · / para buscar",colors("muted"))
         line(win,h-3)
-        put(win,h-2,2,"↑↓ navegar · Tab grupo · / buscar · Espaço · A AUR",colors("muted"))
-        put(win,h-1,2,"Enter detalhes · R plano · X instalar · H hub · Esc",colors("yellow"))
+        for row,left,_,label,_ in indie_controls(w):
+            put(win,h-2+row,left,label,colors("yellow")|curses.A_BOLD)
         win.refresh()
         key=win.getch()
         if key in (27,ord("q"),ord("Q")): return
+        if key==curses.KEY_MOUSE:
+            event=mouse_event()
+            shortcut=indie_footer_key(event,h,w)
+            if shortcut is not None: key=shortcut
+            else:
+                action,index=mouse_list_action(event,top,len(items),4,height,w-1)
+                if action in ("up","down"): cursor+=-3 if action=="up" else 3; continue
+                if index is None: continue
+                cursor=index
+                if action=="focus": continue
+                key=ord(" ") if action=="toggle" else 10
+        if key==27: return
         if key in (ord("a"),ord("A")):
             if st.distribution not in ("arch","cachyos"):
                 scroll_screen(win,"AUR","Desabilitado nesta distribuição.")
             elif use_aur: use_aur=False
             else: use_aur=prompt(win,"AUR pode executar PKGBUILDs. Digite AUR para autorizar:")=="AUR"
-        elif key == 9: group=(group+1)%len(groups); cursor=top=0
+        elif key in (9,curses.KEY_BTAB): group=(group+(1 if key==9 else -1))%len(groups); cursor=top=0
         elif key in (curses.KEY_DOWN,ord("j")): cursor+=1
         elif key in (curses.KEY_UP,ord("k")): cursor-=1
         elif key in (curses.KEY_NPAGE,curses.KEY_PPAGE): cursor+=height if key==curses.KEY_NPAGE else -height
+        elif key==curses.KEY_HOME: cursor=top=0
+        elif key==curses.KEY_END: cursor=max(0,len(items)-1)
         elif key==ord("/"):
             value=prompt(win,"Buscar no catálogo Indie:",search)
             if value is not None: search=value; cursor=top=0
@@ -1230,7 +1671,7 @@ def indie_screen(win, st, allow_changes=True):
             elif item["mode"]=="package" and st.distribution in item["distros"]: selected.add(item["id"])
         elif key in (10,13) and items:
             item=items[cursor]
-            scroll_screen(win,item["title"],"\n".join([item["description"],"Modo: "+item["mode"],"Distribuições: "+", ".join(item["distros"]),"Arch: "+", ".join(item["arch"]),"AUR: "+", ".join(item["aur"]),"Dependências: "+", ".join(item.get("extra_arch",[])),"Termux: "+", ".join(item["termux"]),item["note"],item["upstream"]]))
+            scroll_screen(win,item.get("display_title",item["title"]),"\n".join([item["description"],"", "EXEMPLO: "+item.get("example",""),"ID: "+item["id"],"Modo: "+item["mode"],"Distribuições: "+", ".join(item["distros"]),"Arch: "+", ".join(item["arch"]),"AUR: "+", ".join(item["aur"]),"Dependências: "+", ".join(item.get("extra_arch",[])),"Termux: "+", ".join(item["termux"]),item["note"],item["upstream"]]))
         elif key in (ord("h"),ord("H")):
             if not allow_changes:
                 scroll_screen(win,"INDIE · DRY-RUN","Hub bloqueado em dry-run.")
@@ -1263,6 +1704,26 @@ def indie_screen(win, st, allow_changes=True):
                 win.refresh()
 
 
+def suite_screen(win, st, allow_changes=True):
+    path=LOCAL.parent/"darfinos_suite.py"
+    if not path.is_file():
+        scroll_screen(win,"ARCH SUITE","Snapshot incompleto. Atualize o checkout completo.")
+        return
+    if not allow_changes or st.dry_run:
+        scroll_screen(win,"ARCH SUITE · DRY-RUN","Menu de instalação bloqueado em dry-run. Use darfinos_suite.py doctor, desktop list, setup list ou mobile list.")
+        return
+    curses.def_prog_mode()
+    curses.endwin()
+    try:
+        subprocess.run([sys.executable,str(path),"menu"],check=False)
+    except (OSError,KeyboardInterrupt):
+        pass
+    finally:
+        curses.reset_prog_mode()
+        enable_mouse()
+        win.refresh()
+
+
 def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
     try:
         curses.curs_set(0)
@@ -1270,13 +1731,14 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         pass
     win.keypad(True)
     init_darfinos_palette()
+    enable_mouse()
     mode, current, top, scroll = 'list', 0, 0, 0
     while True:
         h, w = win.getmaxyx()
         st.enforce_compatibility()
         visible = st.filtered()
         current = max(0, min(current, len(visible)-1))
-        height = max(1, h - (8 if w >= 100 else 15))
+        wide,pane,height = dashboard_layout(h,w)
         top = max(0, min(top, max(0, len(visible)-height)))
         if current < top: top = current
         if current >= top+height: top = current-height+1
@@ -1285,6 +1747,27 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         if key == curses.KEY_RESIZE: continue
         if key in (ord('q'), ord('Q')): return 'quit'
         if h < 16 or w < 54: continue
+        if key == curses.KEY_MOUSE:
+            event=mouse_event()
+            if mode=='review':
+                if event and event[0] in ('up','down'): scroll=max(0,scroll+(-3 if event[0]=='up' else 3))
+                continue
+            shortcut=footer_key(event,h,w)
+            if shortcut is not None: key=shortcut
+            else:
+                action,index=mouse_list_action(event,top,len(visible),6,height,pane)
+                if action in ('up','down'): current+=-3 if action=='up' else 3; continue
+                if index is None: continue
+                current=index
+                if action=='focus': continue
+                key=ord(' ') if action=='toggle' else ord('?')
+        if key == ord('q'): return 'quit'
+        if mode=='list' and key in (ord('s'),ord('S')):
+            suite_screen(win,st,allow_updates)
+            continue
+        if st.distribution in ('artix','proot') and mode=='list' and key not in (ord('?'),curses.KEY_F1,curses.KEY_DOWN,curses.KEY_UP,curses.KEY_NPAGE,curses.KEY_PPAGE,curses.KEY_HOME,curses.KEY_END,ord('j'),ord('k'),ord('/')):
+            st.message='Use S para Arch Suite; módulos antigos bloqueados neste ambiente.'
+            continue
         if mode == 'review':
             if key in (ord('?'), curses.KEY_F1): help_screen(win)
             elif key in (27, curses.KEY_LEFT): mode = 'list'
@@ -1403,7 +1886,8 @@ def labs_screen(win, st: State, script: Path) -> None:
             step = project['step']
             selected = bool(step and step in st.selected)
             marker = '■' if selected else '□' if step else '·'
-            caption = f'{marker} {project["id"]:<14} [{project["risk"]:<9}] {project["mode"]}'
+            label=step_title(st.lookup[step]) if step in st.lookup else project['id']
+            caption = f'{marker} {label} [{project["risk"]}] {project["mode"]}'
             put(win, 3+idx-top, 2, caption[:w-4],
                 (curses.A_REVERSE if idx == cursor else 0) |
                 (colors('green') if selected else 0))
@@ -1417,6 +1901,13 @@ def labs_screen(win, st: State, script: Path) -> None:
         win.refresh()
         key = win.getch()
         if key in (27, ord('q'), ord('Q')): return
+        if key==curses.KEY_MOUSE:
+            action,index=mouse_list_action(mouse_event(),top,len(projects),3,height,w-1)
+            if action in ('up','down'): cursor=max(0,min(len(projects)-1,cursor+(-3 if action=='up' else 3))); continue
+            if index is None: continue
+            cursor=index; current=projects[cursor]
+            if action=='focus': continue
+            key=ord(' ') if action=='toggle' else 10
         if key in (curses.KEY_DOWN, ord('j')): cursor = min(len(projects)-1, cursor+1)
         elif key in (curses.KEY_UP, ord('k')): cursor = max(0, cursor-1)
         elif key == curses.KEY_NPAGE: cursor = min(len(projects)-1, cursor+height)
@@ -1428,6 +1919,7 @@ def labs_screen(win, st: State, script: Path) -> None:
                 'MÉTODO: ' + current['mode'],
                 'ETAPA: ' + (current['step'] or 'guia manual'), '',
                 current['description'],
+                'EXEMPLO: '+step_explanation(st.lookup[current['step']])[1] if current['step'] in st.lookup else '',
                 st.lookup[current['step']].detail if current['step'] in st.lookup else '', '',
                 'LINK UPSTREAM:', current['url'], '',
                 'Projetos independentes. O catálogo não instala nada ao abrir.'
@@ -1712,6 +2204,10 @@ def apps_screen(win, st: State, script: Path):
         key = win.getch()
         if key in (27, ord('q'), ord('Q')):
             return
+        if key==curses.KEY_MOUSE:
+            event=mouse_event()
+            if event and event[0] in ('up','down'): offset+=-3 if event[0]=='up' else 3
+            continue
         if key == ord('/'):
             value = prompt(win, 'Pesquisar nome do pacote:', search)
             if value is not None:

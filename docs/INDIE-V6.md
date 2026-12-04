@@ -77,3 +77,7 @@ Categoria Gaming com LSFG-VK (Qt6), Gamescope, MangoHud, GOverlay, ProtonUp-Qt, 
 ## Revisão Gaming e desempenho
 
 O atalho do Indie Hub ganha ações XDG para abrir Configurar LSFG-VK e o diagnóstico de jogos em terminal. Reinstale/atualize o atalho com `desktop --apply` para receber as ações; não muda menus de sessão. MCP expõe a décima ferramenta `darfinos_gaming_health`, somente leitura. `theme-fish` passa por caminho rápido sem parser de CLI ou leitura do catálogo, diminuindo trabalho por sessão Fish. CI offline agora também está configurado para pushes no branch V6 e executa smoke dos comandos de consulta. O smoke não valida geração de frames nem a GUI Qt6; esses testes requerem GPU, driver, sessão gráfica e licença Steam.
+
+## Experiência TUI V6
+
+65 etapas Bash e 84 entradas Indie receberam títulos e exemplos, mantendo IDs de execução. Busca sem acentos na TUI. Interface principal e catálogo Indie com botões clicáveis; clique no nome foca, caixa marca, duplo clique abre detalhes, roda navega. Clique em Instalar no Indie abre plano; execução exige X e confirmação local. Revisão principal continua com execução pelo teclado. Labs, leitor e lista de pacotes recebem navegação de mouse. Testes offline de metadados e geometria; terminal real, tmux, Termux e interação gráfica ainda precisam de validação.

@@ -844,6 +844,7 @@ detect_distribution() {
   id=$(awk -F= '$1=="ID" {gsub(/["\047]/,"",$2); print tolower($2); exit}' "$file" 2>/dev/null || true)
   case "$id" in
     omarchy) echo omarchy ;;
+    artix) echo artix ;;
     arch|cachyos) if [[ "$marker" == yes ]]; then echo omarchy; else echo "$id"; fi ;;
     *) echo unsupported ;;
   esac
@@ -852,6 +853,9 @@ local_distribution() {
   # Native Termux, not an Arch/Ubuntu proot with inherited environment.
   if [[ -n "${PREFIX:-}" && "$PREFIX" == /data/*/files/usr && -x "$PREFIX/bin/pkg" && "$(command -v pkg || true)" == "$PREFIX/bin/pkg" && ! -f /etc/arch-release ]] && [[ -n "${TERMUX_VERSION:-}" || -x /system/bin/getprop ]]; then
     echo termux; return 0
+  fi
+  if [[ -n "${PD_CONTAINER:-}" || "${container:-}" == proot || "${container:-}" == proot-distro || ( -f /etc/arch-release && "${PREFIX:-}" == /data/*/files/usr ) ]]; then
+    echo proot; return 0
   fi
   local marker=no
   if [[ -d /usr/share/omarchy || -d /opt/omarchy || -f /etc/omarchy-release ]] ||
@@ -865,6 +869,7 @@ local_distribution() {
 compatibility_reason() {
   case "$1" in
     arch) ;;
+    artix|proot) echo "Backend legado bloqueado: use DarfinOS Arch Suite (--suite)." ;;
     termux)
       case "$2" in
         fonts|cli_tools|dev_tools|shells|terminal_extras) ;;
@@ -957,6 +962,7 @@ fi
 DARFINOS_DISTRO=$(local_distribution)
 [[ "$DARFINOS_DISTRO" != unsupported ]] || die "Distribuição não suportada. Consulte --distribution."
 info "Distribuição detectada: $DARFINOS_DISTRO"
+case "$DARFINOS_DISTRO" in artix|proot) die "Use python3 darfinos_suite.py menu. Backend legado bloqueado neste ambiente." ;; esac
 if [[ -n "$ONLY" ]]; then
   IFS=',' read -ra requested_steps <<<"$ONLY"
   for requested in "${requested_steps[@]}"; do
