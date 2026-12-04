@@ -4,6 +4,13 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## DarfinOS Suite 0.1.0 (December 2026)
+
+- Native Go/Bubble Tea suite with opt-in Darsh, workspace navigation/search, read-only Git and Obsidian discovery.
+- Native compact i3 preset; X11 readiness and strict cursor/geometry diagnostics.
+- Native pacman preview, signed-fixture DF4 laboratory and typed diagnostics; experimental system helper 0.2.0 with separate Polkit capability and review actions.
+- No host package commit, stable update channel or automatic helper installation. Manual homologation reported successful by the maintainer; independent logs not supplied.
+
 ## DarfinOS App · Go preview (December 2026)
 
 - Persistent Bubble Tea frontend, searchable module and Indie catalogs, native desktop and Termux profiles.

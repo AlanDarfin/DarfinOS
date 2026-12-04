@@ -1,0 +1,58 @@
+name: DarfinOS · transaction preparation laboratory
+on:
+  pull_request:
+    paths: ['go-app/**', 'tests/native-alpm/**', '.github/workflows/native-transactions.yml']
+  push:
+    branches: [main, 'release/suite-preview', 'feat/go-native-transaction-runner']
+permissions:
+  contents: read
+jobs:
+  coordinator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-app/go.mod
+          cache-dependency-path: go-app/go.sum
+      - run: go test -race -mod=readonly ./internal/transactions
+        working-directory: go-app
+  alpm-laboratory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --needed --noconfirm gcc glibc git tree python util-linux
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile isolated preparation probe
+        run: gcc -std=c11 -Wall -Wextra -Werror tests/native-alpm/prepare_probe.c -lalpm -o /tmp/darfinos-alpm-probe
+      - name: Verify native lock and prepare/release without commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m alpm-test
+          lab=$(mktemp -d /tmp/darfinos-alpm-XXXXXX)
+          mkdir -p "$lab/root" "$lab/db"
+          cp -a /var/lib/pacman/local "$lab/db/"
+          chown -R alpm-test:alpm-test "$lab"
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/host-before
+          find "$lab/db/local" -type f -exec sha256sum {} + | sort > /tmp/lab-before
+          runuser -u alpm-test -- /tmp/darfinos-alpm-probe "$lab"
+          test ! -e "$lab/db/db.lck"
+          printf 'existing-lock\n' > "$lab/db/db.lck"
+          chown alpm-test:alpm-test "$lab/db/db.lck"
+          if runuser -u alpm-test -- /tmp/darfinos-alpm-probe "$lab"; then exit 1; fi
+          grep -Fx existing-lock "$lab/db/db.lck"
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/host-after
+          find "$lab/db/local" -type f -exec sha256sum {} + | sort > /tmp/lab-after
+          python - <<'PY'
+          from pathlib import Path
+          for name in ("host","lab"):
+              assert Path("/tmp/"+name+"-before").read_bytes()==Path("/tmp/"+name+"-after").read_bytes()
+          print("host and laboratory databases unchanged; existing lock preserved")
+          PY

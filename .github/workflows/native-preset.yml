@@ -1,0 +1,44 @@
+name: DarfinOS · native preset on disposable Arch
+on:
+  pull_request:
+  push:
+    branches: [main, 'release/suite-preview', 'feat/go-native-vertical-slice']
+permissions:
+  contents: read
+jobs:
+  native-arch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed go git python i3-wm i3status dmenu chezmoi util-linux
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cd go-app
+          go build -buildvcs=false -mod=readonly -trimpath -o /tmp/darfinos-native .
+      - name: Execute as an unprivileged disposable user
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m -s /bin/bash native-test
+          chmod 755 /tmp/darfinos-native
+          export DARFINOS_ROOT="$GITHUB_WORKSPACE"
+          runuser -u native-test -- env HOME=/home/native-test XDG_CONFIG_HOME=/home/native-test/.config XDG_STATE_HOME=/home/native-test/.local/state DARFINOS_ROOT="$DARFINOS_ROOT" bash -euc '
+            app=/tmp/darfinos-native
+            mkdir -p "$HOME/.config/i3"
+            printf "# original fixture\n" > "$HOME/.config/i3/config"
+            "$app" native plan i3-compacto > /tmp/native-plan.json
+            grep -Fx "# original fixture" "$HOME/.config/i3/config"
+            token=$(python -c "import json;print(json.load(open(\"/tmp/native-plan.json\"))[\"Token\"])")
+            "$app" native apply i3-compacto "$token"
+            grep -F "gaps inner 4" "$HOME/.config/i3/config"
+            "$app" native history > /tmp/native-history.json
+            id=$(python -c "import json;print(json.load(open(\"/tmp/native-history.json\"))[0][\"ID\"])")
+            "$app" native undo-plan "$id" > /tmp/native-undo.json
+            token=$(python -c "import json;print(json.load(open(\"/tmp/native-undo.json\"))[\"Token\"])")
+            "$app" native undo "$id" "$token"
+            grep -Fx "# original fixture" "$HOME/.config/i3/config"
+          '

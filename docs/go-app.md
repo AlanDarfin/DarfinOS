@@ -153,3 +153,41 @@ A central Go abre com o instalador completo (TUI original) em primeiro lugar, pr
 ## Instalador completo: interface compacta
 
 A TUI clássica preserva a instalação, os presets, Labs, perfis, revisão, histórico e recuperação. Por padrão mostra apenas etapas compatíveis; ] alterna as bloqueadas, Tab alterna categorias e F filtra as marcadas. No Termux, os cinco módulos nativos recebem nomes e descrições próprias. A seleção é preservada ao filtrar. A tela principal funciona a partir de 36×14; algumas telas auxiliares ainda exigem mais espaço. A aparência segue a preferência de ícones do app (Nerd Font/ASCII/off, com caixas de seleção textuais como fallback). Nenhuma seleção é executada sem passar pela revisão e confirmação originais.
+
+## Darsh e instalação nativa (desenvolvimento)
+
+A primeira opção abre diretamente o seletor Bubble Tea; `darfinos tui` também abre essa tela. O seleciona presets nativos, com Termux/CachyOS/Omarchy pré-selecionados somente conforme ambiente; demais começam manuais. A prévia é revisada antes de executar. A execução interativa ainda usa o PTY clássico para sudo e prompts arbitrários. `darfinos legacy` continua disponível até a paridade completa. Darsh é o nome do novo perfil Bash do projeto.
+
+### Darsh — DarfinOS Shell
+
+`darfinos darsh` inicia Bash com perfil separado, histórico próprio, Starship Gruvbox, FZF, Zoxide e busca explícita de apps Flatpak. Não altera o shell de login nem comandos de arquivos destrutivos. Helper adaptado de https://github.com/psygreg/sloth-bash/tree/c8ff041033710298043e7c815a0292a1b6e79b99, com licença original em shell/LICENSE.sloth-bash. Não é um fork GitHub independente. Terminal Workspace e explorador pesquisam os candidatos nativos do índice local, sem AUR ou alteração de repositórios. Obsidian CLI requer desktop em execução e registro em Configurações > Geral; `darfinos obsidian help` encaminha ao binário registrado. A Suite ganhou cinco perfis de desktop adicionais, sujeitos à disponibilidade. Archinstall (GPL-3.0) serve de inspiração; a Suite MIT não incorpora seu código. Um fork separado precisará preservar a licença original.
+
+### Arte no terminal
+
+Chafa, quando instalado, renderiza o banner Darsh incluído no projeto em modo símbolos ANSI (sem Kitty/Sixel obrigatório). A arte aparece ao lado do menu em terminais largos (92×18 ou maiores); telas compactas e tema monocromático mantêm o layout simples. O app aceita somente sequências de cor SGR e limita dimensões/tempo de geração. Não há wallpaper sobrepondo texto. Fundos e imagens configuráveis ficam para uma segunda etapa.
+
+## Fatia nativa — branch experimental
+
+O primeiro painel de instalação e `darfinos tui` abrem o fluxo nativo i3-compacto. O catálogo legado continua navegável e somente leitura; nenhuma confirmação chama a TUI Python. Outras mutações ainda estão indisponíveis, não removidas dos scripts originais. Darsh permanece um comando explícito; menu interativo antigo bloqueado. A atualização no startup exige DARFINOS_AUTO_UPDATE=1, além da confiança provisionada. O perfil exige i3, i3status, dmenu_run, i3-sensible-terminal, chezmoi, pacman e repositórios locais, host Arch/CachyOS, HOME padrão e usuário normal. Nenhum pacote, serviço, sessão ou login é modificado. CLI e UI compartilham internal/suite: `darfinos native plan i3-compacto`, `darfinos native apply i3-compacto TOKEN`, `darfinos native history`, `darfinos native undo-plan ID`, `darfinos native undo ID TOKEN`. H abre histórico na interface. Não use sudo. Backups privados em XDG_STATE_HOME/darfinos/native. Antes do commit, C solicita cancelamento; após o commit, aguarda verificação.
+
+Auditoria de compatibilidade, upstreams e matriz de módulos/fluxos: [native-parity.md](native-parity.md).
+
+No Termux host, o menu experimental só apresenta catálogos e diagnóstico auxiliares. A entrada em PRoot e Mobile Home permanece indisponível até migração; não oferece presets desktop. A recuperação do i3 não exige que as ferramentas de renderização continuem instaladas, mas exige host e alvo compatíveis e backup íntegro.
+
+## Planejador nativo de pacotes (preview, sem execução)
+
+O menu desktop Pacotes usa internal/packages em Go, com busca por origem e nome, versões instaladas, prévia de instalação junto a atualização integral, atualização integral isolada (U) e remoção exata (sem cascata). CLI: `darfinos packages search htop`, `darfinos packages installed tree`, `darfinos packages plan install extra/htop`, `darfinos packages plan upgrade`, `darfinos packages plan remove tree`. Apenas repositórios configurados e índices locais. Nenhuma operação -Sy, sudo, AUR, download, remoção ou escrita é executada; o --print do pacman não comprova resolução final de conflitos, remoções implícitas, espaço, hooks ou assinaturas. Metadados declarados são exibidos, não avaliados como shell. O token identifica a prévia, não concede autorização de execução. Configuração e inventários são conferidos antes/depois, lock existente bloqueia; nunca é removido. Não homologado em VM Arch/CachyOS; outros hosts e Proot ficam bloqueados. Próxima fatia: preparação transacional com libalpm/worker privilegiado aprovado, revisão de removals/providers, fila/lock e autenticação nativa; só então liberar execução.
+
+## Etapa 3: preparação transacional
+
+`darfinos packages readiness` informa o estado do mecanismo de execução; não solicita privilégégio nem modifica o sistema. O coordenador experimental está em `internal/transactions`, sem worker produtivo conectado. Veja [contrato e laboratório](transactions.md). Nenhuma execução de pacotes foi habilitada.
+
+## Darsh nativo — perfil opt-in
+
+O launcher agora pertence ao Go, sem Python na inicialização. `darfinos darsh` preserva o diretório atual e abre Bash explícito; `darfinos darsh start --minimal`, `--plain`, `--no-history` oferecem alternativas. `darfinos darsh status` e o painel Go mostram disponibilidade real. `darfinos darsh install --confirm` cria apenas ~/.local/bin/darsh se ausente, `uninstall --confirm` remove somente o launcher gerenciado, preservando histórico, Fish, .bashrc e shell de login. Histórico privado no XDG_STATE_HOME/darfinos-darsh; falha explícita se inseguro, nunca fallback para .bash_history. O menu é diagnóstico e instruções, não terminal embutido. Nenhum pacote instalado automaticamente. Mantido crédito Sloth-Bash. Ambiente Arch-based/Termux auxiliar, não homologação física.
+
+O atalho independente só é oferecido no host Arch-based (shebang /bin/sh); Termux usa `darfinos darsh` diretamente. O teste PTY dedicado verifica diretório atual, perfis, isolamento do histórico, instalação/remoção e preservação dos dotfiles. `--no-history` desliga o histórico da sessão. A remoção do launcher é permitida mesmo quando o ambiente deixa de ser elegível.
+
+## Workspace e revisão autorizada
+
+`darfinos workspace list [DIR]`, `search QUERY [DIR]`, `git [DIR]` e `obsidian` consultam o motor Go compartilhado com a interface. O catálogo de ferramentas permanece separado. O helper de sistema experimental 0.2.0 é opcional; `darfinos packages authorize-capabilities` consulta capacidades; `darfinos packages review-authorized TOKEN MODE [PACOTES...]` revalida uma prévia. Na interface: leia até o final e pressione H. Nenhuma dessas ações inicia commit. Veja [homologação](system-helper-homologation.md).

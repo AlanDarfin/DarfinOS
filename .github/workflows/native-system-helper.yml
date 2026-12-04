@@ -1,0 +1,84 @@
+name: DarfinOS · experimental system helper package
+on:
+  push:
+    branches: [main, 'release/suite-preview', feat/go-native-production-helper, feat/go-native-system-review]
+  pull_request:
+    paths: ['go-app/cmd/transaction-worker/**', 'go-app/internal/transactions/**', 'packaging/experimental/**', 'scripts/build-system-helper.sh', '.github/workflows/native-system-helper.yml']
+permissions:
+  contents: read
+jobs:
+  helper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed go git python polkit dbus util-linux base-devel
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build package as ordinary user
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m helper-test
+          cp -a "$GITHUB_WORKSPACE" /tmp/helper-source
+          chown -R helper-test:helper-test /tmp/helper-source
+          install -d -o helper-test -g helper-test -m 700 /tmp/helper-package
+          runuser -u helper-test -- env HOME=/home/helper-test bash /tmp/helper-source/scripts/build-system-helper.sh /tmp/helper-package
+          cd go-app
+          go test -mod=readonly -c -o /tmp/helper-test ./internal/transactions
+      - name: Install package only inside disposable Arch and check policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          pacman -U --noconfirm /tmp/helper-package/*.pkg.tar.zst
+          pacman -Qo /usr/lib/darfinos/transaction-worker /usr/share/polkit-1/actions/org.darfinos.worker-capabilities.policy
+          test "$(stat -c '%u:%a' /usr/lib/darfinos/transaction-worker)" = 0:755
+          test "$(stat -c '%u:%a' /usr/share/polkit-1/actions/org.darfinos.worker-capabilities.policy)" = 0:644
+          mkdir -p /run/dbus
+          dbus-daemon --system --fork
+          runuser -u polkitd -- /usr/lib/polkit-1/polkitd --no-debug >/tmp/polkit.log 2>&1 &
+          ready=0
+          for attempt in {1..15}; do
+            if pkaction --action-id org.darfinos.worker-capabilities --verbose; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          inventory() { find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | LC_ALL=C sort; }
+          pkaction --action-id org.darfinos.transaction-review --verbose
+          pacman -Qo /usr/share/polkit-1/actions/org.darfinos.transaction-review.policy
+          inventory > /tmp/helper-before
+          if runuser -u helper-test -- /usr/lib/darfinos/transaction-worker --capabilities; then exit 1; fi
+          if /usr/lib/darfinos/transaction-worker --capabilities; then exit 1; fi
+          runuser -u helper-test -- env DARFINOS_TEST_SYSTEM_HELPER=denied /tmp/helper-test -test.run '^TestSystemHelperAuthorizationLab$' -test.v
+          runuser -u helper-test -- env DARFINOS_TEST_SYSTEM_REVIEW=denied /tmp/helper-test -test.run '^TestSystemReviewRealLab$' -test.v
+          cat >/etc/polkit-1/rules.d/49-darfinos-helper-lab.rules <<'RULE'
+          polkit.addRule(function(action, subject) {
+              if (action.id == "org.darfinos.worker-capabilities" && subject.user == "helper-test") return polkit.Result.YES;
+          });
+          RULE
+          authorized=0
+          for attempt in {1..15}; do
+            if runuser -u helper-test -- pkexec --disable-internal-agent /usr/lib/darfinos/transaction-worker --capabilities >/tmp/helper-capabilities.json; then authorized=1; break; fi
+            sleep 1
+          done
+          test "$authorized" = 1
+          # Capability approval does not grant the separate review action.
+          runuser -u helper-test -- env DARFINOS_TEST_SYSTEM_REVIEW=denied /tmp/helper-test -test.run '^TestSystemReviewRealLab$' -test.v
+          cat >/etc/polkit-1/rules.d/50-darfinos-review-lab.rules <<'RULE'
+          polkit.addRule(function(action, subject) {
+              if (action.id == "org.darfinos.transaction-review" && subject.user == "helper-test") return polkit.Result.YES;
+          });
+          RULE
+          sleep 2
+          runuser -u helper-test -- env DARFINOS_TEST_SYSTEM_REVIEW=approved /tmp/helper-test -test.run '^TestSystemReviewRealLab$' -test.v
+          runuser -u helper-test -- env DARFINOS_TEST_SYSTEM_HELPER=approved /tmp/helper-test -test.run '^TestSystemHelperAuthorizationLab$' -test.v
+          if runuser -u helper-test -- pkexec --disable-internal-agent /usr/lib/darfinos/transaction-worker --capabilities --extra; then exit 1; fi
+          if runuser -u helper-test -- pkexec --disable-internal-agent /usr/lib/darfinos/transaction-worker --commit; then exit 1; fi
+          inventory > /tmp/helper-after
+          diff -u /tmp/helper-before /tmp/helper-after
+          pacman -R --noconfirm darfinos-system-helper-preview
+          test ! -e /usr/lib/darfinos/transaction-worker
+          test ! -e /usr/share/polkit-1/actions/org.darfinos.worker-capabilities.policy
+          test ! -e /usr/share/polkit-1/actions/org.darfinos.transaction-review.policy

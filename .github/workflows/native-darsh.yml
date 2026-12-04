@@ -1,0 +1,28 @@
+name: DarfinOS · native Darsh profile
+on:
+  push:
+    branches: [main, 'release/suite-preview', 'feat/darsh-native-profile']
+  pull_request:
+    paths: ['go-app/**', 'shell/**', 'tests/darsh_pty_lab.py', '.github/workflows/native-darsh.yml']
+permissions:
+  contents: read
+jobs:
+  darsh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed go git python bash util-linux
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cd go-app
+          go build -buildvcs=false -mod=readonly -trimpath -o /tmp/darfinos-darsh .
+      - name: Test opt-in lifecycle as ordinary user
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m darsh-test
+          runuser -u darsh-test -- env HOME=/home/darsh-test XDG_STATE_HOME=/home/darsh-test/state DARFINOS_ROOT="$GITHUB_WORKSPACE" python3 tests/darsh_pty_lab.py /tmp/darfinos-darsh

@@ -9,13 +9,15 @@ import sys
 import darfinos_indie as indie
 import darfinos_suite as suite
 
-KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles")
+KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles", "repository", "workspace")
 
 
 def attach(sub):
     for action in ("store-catalog", "store-plan", "store-apply"):
         p = sub.add_parser(action)
         p.add_argument("kind", choices=KINDS)
+        if action == "store-catalog":
+            p.add_argument("--query", default="")
         if action != "store-catalog":
             p.add_argument("ids", nargs="+")
         if action == "store-apply":
@@ -49,7 +51,10 @@ def profile_block(kind, entry, env):
     return ""
 
 
-def catalog(kind):
+def catalog(kind, search=""):
+    if kind in ("repository", "workspace"):
+        import darfinos_workspace as workspace
+        return workspace.catalog(kind, search)
     if kind in ("performance", "styles"):
         import darfinos_profiles as profiles
         return profiles.catalog(kind)
@@ -93,6 +98,9 @@ def catalog(kind):
 
 
 def plan(kind, ids):
+    if kind in ("repository", "workspace"):
+        import darfinos_workspace as workspace
+        return workspace.plan(kind, ids)
     if not ids or len(ids) != len(set(ids)):
         raise ValueError("Seleção vazia ou duplicada.")
     if kind in ("performance", "styles"):
@@ -140,7 +148,7 @@ def plan(kind, ids):
 
 def dispatch(args):
     if args.action == "store-catalog":
-        print(json.dumps(catalog(args.kind), ensure_ascii=False))
+        print(json.dumps(catalog(args.kind, args.query), ensure_ascii=False))
         return 0
     payload, cmds = plan(args.kind, args.ids)
     if args.action == "store-plan":

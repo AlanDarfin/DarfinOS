@@ -19,9 +19,9 @@
 
 ---
 
-## DarfinOS App (Go preview)
+## DarfinOS Suite (Go)
 
-The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. This is a **development preview**, not a stable release.
+The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. The first regular release is 0.1.0. Native package execution on the host remains preview-only.
 
 ```bash
 git clone https://github.com/AlanDarfin/DarfinOS.git
@@ -33,7 +33,7 @@ darfinos
 
 The source installer requires Go 1.24+, Git, Bash, tar and Python 3. CI builds Linux and Android amd64/arm64 binaries, with GitHub/Sigstore provenance on main; the separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
 
-See [app commands, recommendations, packaging and recovery](docs/go-app.md) and [development PR #30](https://github.com/AlanDarfin/DarfinOS/pull/30).
+See [app commands, recommendations, packaging and recovery](docs/go-app.md), [native parity](docs/native-parity.md) and [experimental system helper homologation](docs/system-helper-homologation.md). Darsh and workspace now run natively; package operations on the host remain preview-only. The optional helper is not installed by the normal installer.
 
 ## What is DarfinOS?
 
@@ -41,7 +41,7 @@ DarfinOS is my opinionated **Arch Linux post-installation and customization tool
 
 Think of it as a very personal collection of Linux preferences. My Arch, my ideas, my rules. The installer asks which modules to run instead of assuming you want everything installed. The original technologies are independent projects, and each deserves proper credit.
 
-DarfinOS is still in development. Automated tests cover Python/Bash behavior and a safe Arch container, but **full graphical installation, reboot and recovery remain unverified in a disposable VM**. There is no stable release yet.
+DarfinOS is still in development. Automated tests cover Python/Bash behavior and a safe Arch container, but **full graphical installation, reboot and recovery remain unverified in a disposable VM**. Manual homologation was reported successful by the maintainer on December 4, 2026. Independent VM logs were not provided. The Ed25519 update channel remains unprovisioned.
 
 ## Language / Idioma
 

@@ -1,0 +1,19 @@
+add_newline = false
+command_timeout = 250
+scan_timeout = 25
+format = "[Darsh](bold #fe8019) $directory$git_branch$git_status$cmd_duration$line_break$character"
+[directory]
+style = "bold #fabd2f"
+truncation_length = 4
+truncate_to_repo = false
+[git_branch]
+symbol = "git:"
+style = "#b8bb26"
+[git_status]
+style = "#d79921"
+[cmd_duration]
+min_time = 1000
+style = "#928374"
+[character]
+success_symbol = "[>](bold #fe8019)"
+error_symbol = "[>](bold #fb4934)"

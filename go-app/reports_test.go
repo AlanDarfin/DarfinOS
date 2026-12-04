@@ -12,7 +12,8 @@ func TestReadableTermuxStatus(t *testing.T){
  if strings.Contains(s,"pacman"){t.Fatal("host-only tool",s)}
 }
 func TestCompleteInstallerFirst(t *testing.T){
- for _,mobile:=range []bool{true,false}{r:=routes(mobile)[0];if !r.interactive || r.file!="DarfinOSInstallScript-TUI.py"{t.Fatal(r)}}
+ r:=routes(false)[0];if r.interactive || r.file!="" || len(r.args)!=0{t.Fatal(r)}
+ for _,r:=range routes(true){if r.file==""&&(len(r.args)==0||r.args[0]=="legacy-catalog"||r.args[0]=="desktop"||r.args[0]=="setup"){t.Fatal("host modules on Android",r)}}
 }
 func TestReportHeading(t *testing.T){
  m:=model{width:50,height:15,viewing:true,reportTitle:"Diagnóstico",output:"SISTEMA"}

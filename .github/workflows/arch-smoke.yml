@@ -3,7 +3,7 @@ name: DarfinOS · Smoke real de ambiente Arch
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/x11-smoke-readiness, release/suite-preview]
   workflow_dispatch:
 
 permissions:
@@ -63,7 +63,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: i3-notebook-preview
-          path: i3-notebook-preview/*.png
+          path: |
+            i3-notebook-preview/*.png
+            i3-notebook-preview/*.log
+            i3-notebook-preview/x11-condition
+            i3-notebook-preview/bar-geometry
           if-no-files-found: ignore
       - name: Validar Adwaita Yellow global com GTK3 e GTK4
         env:

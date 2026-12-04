@@ -1,0 +1,14 @@
+package main
+import ("testing";"strings";"github.com/charmbracelet/lipgloss")
+func TestArtSafe(t *testing.T){
+ if safeArt("\x1b[38;5;220m▄\x1b[0m")==""{t.Fatal("valid SGR rejected")}
+ for _,s:=range []string{"\x1b]52;c;AAAA\x07","\x1b[2J","a\r","\x00"}{if safeArt(s)!=""{t.Fatal("unsafe",s)}}
+}
+func TestArtResponsive(t *testing.T){
+ m:=model{width:100,height:24,items:routes(false),art:"▄",prefs:uiPrefs{Theme:"gruvbox"}}
+ if !m.showArt()||!strings.Contains(m.View(),"▄"){t.Fatal("banner missing")}
+ for _,line:=range strings.Split(m.View(),"\n"){if lipgloss.Width(line)>m.width{t.Fatal("width",line)}}
+ m.width=40;if m.showArt()||strings.Contains(m.View(),"▄"){t.Fatal("art in compact mode")}
+}
+
+func TestMissingChafa(t *testing.T){t.Setenv("PATH",t.TempDir());msg:=loadArt(".")();if msg.(artMsg).text!=""{t.Fatal("expected no-art fallback")}}

@@ -22,7 +22,7 @@ MAX_EXPANDED = 160 * 1024 * 1024
 REQUIRED = ("darfinos", "DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py",
             "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py",
             "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py")
-RELEASE_REQUIRED = REQUIRED + ("darfinos_profiles.py", "darfinos_integration.py", "darfinos_mobile.py", "indie-catalog.json", "indie_extras.py", "indie_workflow.py", "indie_tweaks.py")
+RELEASE_REQUIRED = REQUIRED + ("darfinos_profiles.py", "darfinos_integration.py", "darfinos_mobile.py", "indie-catalog.json", "indie_extras.py", "indie_workflow.py", "indie_tweaks.py", "darfinos_workspace.py", "shell/darsh.bash", "shell/LICENSE.sloth-bash", "shell/darsh-starship.toml", "assets/darsh-banner.ppm", "darfinos_native_bridge.py")
 SNAPSHOT = re.compile(r"(?:[a-f0-9]{40}|release-[1-9][0-9]{0,11}-[a-f0-9]{12})")
 
 
@@ -98,7 +98,8 @@ def preview_base(architecture):
     if len(raw)>4*1024*1024: raise ValueError("Lista de releases muito grande.")
     for release in json.loads(raw):
         tag=release.get("tag_name","")
-        if not release.get("draft") and release.get("prerelease") and re.fullmatch(r"v0\.1\.0-rc[0-9]+",tag):
+        eligible=(release.get("prerelease") and re.fullmatch(r"v0\.1\.0-rc[0-9]+",tag)) or (not release.get("prerelease") and tag=="v0.1.0")
+        if not release.get("draft") and eligible:
             names={a.get("name") for a in release.get("assets",[])}
             if "darfinos-preview-"+architecture+".json" in names:
                 return "https://github.com/AlanDarfin/DarfinOS/releases/download/"+tag+"/"
