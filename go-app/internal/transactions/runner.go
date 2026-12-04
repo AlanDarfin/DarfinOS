@@ -31,11 +31,12 @@ type Prepared struct {
  Snapshot string
  Changes []Change
  Notices []string
+ Providers []ProviderSelection
  // Complete means the worker resolved additions, removals and provider choices
  // under its native database lock. It does not mean commit will succeed.
  Complete bool
 }
-type Request struct {Schema int;Mode packages.Mode; Targets []string;Snapshot string}
+type Request struct {Schema int;Mode packages.Mode; Targets []string;Snapshot string;Providers []ProviderSelection}
 type Review struct {ID,Token string;Prepared Prepared;Expires time.Time}
 type Event struct {Schema int;Kind,Message string;Progress int;Final bool}
 type Outcome struct {State string;Verified bool;Recovery string}
@@ -88,11 +89,13 @@ func request(p packages.Plan)(Request,error){
 func splitID(s string)[]string{for i:=range s{if s[i]=='/'{return []string{s[:i],s[i+1:]}}};return nil}
 func validate(r Request,p Prepared)error{
  if p.Schema!=Schema||!p.Complete||p.Mode!=r.Mode||p.Snapshot!=r.Snapshot||len(p.Changes)>20000||len(p.Notices)>128{return ErrReview}
+ if !sameProviders(r.Providers,p.Providers){return ErrReview}
  seen:=map[string]bool{}
  for _,c:=range p.Changes{
   if !pkg.MatchString(c.Name)||!pkg.MatchString(c.Repository)||seen[c.Name]||(c.Before==""&&c.After=="")||(c.Before!=""&&!ver.MatchString(c.Before))||(c.After!=""&&!ver.MatchString(c.After)){return ErrReview}
   seen[c.Name]=true
  }
+ for _,selection:=range r.Providers{found:=false;for _,c:=range p.Changes{if c.Name==selection.Name&&c.Repository==selection.Repository&&c.After==selection.Version{found=true;break}};if !found{return ErrReview}}
  for _,n:=range p.Notices{if len(n)>4096{return ErrReview}}
  if r.Mode==packages.Remove{
   // No cascades or unexpected additions. Exact removal set only.
@@ -105,9 +108,19 @@ func validate(r Request,p Prepared)error{
 func (r *Runner) release(){r.mu.Lock();r.active=false;r.mu.Unlock()}
 func (r *Runner) Prepare(ctx context.Context,p packages.Plan)(Pending,error){
  req,e:=request(p);if e!=nil{return nil,e}
+ return r.prepare(ctx,req)
+}
+func (r *Runner) prepare(ctx context.Context,req Request)(Pending,error){
+ var e error
  if r.worker==nil||r.journal==nil{return nil,ErrUnavailable}
  r.mu.Lock();if r.active{r.mu.Unlock();return nil,ErrBusy};r.active=true;r.mu.Unlock()
- session,e:=r.worker.Prepare(ctx,req);if e!=nil{if session!=nil{if closeErr:=session.Close();closeErr!=nil{return nil,errors.Join(e,closeErr)}};r.release();return nil,e}
+ session,e:=r.worker.Prepare(ctx,clone(req));if e!=nil{
+  if session!=nil{if closeErr:=session.Close();closeErr!=nil{return nil,errors.Join(e,closeErr)}}
+  r.release()
+  var needed *ProviderRequired
+  if errors.As(e,&needed){return nil,r.challenge(req,needed)}
+  return nil,e
+ }
  if session==nil{r.release();return nil,ErrUnavailable}
  fail:=func(e error)(Pending,error){if closeErr:=session.Close();closeErr!=nil{return nil,errors.Join(e,closeErr)};r.release();return nil,e}
  if e=ctx.Err();e!=nil{return fail(e)}

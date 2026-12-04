@@ -42,3 +42,7 @@ Base PR #40, `11f09ae`. Em Arch descartável, o laboratório compila a saída de
 A preparação retorna as adições e remoções finais ou as escolhas de provedores pendentes. Uma nova preparação verifica a escolha explícita contra os candidatos da libalpm. Os hashes da base privada são conferidos ao adquirir o lock e antes de liberá-lo. O teste usa repositórios sintéticos e verifica arquitetura, `Usage`, recusa de índice sem assinatura quando exigida, preservação de lock existente e hashes das bases privadas e do contêiner. A integração roda no CI com a tag Go `alpm_lab`.
 
 O binário distribuído continua em modo de prévia. Download, commit, resolução com repositórios reais, autenticação humana e homologação em VM seguem pendentes.
+
+## Etapa 8 — escolhas de provedor no contrato Go
+
+Base PR #41 cb0d593f: Go, Python, quatro binários, preparação configurada libalpm, Polkit de leitura, worker, preview, preset e smoke aprovados. PR #40 teve falha gráfica anterior, não reproduzida em #41. O coordenador recebe uma resposta tipada de escolhas pendentes, sem sessão de commit, e retorna um desafio de uso único, com prazo, origem/versão exatas e snapshot da solicitação. Nova preparação valida todas as escolhas e a revisão final exige as versões selecionadas. O worker futuro precisa recomputar o snapshot, validar candidatos e liberar o lock antes da pergunta. Nenhuma autenticação/mutação produtiva foi habilitada.
