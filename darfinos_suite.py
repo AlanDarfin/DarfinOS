@@ -502,7 +502,7 @@ def menu():
         kinds=("mobile",) if env["distribution"]=="termux" else ("desktop","setup")
         print("\n1. Perfis "+kinds[0])
         if len(kinds)>1: print("2. Configuração do sistema")
-        else: print("2. Arch PRoot\n3. Silenciar boas-vindas\n4. Teclas extras e MOTD\n5. Acesso ao armazenamento Android\n6. Mobile Home")
+        else: print("2. Arch PRoot\n3. Silenciar boas-vindas\n4. Teclas extras e MOTD\n5. Acesso ao armazenamento Android\n6. Mobile Home\n7. Mobile Desktop (X11)")
         if env["distribution"]!="termux": print("3. Configurações locais · 4. Serviços / init")
         print("D. Diagnóstico · Q. Voltar")
         key=input("> ").strip().lower()
@@ -518,6 +518,9 @@ def menu():
             elif key=="6" and env["distribution"]=="termux":
                 from darfinos_mobile import home
                 home()
+            elif key=="7" and env["distribution"]=="termux":
+                from darfinos_mobile import x11_menu
+                x11_menu()
             elif key=="3":
                 print(json.dumps(settings_report(),ensure_ascii=False,indent=2))
                 name=input("timezone/hostname/locale/keymap (Enter volta): ").strip()
@@ -565,6 +568,8 @@ def main(argv=None):
     p=sub.add_parser("mobile-mode")
     p.add_argument("name",choices=("minimal","terminal","mobile","developer","tablet","desktop","hybrid"))
     p.add_argument("--apply",action="store_true")
+    from darfinos_mobile import attach_x11
+    attach_x11(sub)
     sub.add_parser("doctor")
     sub.add_parser("menu")
     args=parser.parse_args(argv)
@@ -585,6 +590,9 @@ def main(argv=None):
             if args.cmd=="mobile-mode": return mobile.mode(args.name,args.apply)
             data=mobile.features() if args.cmd=="mobile-features" else mobile.device(args.name)
             print(json.dumps(data,ensure_ascii=False,indent=2)); return 0
+        if args.cmd=="x11":
+            from darfinos_mobile import dispatch_x11
+            return dispatch_x11(args)
         if args.cmd=="menu": return menu()
         print(json.dumps(system_report(),ensure_ascii=False,indent=2)); return 0
     except (ValueError,OSError,EOFError) as exc:
