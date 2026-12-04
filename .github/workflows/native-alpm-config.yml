@@ -34,9 +34,6 @@ jobs:
             find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | LC_ALL=C sort
           }
           inventory_hashes > /tmp/darfinos-db-before
-          runuser -u alpm-test -- env TMPDIR=/tmp /tmp/darfinos-alpm-config-test -test.run '^(TestConfiguredALPMPreparation|TestTypedProviderChoices) -test.v
-          inventory_hashes > /tmp/darfinos-db-after
-          diff -u /tmp/darfinos-db-before /tmp/darfinos-db-after
- -test.v
+          runuser -u alpm-test -- env TMPDIR=/tmp /tmp/darfinos-alpm-config-test -test.run '^(TestConfiguredALPMPreparation|TestTypedProviderChoices)$' -test.v
           inventory_hashes > /tmp/darfinos-db-after
           diff -u /tmp/darfinos-db-before /tmp/darfinos-db-after

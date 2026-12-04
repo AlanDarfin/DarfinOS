@@ -7,6 +7,7 @@ import (
  "errors"
  "fmt"
  "path/filepath"
+ "os"
 )
 
 // LabChoiceResult contains no executable session: preparePolicyLab always
@@ -18,6 +19,9 @@ type LabChoiceResult struct {
  Requirements []ProviderRequirement
 }
 func labChoiceSnapshot(base string,policy resolvedPolicy)(string,error){
+ if os.Geteuid()==0{return "",errors.New("laboratório exige usuário comum")}
+ canonical,e:=filepath.EvalSymlinks(base);if _,inside:=labRelative("/tmp",base);e!=nil||!inside||canonical!=base{return "",errors.New("raiz privada inválida")}
+ info,e:=privateLabInfo(base);if e!=nil||!info.IsDir()||info.Mode().Perm()&0077!=0{return "",errors.New("raiz privada inválida")}
  db,e:=labPath(base,policy.DBPath,true);if e!=nil{return "",e}
  h,e:=labDatabaseFingerprint(db);if e!=nil{return "",e}
  return hash([]any{filepath.Clean(base),policy,hex.EncodeToString(h[:])}),nil
