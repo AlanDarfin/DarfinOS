@@ -49,3 +49,22 @@ func TestProductionRemainsBlocked(t *testing.T){
  _,plan:=panelFixture();m:=newModules(".",40,12);m.kind="native-removal";m.busy=false;m.plan=&modulePlan{Native:&plan,Denied:"blocked"}
  next,cmd,_:=m.update(tea.KeyMsg{Type:tea.KeyEnter});if cmd!=nil||next.tx!=nil||next.notice!="blocked"{t.Fatal(next.notice)}
 }
+
+type panelChoiceWorker struct {s *panelSession}
+func(w panelChoiceWorker)Prepare(_ context.Context,r transactions.Request)(transactions.Session,error){
+ if len(r.Providers)==0{return nil,&transactions.ProviderRequired{Snapshot:r.Snapshot,Requirements:[]transactions.ProviderRequirement{{Dependency:"virtual>=1",Candidates:[]transactions.ProviderCandidate{{Repository:"extra",Name:"provider-a",Version:"1-1"},{Repository:"extra",Name:"provider-b",Version:"2-1"}}}}}}
+ w.s.prepared.Providers=r.Providers
+ for _,p:=range r.Providers{w.s.prepared.Changes=append(w.s.prepared.Changes,transactions.Change{Name:p.Name,Repository:p.Repository,After:p.Version})}
+ return w.s,nil
+}
+func TestProviderPanel(t *testing.T){
+ s,plan:=panelFixture();plan.Mode=packages.Install;plan.Targets=[]string{"extra/demo"};s.prepared.Mode=plan.Mode;s.prepared.Changes=[]transactions.Change{{Name:"demo",Repository:"extra",After:"1-1"}}
+ p,cmd:=beginTransaction(transactions.New(panelChoiceWorker{s},panelJournal{}),plan,36,10,uiPrefs{})
+ p,_,_=p.update(cmd());if p.phase!="providers"||s.commits!=0{t.Fatal(p.phase)}
+ p,_,_=p.update(tea.KeyMsg{Type:tea.KeyDown});if !strings.Contains(p.body(),"provider-b"){t.Fatal(p.body())}
+ p,_,_=p.update(tea.WindowSizeMsg{Width:12,Height:4});p,cmd,_=p.update(tea.KeyMsg{Type:tea.KeyEnter});if cmd!=nil||len(p.choices)!=0{t.Fatal("hidden selection")}
+ p,_,_=p.update(tea.WindowSizeMsg{Width:36,Height:10});p,_,_=p.update(tea.KeyMsg{Type:tea.KeyEnd})
+ p,cmd,_=p.update(tea.KeyMsg{Type:tea.KeyEnter});if cmd==nil||p.phase!="preparing"{t.Fatal(p.phase,p.notice)}
+ p,_,_=p.update(cmd());if p.phase!="review"||!strings.Contains(p.body(),"provider-b")||s.commits!=0{t.Fatal(p.body())}
+ p,cmd,_=p.update(tea.KeyMsg{Type:tea.KeyEsc});p,_,_=p.update(cmd());if s.commits!=0||s.closes!=1{t.Fatal(s)}
+}

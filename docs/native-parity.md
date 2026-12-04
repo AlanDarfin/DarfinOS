@@ -235,3 +235,7 @@ PR #38 d4dba05 aprovado. Tela de segunda revisão integrada ao modelo de pacotes
 ## Etapa 6 — fronteira Polkit e configuração
 
 PR #39 4f833d22 aprovado integralmente. Auditoria nativa da política Pacman e probe autorizado somente leitura, sem integração de execução produtiva. Política experimental separada; autenticação humana, configuração integral da libalpm e validação VM continuam pendentes. Não mesclar/publicar.
+
+## Etapas 7–8
+
+PR #41 cb0d593f já implementa a preparação libalpm com política efetiva; todos os checks aprovados. Novo contrato de escolhas de provedores, revisão e teste de drift; execução de host continua bloqueada. Sem merge/release.

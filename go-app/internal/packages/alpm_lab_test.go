@@ -299,3 +299,16 @@ func fixtureDigest(t *testing.T, base string) string {
 	}
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(entries.String())))
 }
+
+func TestTypedProviderChoices(t *testing.T){
+ base,policy:=newALPMFixture(t,"DatabaseOptional")
+ initial,e:=prepareChoiceLab(base,policy,"fixture","darfinos-app-fixture","",nil)
+ if e!=nil||len(initial.Requirements)!=1||initial.Snapshot==""{t.Fatal(initial,e)}
+ sel:=ProviderSelection{Dependency:initial.Requirements[0].Dependency,Repository:"fixture",Name:"darfinos-provider-b",Version:"1-1"}
+ if _,e=prepareChoiceLab(base,policy,"fixture","darfinos-app-fixture","",[]ProviderSelection{sel});e==nil{t.Fatal("accepted no snapshot")}
+ bad:=sel;bad.Version="2-1"
+ if _,e=prepareChoiceLab(base,policy,"fixture","darfinos-app-fixture",initial.Snapshot,[]ProviderSelection{bad});e==nil{t.Fatal("accepted wrong version")}
+ if _,e=prepareChoiceLab(base,policy,"fixture","darfinos-app-fixture",strings.Repeat("a",64),[]ProviderSelection{sel});e==nil{t.Fatal("accepted stale snapshot")}
+ final,e:=prepareChoiceLab(base,policy,"fixture","darfinos-app-fixture",initial.Snapshot,[]ProviderSelection{sel})
+ if e!=nil||len(final.Add)!=3||len(final.Requirements)!=0{t.Fatal(final,e)}
+}
