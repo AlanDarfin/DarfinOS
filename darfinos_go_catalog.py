@@ -9,7 +9,7 @@ import sys
 import darfinos_indie as indie
 import darfinos_suite as suite
 
-KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles", "repository", "workspace")
+KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles", "repository", "workspace", "services")
 
 
 def attach(sub):
@@ -52,6 +52,10 @@ def profile_block(kind, entry, env):
 
 
 def catalog(kind, search=""):
+    if kind == "services":
+        env = suite.environment()
+        blocked = "Serviços de host indisponíveis." if env["guest"] or env["distribution"] not in ("arch", "cachyos", "omarchy", "artix") else ""
+        return {"schema": 1, "distribution": env["distribution"], "steps": [{"id": k, "title": k, "group": env["init"], "description": "Inspeciona o serviço e planos temporários de início/parada.", "packages": [p], "blocked": blocked, "status": "blocked" if blocked else "unknown"} for k,p in sorted(suite.SERVICE_PACKAGES.items())]}
     if kind in ("repository", "workspace"):
         import darfinos_workspace as workspace
         return workspace.catalog(kind, search)
@@ -98,6 +102,29 @@ def catalog(kind, search=""):
 
 
 def plan(kind, ids):
+    if kind == "services":
+        import io
+        from contextlib import redirect_stdout
+        env = suite.environment()
+        rows = {x["id"]: x for x in catalog(kind)["steps"]}
+        if len(ids) != 1 or ids[0] not in rows or rows[ids[0]]["blocked"]:
+            raise ValueError("Selecione um serviço disponível.")
+        ident = ids[0]
+        out = io.StringIO()
+        with redirect_stdout(out):
+            suite.service_report(ident, False)
+        report = out.getvalue()
+        commands = []
+        for action in ("start", "stop"):
+            try:
+                commands.append(shlex.join(suite.service_action_plan(ident, action, env)["command"]))
+            except ValueError as exc:
+                report += "\n" + action + ": " + str(exc)
+        payload = {"schema": 1, "distribution": env["distribution"], "requested": ids, "steps": ids,
+                   "added": [], "warnings": {ident: report}, "packages": {}, "commands": commands,
+                   "denied": "Execução de serviços ainda não migrada.", "note": "Consulta e planos de serviço, sem executar."}
+        payload["token"] = hashlib.sha256(json.dumps([kind, env, payload], sort_keys=True).encode()).hexdigest()
+        return payload, []
     if kind in ("repository", "workspace"):
         import darfinos_workspace as workspace
         return workspace.plan(kind, ids)

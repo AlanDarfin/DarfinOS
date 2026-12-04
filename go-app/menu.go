@@ -31,7 +31,7 @@ func paintSurface(view string,w,h int,p uiPrefs)string{
  pair,ok:=colors[p.Theme];if !ok{pair=colors["gruvbox"]}
  style:=lipgloss.NewStyle().Background(lipgloss.Color(pair[0])).Foreground(lipgloss.Color(pair[1])).Width(w).MaxWidth(w)
  lines:=strings.Split(view,"\n");if len(lines)>h{return view}
- for i,line:=range lines{lines[i]=style.Render(line)}
+ for len(lines)<h{lines=append(lines,"")};for i,line:=range lines{lines[i]=style.Render(line)}
  // Do not insert extra rows before footer (mouse coordinates remain stable).
  return strings.Join(lines,"\n")
 }
