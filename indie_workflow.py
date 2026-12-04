@@ -319,7 +319,10 @@ def desktop_quote(value):
     return '"'+value.replace("\\","\\\\\\\\").replace('"','\\\\"').replace(chr(96),"\\\\"+chr(96)).replace("$","\\\\$").replace("%","%%")+'"'
 
 def desktop_entry(python,script):
-    return MARKER+"[Desktop Entry]\nType=Application\nName=DarfinOS Indie Workstation\nComment=Ferramentas e automações locais\nIcon=utilities-terminal\nTerminal=true\nCategories=System;Utility;\nExec="+desktop_quote(str(python))+" "+desktop_quote(str(script))+" hub\n"
+    prefix=desktop_quote(str(python))+" "+desktop_quote(str(script))
+    return (MARKER+"[Desktop Entry]\nType=Application\nName=DarfinOS Indie Workstation\nComment=Ferramentas e automações locais\nIcon=utilities-terminal\nTerminal=true\nCategories=System;Utility;\nExec="+prefix+" hub\nActions=GamingHealth;LosslessScaling;\n"
+            +"\n[Desktop Action GamingHealth]\nName=Diagnóstico de jogos\nExec="+prefix+" gaming-console\n"
+            +"\n[Desktop Action LosslessScaling]\nName=Configurar LSFG-VK\nExec="+prefix+" launch lsfg-vk --apply\n")
 
 def desktop_install(apply=False):
     if core.distro() not in ("arch","cachyos","omarchy"):
@@ -403,11 +406,12 @@ def gaming_health():
     return {"distribution":platform,"gui":bool(shutil.which("lsfg-vk-ui")),"checks":checks,
             "note":"Instale Lossless Scaling pelo Steam, selecione branch lsfg-vk, configure perfis na GUI. Não muda drivers nem configura a camada. Steam Flatpak requer instalação separada da camada no runtime."}
 
-COMMANDS={"gaming-health","hub","launch","compatibility","desktop","dotfiles-review","dotfiles-sync","game","theme-select","theme-restore","theme-current","theme-fish","theme-hook"}
+COMMANDS={"gaming-console","gaming-health","hub","launch","compatibility","desktop","dotfiles-review","dotfiles-sync","game","theme-select","theme-restore","theme-current","theme-fish","theme-hook"}
 
 def attach(sub):
     sub.add_parser("hub")
     sub.add_parser("gaming-health")
+    sub.add_parser("gaming-console")
     p=sub.add_parser("launch")
     p.add_argument("id",choices=sorted(LAUNCH))
     p.add_argument("--apply",action="store_true")
@@ -443,8 +447,12 @@ def attach(sub):
 def dispatch(args):
     cmd=args.cmd
     if cmd=="hub": return hub()
-    if cmd=="gaming-health":
-        print(json.dumps(gaming_health(),ensure_ascii=False,indent=2)); return 0
+    if cmd in ("gaming-health","gaming-console"):
+        print(json.dumps(gaming_health(),ensure_ascii=False,indent=2))
+        if cmd=="gaming-console" and sys.stdin.isatty():
+            try: input("Enter para fechar...")
+            except (EOFError,KeyboardInterrupt): pass
+        return 0
     if cmd=="launch": return launch(args.id,args.apply)
     if cmd=="desktop": return desktop_install(args.apply)
     if cmd=="game":

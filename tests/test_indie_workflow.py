@@ -9,6 +9,9 @@ class IndieWorkflowTests(unittest.TestCase):
         data=flow.desktop_entry("/usr/bin/python3","/home/u/a b/darfinos_indie.py")
         self.assertIn('Exec="/usr/bin/python3" "/home/u/a b/darfinos_indie.py" hub',data)
         self.assertIn("Terminal=true",data)
+        self.assertIn("[Desktop Action LosslessScaling]",data)
+        self.assertIn("launch lsfg-vk --apply",data)
+        self.assertIn("gaming-console",data)
         with self.assertRaises(ValueError): flow.desktop_entry("/bin/python","x\nExec=bad")
 
     def test_game_blocks_system_services(self):

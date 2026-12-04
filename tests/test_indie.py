@@ -52,7 +52,7 @@ class IndieTests(unittest.TestCase):
     def test_mcp_readonly(self):
         self.assertIsNone(indie.rpc({"jsonrpc":"2.0","method":"notifications/initialized"}))
         r=indie.rpc({"jsonrpc":"2.0","id":1,"method":"tools/list"})
-        self.assertEqual(len(r["result"]["tools"]),9)
+        self.assertEqual(len(r["result"]["tools"]),10)
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in r["result"]["tools"]))
         with mock.patch.object(indie,"plan",return_value={"items":[]}), mock.patch.object(indie,"install") as install:
             data=indie.mcp_call("darfinos_install_module",{"id":"atuin"})
@@ -108,3 +108,17 @@ class IndieTests(unittest.TestCase):
             report=indie.plan(["lsfg-vk"],platform="termux")
         self.assertEqual(report["items"][0]["status"],"blocked")
         check.assert_not_called()
+
+    def test_theme_fast_path_does_not_parse_catalog(self):
+        import indie_workflow as workflow
+        with mock.patch.object(indie,"catalog") as catalog, mock.patch.object(workflow,"theme_fish",return_value=0) as theme:
+            self.assertEqual(indie.main(["theme-fish"]),0)
+        catalog.assert_not_called()
+        theme.assert_called_once_with()
+
+    def test_mcp_gaming_health_only_calls_diagnostic(self):
+        import indie_workflow as workflow
+        with mock.patch.object(workflow,"gaming_health",return_value={"gui":False}) as check, mock.patch.object(indie,"install") as install:
+            self.assertEqual(indie.mcp_call("darfinos_gaming_health",{}),{"gui":False})
+        check.assert_called_once_with()
+        install.assert_not_called()

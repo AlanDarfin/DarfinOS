@@ -296,6 +296,7 @@ TOOLS = {
     "darfinos_install_module": {"id":{"type":"string"}},
     "darfinos_manage_automation": {},
     "darfinos_rollback": {},
+    "darfinos_gaming_health": {},
 }
 
 
@@ -322,6 +323,9 @@ def mcp_call(name,args):
     if name == "darfinos_preview_theme":
         from indie_extras import PALETTES, theme_preview
         return [{"name":name,"palette":theme_preview(name)["palette"]} for name in PALETTES]
+    if name == "darfinos_gaming_health":
+        from indie_workflow import gaming_health
+        return gaming_health()
     if name == "darfinos_manage_automation":
         return task_list()
     if name == "darfinos_rollback":
@@ -380,6 +384,16 @@ def mcp():
 
 
 def main(argv=None):
+    # Fish starts this path on every interactive shell. Do not parse the catalog,
+    # build argument parsers, probe packages or invoke Bash for a fixed palette.
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv == ["theme-fish"]:
+        try:
+            from indie_workflow import theme_fish
+            return theme_fish()
+        except (ValueError,OSError,KeyError,TypeError) as exc:
+            print("DarfinOS Indie theme: "+str(exc),file=sys.stderr)
+            return 2
     parser = argparse.ArgumentParser(description="DarfinOS V6 · Indie Workstation")
     sub = parser.add_subparsers(dest="cmd",required=True)
     p = sub.add_parser("list")
