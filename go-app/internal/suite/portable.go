@@ -54,7 +54,7 @@ func DecodePortable(b []byte)(PortableProfile,error){
  for d.More(){key,e:=d.Token();if e!=nil{return p,e};k,ok:=key.(string);if !ok{return p,fmt.Errorf("chave inválida")};if _,ok=fields[k];ok{return p,fmt.Errorf("chave duplicada: %s",k)};var raw json.RawMessage;if e=d.Decode(&raw);e!=nil{return p,e};if bytes.Equal(raw,[]byte("null")){return p,fmt.Errorf("campo nulo")};fields[k]=raw}
  if _,e=d.Token();e!=nil{return p,e};var trailing any;if d.Decode(&trailing)!=io.EOF{return p,fmt.Errorf("dados após perfil")}
  d=json.NewDecoder(bytes.NewReader(b));d.DisallowUnknownFields()
- if e=d.Decode(&p);e!=nil{return p,e};if len(fields)!=9{return p,fmt.Errorf("campos obrigatórios ausentes")}
+ if e=d.Decode(&p);e!=nil{return p,e};if len(fields)!=10{return p,fmt.Errorf("campos obrigatórios ausentes")};for _,key:=range []string{"schema","kind","profile","revision","compatible","desktop","required_packages","services","managed_files","actions"}{if _,ok:=fields[key];!ok{return p,fmt.Errorf("campo obrigatório ausente: %s",key)}}
  return p,ValidatePortable(p)
 }
 func ReadPortable(path string)(PortableProfile,error){
