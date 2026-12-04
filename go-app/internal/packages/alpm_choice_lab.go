@@ -8,6 +8,9 @@ import (
  "fmt"
  "path/filepath"
  "os"
+ "os/exec"
+ "context"
+ "time"
 )
 
 // LabChoiceResult contains no executable session: preparePolicyLab always
@@ -17,11 +20,16 @@ type LabChoiceResult struct {
  Snapshot string
  Add, Remove []ProviderCandidate
  Requirements []ProviderRequirement
+ Before map[string]string
+}
+func privateChoiceBase(base string)error{
+ if os.Geteuid()==0{return errors.New("laboratório exige usuário comum")}
+ canonical,e:=filepath.EvalSymlinks(base);if _,inside:=labRelative("/tmp",base);e!=nil||!inside||canonical!=base{return errors.New("raiz privada inválida")}
+ info,e:=privateLabInfo(base);if e!=nil||!info.IsDir()||info.Mode().Perm()&0077!=0{return errors.New("raiz privada inválida")}
+ return nil
 }
 func labChoiceSnapshot(base string,policy resolvedPolicy)(string,error){
- if os.Geteuid()==0{return "",errors.New("laboratório exige usuário comum")}
- canonical,e:=filepath.EvalSymlinks(base);if _,inside:=labRelative("/tmp",base);e!=nil||!inside||canonical!=base{return "",errors.New("raiz privada inválida")}
- info,e:=privateLabInfo(base);if e!=nil||!info.IsDir()||info.Mode().Perm()&0077!=0{return "",errors.New("raiz privada inválida")}
+ if e:=privateChoiceBase(base);e!=nil{return "",e}
  db,e:=labPath(base,policy.DBPath,true);if e!=nil{return "",e}
  h,e:=labDatabaseFingerprint(db);if e!=nil{return "",e}
  return hash([]any{filepath.Clean(base),policy,hex.EncodeToString(h[:])}),nil
@@ -45,5 +53,22 @@ func prepareChoiceLab(base string,policy resolvedPolicy,repository,target,expect
    if !found{return empty,fmt.Errorf("versão ou origem do provedor mudou")}
   }
  }
- return LabChoiceResult{Snapshot:before,Add:resolved.Add,Remove:resolved.Remove,Requirements:resolved.ProviderRequirements},nil
+ return LabChoiceResult{Snapshot:before,Add:resolved.Add,Remove:resolved.Remove,Requirements:resolved.ProviderRequirements,Before:resolved.Before},nil
+}
+
+// ResolveConfiguredLab is built only with alpm_lab and never linked into the
+// normal binary. The caller supplies a disposable root, not a host config.
+// The only supported operation is preparation of the synthetic fixture.
+func ResolveConfiguredLab(base,expected string,selections []ProviderSelection)(LabChoiceResult,error){
+ if e:=privateChoiceBase(base);e!=nil{return LabChoiceResult{},e}
+ if _,e:=labPath(base,filepath.Join(base,"pacman.conf"),false);e!=nil{return LabChoiceResult{},e}
+ if _,e:=privateLabInfo(filepath.Join(base,"pacman.conf"));e!=nil{return LabChoiceResult{},e}
+ ctx,cancel:=context.WithTimeout(context.Background(),15*time.Second);defer cancel()
+ cmd:=exec.CommandContext(ctx,"/usr/bin/pacman-conf","--config",filepath.Join(base,"pacman.conf"))
+ cmd.Env=[]string{"PATH=/usr/bin:/bin","LC_ALL=C"}
+ out:=&capBuffer{cap:maxOutput};cmd.Stdout=out
+ if e:=cmd.Run();e!=nil||out.overflow{return LabChoiceResult{},errors.New("configuração de laboratório indisponível")}
+ sections,order,e:=parseConfig(out.buf.String());if e!=nil{return LabChoiceResult{},e}
+ policy,e:=compilePolicy(sections,order);if e!=nil{return LabChoiceResult{},e}
+ return prepareChoiceLab(base,policy,"fixture","darfinos-app-fixture",expected,selections)
 }

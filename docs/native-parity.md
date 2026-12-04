@@ -239,3 +239,7 @@ PR #39 4f833d22 aprovado integralmente. Auditoria nativa da política Pacman e p
 ## Etapas 7–8
 
 PR #41 cb0d593f já implementa a preparação libalpm com política efetiva; todos os checks aprovados. Novo contrato de escolhas de provedores, revisão e teste de drift; execução de host continua bloqueada. Sem merge/release.
+
+## Etapa 9
+
+PR #42 274098be: checks nativos aprovados, smoke X11 virtual falhou no teste de cursor. IPC DF3 de preparação real de laboratório, com escolhas tipadas e prévia final não executável. Worker de host, sessão libalpm mantida durante revisão de commit, autenticação humana e VM ainda B.

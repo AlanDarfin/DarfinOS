@@ -31,7 +31,7 @@ type processSession struct {
  closeErr error
 }
 func (w processWorker) Prepare(ctx context.Context,r Request)(Session,error){
- if w.start==nil||r.Schema!=Schema||!digest.MatchString(r.Snapshot){return nil,ErrUnavailable}
+ if w.start==nil||r.Schema!=Schema||len(r.Providers)!=0||!digest.MatchString(r.Snapshot){return nil,ErrUnavailable}
  target:="-"
  switch r.Mode{
  case packages.Remove:if len(r.Targets)!=1||!pkg.MatchString(r.Targets[0]){return nil,ErrReview};target=r.Targets[0]

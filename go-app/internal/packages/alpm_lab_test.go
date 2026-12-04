@@ -312,3 +312,14 @@ func TestTypedProviderChoices(t *testing.T){
  final,e:=prepareChoiceLab(base,policy,"fixture","darfinos-app-fixture",initial.Snapshot,[]ProviderSelection{sel})
  if e!=nil||len(final.Add)!=3||len(final.Requirements)!=0{t.Fatal(final,e)}
 }
+
+func TestResolverTransportLab(t *testing.T){
+ bin, testbin:=os.Getenv("DARFINOS_TEST_RESOLVER"),os.Getenv("DARFINOS_TEST_RESOLVER_TEST")
+ if bin==""||testbin==""{t.Skip("requires DF3 subprocess binaries")}
+ base,policy:=newALPMFixture(t,"DatabaseOptional")
+ snapshot,e:=labChoiceSnapshot(base,policy);if e!=nil{t.Fatal(e)}
+ cmd:=exec.Command(testbin,"-test.run","^TestResolverIPCRealLab$","-test.v")
+ cmd.Env=append(os.Environ(),"DARFINOS_TEST_RESOLVER_ROOT="+base,"DARFINOS_TEST_RESOLVER_SNAPSHOT="+snapshot)
+ out,e:=cmd.CombinedOutput();t.Log(string(out));if e!=nil{t.Fatal(e)}
+ if !strings.Contains(string(out),"--- PASS: TestResolverIPCRealLab"){t.Fatal("subprocess integration did not run")}
+}

@@ -2,9 +2,9 @@ name: DarfinOS · Configured libalpm preparation
 
 on:
   push:
-    branches: [feat/go-native-alpm-config, feat/go-native-provider-review]
+    branches: [feat/go-native-alpm-config, feat/go-native-provider-review, feat/go-native-resolver-ipc]
   pull_request:
-    paths: ['go-app/internal/packages/**', '.github/workflows/native-alpm-config.yml']
+    paths: ['go-app/internal/packages/**', 'go-app/internal/transactions/**', 'go-app/cmd/alpm-prepare-lab/**', '.github/workflows/native-alpm-config.yml']
 
 permissions:
   contents: read
@@ -24,7 +24,10 @@ jobs:
         working-directory: go-app
         env:
           CGO_ENABLED: '1'
-        run: go test -mod=readonly -tags alpm_lab -c -o /tmp/darfinos-alpm-config-test ./internal/packages
+        run: |
+          go test -mod=readonly -tags alpm_lab -c -o /tmp/darfinos-alpm-config-test ./internal/packages
+          go build -buildvcs=false -mod=readonly -tags alpm_lab -o /tmp/darfinos-resolver ./cmd/alpm-prepare-lab
+          go test -mod=readonly -c -o /tmp/darfinos-resolver-test ./internal/transactions
       - name: Prepare transactions as an ordinary user
         shell: bash
         run: |
@@ -34,6 +37,6 @@ jobs:
             find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | LC_ALL=C sort
           }
           inventory_hashes > /tmp/darfinos-db-before
-          runuser -u alpm-test -- env TMPDIR=/tmp /tmp/darfinos-alpm-config-test -test.run '^(TestConfiguredALPMPreparation|TestTypedProviderChoices)$' -test.v
+          runuser -u alpm-test -- env TMPDIR=/tmp DARFINOS_TEST_RESOLVER=/tmp/darfinos-resolver DARFINOS_TEST_RESOLVER_TEST=/tmp/darfinos-resolver-test /tmp/darfinos-alpm-config-test -test.run '^(TestConfiguredALPMPreparation|TestTypedProviderChoices|TestResolverTransportLab)$' -test.v
           inventory_hashes > /tmp/darfinos-db-after
           diff -u /tmp/darfinos-db-before /tmp/darfinos-db-after

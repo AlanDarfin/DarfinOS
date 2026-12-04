@@ -40,6 +40,7 @@ type labProviderRequirement = ProviderRequirement
 type labPreparation struct {
 	Add, Remove          []labPackage
 	ProviderRequirements []labProviderRequirement
+ Before map[string]string
 }
 
 type labQuestions struct {
@@ -576,5 +577,12 @@ func preparePolicyLab(base string, policy resolvedPolicy, repository, target str
 			}
 		}
 	}
-	return labPreparation{Add: add, Remove: remove}, nil
+	before:=map[string]string{}
+ for _,entry:=range add{
+  name:=C.CString(entry.Name)
+  installed:=C.alpm_db_get_pkg(C.alpm_get_localdb(handle),name)
+  C.free(unsafe.Pointer(name))
+  if installed!=nil{v:=C.GoString(C.alpm_pkg_get_version(installed));if !version.MatchString(v){return labPreparation{},errors.New("versão local inválida")};before[entry.Name]=v}
+ }
+ return labPreparation{Add: add, Remove: remove, Before:before}, nil
 }

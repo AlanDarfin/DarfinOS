@@ -52,13 +52,13 @@ func (p transactionPanel) body()string{
   fmt.Fprintf(&b,"ESCOLHA DE PROVEDOR %d/%d\nDependência: %s\nSelecione explicitamente a origem e versão.\n",len(p.choices)+1,len(p.requirements),q.Dependency)
   c:=q.Candidates[p.candidate];fmt.Fprintf(&b,"\nCandidato %d/%d\n> %s/%s\nVersão: %s\n",p.candidate+1,len(q.Candidates),c.Repository,c.Name,c.Version);return b.String()
  case "preparing":return "Aguardando preparação. Esc solicita cancelamento."
- case "review":
+ case "review","preview-only":
   var b strings.Builder
-  fmt.Fprintf(&b,"REVISÃO FINAL · %s\nExpira: %s\n%d alterações resolvidas\n",p.review.Prepared.Mode,p.review.Expires.Local().Format("15:04:05"),len(p.review.Prepared.Changes))
+  if p.phase=="preview-only"{fmt.Fprintf(&b,"PRÉVIA RESOLVIDA · %s\n%d alterações resolvidas\nSessão liberada; execução indisponível.\n",p.review.Prepared.Mode,len(p.review.Prepared.Changes))}else{fmt.Fprintf(&b,"REVISÃO FINAL · %s\nExpira: %s\n%d alterações resolvidas\n",p.review.Prepared.Mode,p.review.Expires.Local().Format("15:04:05"),len(p.review.Prepared.Changes))}
   for _,c:=range p.review.Prepared.Changes{old,next:=c.Before,c.After;if old==""{old="ausente"};if next==""{next="remover"};fmt.Fprintf(&b,"\n%s/%s\n  %s → %s\n",c.Repository,c.Name,old,next)}
   for _,s:=range p.review.Prepared.Providers{fmt.Fprintf(&b,"\nProvedor de %s:\n  %s/%s · %s\n",s.Dependency,s.Repository,s.Name,s.Version)}
   for _,n:=range p.review.Prepared.Notices{fmt.Fprintf(&b,"\nAviso: %s\n",n)}
-  b.WriteString("\nSem rollback automático. Confirme somente se concordar com todas as alterações.")
+  if p.phase=="preview-only"{b.WriteString("\nNenhum commit autorizado. Esc retorna.")}else{b.WriteString("\nSem rollback automático. Confirme somente se concordar com todas as alterações.")}
   return b.String()
  case "cancelling":return "Liberando sessão. Aguarde o encerramento."
  case "committing","result":
@@ -75,6 +75,8 @@ func (p transactionPanel) update(msg tea.Msg)(transactionPanel,tea.Cmd,bool){
  case tea.WindowSizeMsg:p.width,p.height=v.Width,v.Height;p.offset=min(p.offset,p.bottom())
  case transactionPrepared:
   if p.cancelPrepare!=nil{p.cancelPrepare();p.cancelPrepare=nil}
+  var preview *transactions.ResolvedPreview
+  if errors.As(v.err,&preview)&&v.pending==nil&&p.phase!="cancelling"{p.review=transactions.Review{Prepared:preview.Plan};p.phase="preview-only";p.notice="Prévia somente leitura; execução indisponível.";p.offset=0;return p,nil,false}
   var challenge *transactions.ChoiceChallenge
   if errors.As(v.err,&challenge)&&p.phase!="cancelling"&&v.pending==nil{p.challenge=challenge;p.requirements=challenge.Requirements();p.choices=nil;p.candidate=0;p.offset=0;p.phase="providers";p.notice="Nenhum commit iniciado. Enter seleciona o provedor.";return p,nil,false}
   if v.err!=nil||v.pending==nil{p.phase="result";p.notice="Preparação não concluída; nenhuma execução iniciada.";if v.err!=nil{p.notice+=" "+safeText(v.err.Error())};return p,nil,false}
@@ -99,7 +101,7 @@ func (p transactionPanel) update(msg tea.Msg)(transactionPanel,tea.Cmd,bool){
    case "preparing":if p.cancelPrepare!=nil{p.cancelPrepare()};p.phase="cancelling";return p,nil,false
    case "providers":p.phase="result";p.challenge=nil;p.notice="Escolha cancelada; nenhuma transação iniciada.";p.offset=0;return p,nil,false
    case "review":p.phase="cancelling";q:=p.pending;return p,func()tea.Msg{return transactionCancelled{q.Cancel()}},false
-   case "result":return p,nil,true
+   case "result","preview-only":return p,nil,true
    default:p.notice="Operação ativa; não encerre durante o commit.";return p,nil,false
    }
   }
@@ -128,6 +130,6 @@ func (p transactionPanel) view()string{
  if p.width<24||p.height<6{return b.String()+fit("Amplie o terminal",w)}
  lines:=p.lines();start:=min(p.offset,p.bottom());for _,line:=range lines[start:min(len(lines),start+p.page())]{b.WriteString(fit(line,w)+"\n")}
  b.WriteString(pal.muted().Render(fit(safeText(p.notice),w))+"\n")
- footer:="Esc cancelar · ↑↓ rolar";switch p.phase{case "providers":footer="↑↓ escolha · End · Enter · Esc";case "review":footer="A confirmar · End final · Esc";case "committing","cancelling":footer="Operação ativa · ↑↓ rolar";case "result":footer="Esc voltar · ↑↓ rolar"}
+ footer:="Esc cancelar · ↑↓ rolar";switch p.phase{case "providers":footer="↑↓ escolha · End · Enter · Esc";case "review":footer="A confirmar · End final · Esc";case "committing","cancelling":footer="Operação ativa · ↑↓ rolar";case "result","preview-only":footer="Esc voltar · ↑↓ rolar"}
  b.WriteString(pal.muted().Render(fit(footer,w)));return b.String()
 }
