@@ -36,3 +36,7 @@ Detecta OpenRC, runit, s6, dinit; se ambíguo não executa ações relacionadas 
 ## Integração ao instalador
 
 Tecla S na TUI principal abre Arch Suite, e `install.sh --suite desktop list` oferece CLI. `--dry-run` bloqueia o menu mutável. Backend legado reconhece Artix e PRoot, bloqueando todos os módulos antigos por segurança. O perfil terminal_extras do Termux cria ~/.hushlogin sem sobrescrever arquivo existente, instala configuração Fastfetch compacta isolada, saudação Fish e funções arch-enter/arch-list, com backup pelo mecanismo existente. Reabra uma sessão para aplicar. A configuração não desativa outros scripts de saudação pessoais, que podem precisar de revisão. Não altera teclas extras ainda.
+
+## Mobile e configurações locais
+
+12 perfis de bolso, incluindo backup, consulta/documentação e calculadora/calendário/QR. `mobile-config --apply` ajusta apenas extra-keys de Termux e silencia MOTD, preservando as outras propriedades e um backup. Se houver linhas continuadas, solicita revisão manual. `storage-access --apply` solicita a permissão Android explicitamente. `settings` inspeciona configuração local; `configure timezone America/Fortaleza` apresenta prévia; `--apply` confirma alteração. Hostname, locale UTF-8 já gerado e keymap também são suportados em host Arch com systemd. As demais distribuições permanecem somente leitura para essas quatro opções. Bootloader, partições, criptografia, usuários, swap e alterações profundas continuam fora de aplicação automática. Não confundir perfis com uma instalação do zero via Archinstall.

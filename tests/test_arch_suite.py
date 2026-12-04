@@ -45,3 +45,21 @@ class SuiteTests(unittest.TestCase):
         self.assertGreaterEqual(len(suite.profiles("desktop")),20)
         self.assertGreaterEqual(len(suite.profiles("setup")),20)
         self.assertGreaterEqual(len(suite.profiles("mobile")),8)
+
+    def test_mobile_keys_preserve_other_settings(self):
+        text="# user\nterminal-margin-horizontal=5\nextra-keys = [['ESC']]\n"
+        new=suite.merge_mobile_keys(text)
+        self.assertIn("terminal-margin-horizontal=5",new)
+        self.assertEqual(new.count("extra-keys ="),1)
+        self.assertEqual(suite.merge_mobile_keys(new),new)
+        with self.assertRaises(ValueError): suite.merge_mobile_keys("extra-keys = [\\\n['ESC']]\n")
+
+    def test_settings_block_artix_guest_and_omarchy(self):
+        for env in (self.env("artix","openrc"),self.env("arch","none",True),self.env("omarchy")):
+            with self.assertRaises(ValueError): suite.settings_plan("hostname","test",env)
+        with self.assertRaises(ValueError): suite.settings_plan("hostname","bad;name",self.env())
+
+    def test_settings_preview_no_mutation(self):
+        with mock.patch.object(suite,"settings_plan",return_value={"command":["sudo","hostnamectl","set-hostname","new"]}),mock.patch.object(suite,"run") as run:
+            self.assertEqual(suite.settings_apply("hostname","new",False),0)
+        run.assert_not_called()

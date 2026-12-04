@@ -75,6 +75,9 @@ MOBILE={
  "android":("Integração Android","termux-api termux-tools termux-services"),
  "shell":("Shells e produtividade","fish zsh starship zoxide fzf"),
  "proot":("Ambientes Linux","proot proot-distro"),
+ "backup":("Backup e armazenamento","restic rclone rsync ncdu"),
+ "reference":("Consulta e documentação","man tldr w3m lynx translate-shell"),
+ "pocket":("Ferramentas de bolso","bc units calcurse qrencode openssl"),
 }
 ARCHIVES={
  "aarch64":"dabc2382ddcb725969cf7b9e2f3b102ec862ea6e0294198a30c71e9a4b837f81",
@@ -154,10 +157,25 @@ def inventory(env):
     installed={line.split("\t",1)[0] for line in r.stdout.splitlines() if line.endswith("\tinstall ok installed")} if native else set(r.stdout.splitlines())
     return available,installed
 
+MOBILE_DETAILS={
+ "essentials":"Busca e navegação, Git, SSH, multiplexação e arquivos. Ex.: rg texto ou tmux.",
+ "files":"Documentos, PDFs, imagens e arquivos compactados. Ex.: yazi ou pdftotext.",
+ "network":"Diagnóstico de DNS, rotas e conexões autorizadas. Ex.: dig example.org.",
+ "development":"Compiladores, linguagens e editor. Ex.: python ou nvim.",
+ "media":"Conversão de mídia e imagens locais. Ex.: ffmpeg -i video.mp4 audio.mp3.",
+ "productivity":"Notas Markdown, RSS, tarefas e SQLite. Ex.: glow README.md.",
+ "android":"Integração Android; Termux:API requer app compatível e permissões. Nenhum daemon é iniciado.",
+ "shell":"Fish, Zsh, Starship e navegação rápida; não troca shell padrão.",
+ "proot":"Motor PRoot e gerenciador de distribuições. Ex.: proot install na Suite.",
+ "backup":"Backups e inspeção de armazenamento. Ex.: ncdu HOME; revise antes de excluir.",
+ "reference":"Manuais, leitura web textual e consulta de comandos. Ex.: tldr tar.",
+ "pocket":"Calculadora, conversão, calendário e QR local. Ex.: bc ou calcurse.",
+}
+
 def profiles(kind):
     source={"desktop":DESKTOPS,"setup":PROFILES,"mobile":MOBILE}.get(kind)
     if source is None: raise ValueError("Categoria desconhecida")
-    return [{"id":key,"title":val[0],"packages":val[1].split(),"detail":val[2] if len(val)>2 else "Ferramentas opcionais de bolso."} for key,val in source.items()]
+    return [{"id":key,"title":val[0],"packages":val[1].split(),"detail":val[2] if len(val)>2 else MOBILE_DETAILS[key]} for key,val in source.items()]
 
 def group_packages(group,available):
     r=query(["pacman","-Sgq",group])
@@ -207,6 +225,13 @@ def mobile_only():
     if env["distribution"]!="termux" or os.geteuid()==0: raise ValueError("Use Termux nativo sem root.")
     return env
 
+def ensure_hushlogin():
+    p=Path.home()/".hushlogin"
+    if p.is_symlink() or (p.exists() and not p.is_file()): raise ValueError("Arquivo de login inseguro")
+    if not p.exists():
+        fd=os.open(p,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+        os.close(fd)
+
 def quiet_login(apply=False):
     mobile_only()
     p=Path.home()/".hushlogin"
@@ -215,8 +240,7 @@ def quiet_login(apply=False):
     if p.is_symlink() or (p.exists() and not p.is_file()): raise ValueError("Arquivo de login inseguro")
     if p.exists(): return 0
     if not confirm("SILENCIAR"): return 1
-    fd=os.open(p,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
-    os.close(fd)
+    ensure_hushlogin()
     return 0
 
 def proot_arch(arch):
@@ -312,6 +336,117 @@ def system_report():
             checks[name]=r.stdout[:6000] if r and not r.returncode else "indisponível"
     return {"environment":env,"checks":checks,"note":"Somente leitura. Locale, timezone, bootloader, usuários e discos não são alterados."}
 
+
+KEYS="extra-keys = [['ESC','TAB','CTRL','ALT','LEFT','DOWN','RIGHT'],['/','-','HOME','UP','END','PGUP','PGDN']]"
+
+def merge_mobile_keys(text):
+    """Replace just the extra-keys property; reject continuation ambiguity."""
+    lines=text.splitlines(keepends=True)
+    if any(line.rstrip("\r\n").endswith("\\") for line in lines):
+        raise ValueError("termux.properties contém continuação de linha; revise manualmente")
+    matches=[i for i,line in enumerate(lines) if re.match(r"^\s*extra-keys\s*[:=]",line)]
+    if len(matches)>1: raise ValueError("Há múltiplas definições extra-keys; revise manualmente")
+    if matches:
+        lines[matches[0]]=KEYS+"\n"
+    else:
+        if lines and not lines[-1].endswith("\n"): lines[-1]+="\n"
+        lines.append(KEYS+"\n")
+    return "".join(lines)
+
+def safe_owned_file(path):
+    home=Path.home()
+    relative=path.relative_to(home)
+    for n in range(1,len(relative.parts)+1):
+        if home.joinpath(*relative.parts[:n]).is_symlink(): raise ValueError("Link simbólico preservado")
+    if path.exists() and (not path.is_file() or path.stat().st_uid!=os.getuid()): raise ValueError("Arquivo não regular ou externo")
+    return path
+
+def write_config(path,content):
+    safe_owned_file(path)
+    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    backup=path.with_name(path.name+".pre-darfinos-suite")
+    safe_owned_file(backup)
+    if path.exists() and path.read_text(encoding="utf-8")==content: return
+    if path.exists() and not backup.exists():
+        with path.open("rb") as src, backup.open("xb") as dst: shutil.copyfileobj(src,dst)
+        backup.chmod(0o600)
+    fd,name=tempfile.mkstemp(prefix=".darfinos-",dir=path.parent)
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as f: f.write(content)
+        Path(name).replace(path)
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+def mobile_config(apply=False):
+    mobile_only()
+    path=safe_owned_file(Path.home()/".termux/termux.properties")
+    old=path.read_text(encoding="utf-8") if path.exists() else ""
+    config=merge_mobile_keys(old)
+    print(json.dumps({"motd":"~/.hushlogin","properties":str(path),"extra_keys":KEYS,
+          "note":"Mantém as demais propriedades; backup único antes de alterar. Nenhum acesso ao armazenamento compartilhado solicitado."},ensure_ascii=False,indent=2))
+    if not apply: return 0
+    if not confirm("MOBILE"): return 1
+    if (path.read_text(encoding="utf-8") if path.exists() else "")!=old: raise ValueError("Configuração mudou; revise novamente")
+    ensure_hushlogin()
+    write_config(path,config)
+    if shutil.which("termux-reload-settings"): run(["termux-reload-settings"])
+    return 0
+
+def storage_access(apply=False):
+    mobile_only()
+    print("termux-setup-storage solicita permissão Android e cria atalhos em ~/storage.")
+    if not apply: return 0
+    if not confirm("ARMAZENAMENTO"): return 1
+    return run(["termux-setup-storage"])
+
+def settings_report():
+    env=environment()
+    checks={}
+    for name,argv in (("hostname",["hostname"]),("locale",["locale"]),("timezone",["date","+%Z %z"]),("keymap",["localectl","status"]),("bootloader",["bootctl","status","--no-pager"])):
+        if name in ("keymap","bootloader") and env["init"]!="systemd": continue
+        if shutil.which(argv[0]):
+            r=query(argv)
+            checks[name]=r.stdout[:6000] if r and not r.returncode else "indisponível"
+    return {"environment":env,"settings":checks,
+        "guided":["timezone","hostname","locale","keymap","users","bootloader","disk","encryption","swap"],
+        "note":"Bootloader, usuários, partições, criptografia e swap: inspeção/guia, sem mutação. Locale/timezone/hostname/keymap aplicáveis apenas em host Arch systemd nesta fase."}
+
+def settings_plan(name,value,env=None):
+    env=environment() if env is None else env
+    if env["distribution"]!="arch" or env["init"]!="systemd" or env["guest"]: raise ValueError("Alteração disponível apenas no host Arch/systemd; preserve configuração das demais distribuições.")
+    if name=="timezone":
+        if not re.fullmatch(r"[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+){0,3}",value) or not (Path("/usr/share/zoneinfo")/value).is_file(): raise ValueError("Timezone não encontrado")
+        old=query(["timedatectl","show","-p","Timezone","--value"])
+        command=["sudo","timedatectl","set-timezone",value]
+    elif name=="hostname":
+        if not re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?",value): raise ValueError("Hostname inválido")
+        old=query(["hostnamectl","--static"])
+        command=["sudo","hostnamectl","set-hostname",value]
+    elif name=="locale":
+        if not re.fullmatch(r"[a-zA-Z]{2,3}_[a-zA-Z]{2,3}\.UTF-8",value): raise ValueError("Locale UTF-8 inválido")
+        installed=query(["locale","-a"])
+        if not installed or installed.returncode or value.lower().replace("-","") not in [x.lower().replace("-","") for x in installed.stdout.splitlines()]: raise ValueError("Locale ainda não gerado; revise /etc/locale.gen e locale-gen manualmente")
+        old=query(["localectl","status"])
+        command=["sudo","localectl","set-locale","LANG="+value]
+    elif name=="keymap":
+        if not TOKEN.fullmatch(value): raise ValueError("Keymap inválido")
+        available=query(["localectl","list-keymaps"])
+        if not available or available.returncode or value not in available.stdout.splitlines(): raise ValueError("Keymap não encontrado")
+        old=query(["localectl","status"])
+        command=["sudo","localectl","--no-convert","set-keymap",value]
+    else: raise ValueError("Configuração desconhecida")
+    if not old or old.returncode: raise ValueError("Não foi possível consultar a configuração anterior")
+    return {"environment":env,"setting":name,"before":old.stdout.strip(),"after":value,"command":command,
+            "note":"Altera somente a opção escolhida. Guarde o valor anterior para reversão manual."}
+
+def settings_apply(name,value,apply=False):
+    report=settings_plan(name,value)
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    if not apply: return 0
+    if not confirm("CONFIGURAR"): return 1
+    if settings_plan(name,value)!=report: raise ValueError("Estado mudou; revise novamente")
+    return run(report["command"])
+
 def menu():
     if not sys.stdin.isatty(): raise ValueError("Menu requer terminal")
     env=environment()
@@ -320,7 +455,8 @@ def menu():
         kinds=("mobile",) if env["distribution"]=="termux" else ("desktop","setup")
         print("\n1. Perfis "+kinds[0])
         if len(kinds)>1: print("2. Configuração do sistema")
-        else: print("2. Arch PRoot\n3. Silenciar boas-vindas")
+        else: print("2. Arch PRoot\n3. Silenciar boas-vindas\n4. Teclas extras e MOTD\n5. Acesso ao armazenamento Android")
+        if env["distribution"]!="termux": print("3. Configurações locais · 4. Serviços / init")
         print("D. Diagnóstico · Q. Voltar")
         key=input("> ").strip().lower()
         if key in ("q","0",""): return 0
@@ -330,6 +466,16 @@ def menu():
                 action=input("Arch [install/list/enter/update]: ").strip()
                 proot_action(action,action in ("install","update"))
             elif key=="3" and env["distribution"]=="termux": quiet_login(True)
+            elif key=="4" and env["distribution"]=="termux": mobile_config(True)
+            elif key=="5" and env["distribution"]=="termux": storage_access(True)
+            elif key=="3":
+                print(json.dumps(settings_report(),ensure_ascii=False,indent=2))
+                name=input("timezone/hostname/locale/keymap (Enter volta): ").strip()
+                if name: settings_apply(name,input("Novo valor: ").strip(),True)
+            elif key=="4":
+                print("Serviços: "+", ".join(SERVICE_PACKAGES))
+                name=input("Serviço (Enter volta): ").strip()
+                if name: service_report(name,False)
             elif key in ("1","2") and int(key)<=len(kinds):
                 kind=kinds[int(key)-1]
                 for p in profiles(kind): print(p["id"],"·",p["title"],"·",p["detail"])
@@ -353,6 +499,14 @@ def main(argv=None):
     p=sub.add_parser("service")
     p.add_argument("name",choices=sorted(SERVICE_PACKAGES))
     p.add_argument("--apply",action="store_true")
+    for name in ("mobile-config","storage-access"):
+        p=sub.add_parser(name)
+        p.add_argument("--apply",action="store_true")
+    sub.add_parser("settings")
+    p=sub.add_parser("configure")
+    p.add_argument("name",choices=("timezone","hostname","locale","keymap"))
+    p.add_argument("value")
+    p.add_argument("--apply",action="store_true")
     sub.add_parser("doctor")
     sub.add_parser("menu")
     args=parser.parse_args(argv)
@@ -363,6 +517,10 @@ def main(argv=None):
         if args.cmd=="proot": return proot_action(args.action,args.apply)
         if args.cmd=="quiet-login": return quiet_login(args.apply)
         if args.cmd=="service": return service_report(args.name,args.apply)
+        if args.cmd=="mobile-config": return mobile_config(args.apply)
+        if args.cmd=="storage-access": return storage_access(args.apply)
+        if args.cmd=="settings": print(json.dumps(settings_report(),ensure_ascii=False,indent=2)); return 0
+        if args.cmd=="configure": return settings_apply(args.name,args.value,args.apply)
         if args.cmd=="menu": return menu()
         print(json.dumps(system_report(),ensure_ascii=False,indent=2)); return 0
     except (ValueError,OSError,EOFError) as exc:
