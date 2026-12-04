@@ -16,6 +16,9 @@ import (
 // LabChoiceResult contains no executable session: preparePolicyLab always
 // releases the transaction before returning. The snapshot binds the next
 // preparation to the exact private database and effective policy.
+type LabFailure struct{Stage,Code string}
+func(e *LabFailure)Error()string{return e.Stage+"/"+e.Code}
+
 type LabChoiceResult struct {
  Snapshot string
  Add, Remove []ProviderCandidate
@@ -95,7 +98,7 @@ func HoldConfiguredLab(base,expected string,selections []ProviderSelection,revie
   for _,s:=range selections{found:=false;for _,p:=range r.Add{if p.Repository==s.Repository&&p.Name==s.Name&&p.Version==s.Version{found=true;break}};if !found{return errors.New("versão do provedor mudou")}}
   return review(toResult(r),func()error{
    currentPolicy,e:=readLabPolicy(base);if e!=nil{return e}
-   snapshot,e:=labChoiceSnapshot(base,currentPolicy);if e!=nil||snapshot!=expected{return errors.New("política ou índice mudou durante revisão")}
+   snapshot,e:=labChoiceSnapshot(base,currentPolicy);if e!=nil||snapshot!=expected{return &LabFailure{Stage:"review",Code:"review-changed"}}
    return commit()
   })
  })

@@ -60,3 +60,7 @@ O CI compila o subprocesso DF3 e executa o coordenador real como usuário comum,
 ## Etapa 10 — sessão mantida para revisão
 
 Base PR #43 885bbf42, todos os checks aprovados (inclusive smoke 47427259663 e integração 47427259665). DF4 é protocolo de laboratório com sessão libalpm mantida sob lock até confirmação ou EOF. O worker recusa root, usa raiz privada e alvo sintético fixo, inclui atualização dos repositórios da fixture e valida snapshot, escolha de provedor e digest da revisão antes de commit. O reconhecimento final só sai após verificação e liberação do handle. O CI gera arquivos de pacote assinados e chave temporária de laboratório, sem alterar políticas/chaves do host, e testa cancelamento e commit das dependências e do provedor escolhido. A sessão não é conectada ao binário distribuído. Autenticação humana, helper de host, operações genéricas e VMs continuam pendentes. Não mesclar/publicar.
+
+## Etapa 11 — diagnóstico DF4 isolado
+
+Base #44 2e1b703a: [CI real](https://github.com/AlanDarfin/DarfinOS/actions/runs/47429315636/job/145378105690) executou TestHeldTransactionLab e TestHeldIPCRealLab sem skip. Nesta branch: diagnóstico estruturado etapa/código, stdout JSON, erros sanitizados, distinção de EOF pré-revisão e commit não comprovado; testes EOF, expiração e lock externo na fixture. CI desta revisão pendente; VM pendente; não publicado. X11 separado. Host somente prévia até homologação de helper compilado e Polkit real em Arch/CachyOS.

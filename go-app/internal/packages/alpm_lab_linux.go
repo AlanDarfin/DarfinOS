@@ -478,7 +478,7 @@ func preparePolicyLabReview(base string, policy resolvedPolicy, repository, targ
 	*context = C.uintptr_t(stateID)
 	defer func() {
 		if C.alpm_release(handle) != 0 {
-			err = errors.Join(err, labError(handle, "falha ao liberar o handle"))
+			err = errors.Join(&LabFailure{Stage:"release",Code:"release-failed"},err)
 			result = labPreparation{}
 		}
 	}()
@@ -506,11 +506,12 @@ func preparePolicyLabReview(base string, policy resolvedPolicy, repository, targ
 		return labPreparation{}, errors.New("repositório alvo sem permissão de instalação")
 	}
 	if C.alpm_trans_init(handle, 0) != 0 {
+		if C.alpm_errno(handle)==C.ALPM_ERR_HANDLE_LOCK{return labPreparation{}, &LabFailure{Stage:"prepare",Code:"database-busy"}}
 		return labPreparation{}, labError(handle, "lock da transação")
 	}
 	defer func() {
 		if C.alpm_trans_release(handle) != 0 {
-			err = errors.Join(err, labError(handle, "falha ao liberar a transação"))
+			err = errors.Join(&LabFailure{Stage:"release",Code:"release-failed"},err)
 			result = labPreparation{}
 		}
 	}()
@@ -598,7 +599,7 @@ func preparePolicyLabReview(base string, policy resolvedPolicy, repository, targ
  if review!=nil{
   commit:=func()error{
    if committing{return errors.New("commit repetido")}
-   if e:=unchanged();e!=nil{return e}
+   if e:=unchanged();e!=nil{return &LabFailure{Stage:"review",Code:"review-changed"}}
    // No unreviewed removals or packages outside the synthetic fixture.
    if len(remove)!=0||len(add)!=3||len(before)!=0{return errors.New("transação fora da fixture")}
    allowed:=map[string]bool{"darfinos-app-fixture":true,"darfinos-dependency":true}
@@ -608,13 +609,13 @@ func preparePolicyLabReview(base string, policy resolvedPolicy, repository, targ
    var details *C.alpm_list_t
    status:=C.alpm_trans_commit(handle,&details)
    if details!=nil{C.alpm_list_free(details)}
-   if status!=0{return labError(handle,"commit do laboratório")}
-   if state.err!=nil||state.unresolvable{return errors.New("decisão inesperada no commit")}
+   if status!=0{return &LabFailure{Stage:"commit",Code:"commit-failed"}}
+   if state.err!=nil||state.unresolvable{return &LabFailure{Stage:"commit",Code:"commit-failed"}}
    for _,a:=range add{
     name:=C.CString(a.Name)
     installed:=C.alpm_db_get_pkg(C.alpm_get_localdb(handle),name)
     C.free(unsafe.Pointer(name))
-    if installed==nil||C.GoString(C.alpm_pkg_get_version(installed))!=a.Version{return errors.New("verificação local falhou")}
+    if installed==nil||C.GoString(C.alpm_pkg_get_version(installed))!=a.Version{return &LabFailure{Stage:"verify",Code:"verify-failed"}}
    }
    return nil
   }
