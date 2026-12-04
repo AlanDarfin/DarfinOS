@@ -27,3 +27,15 @@ class RecommendationsTests(unittest.TestCase):
             self.assertEqual(cmds[1][0:4],["flatpak","remote-add","--user","--if-not-exists"])
             self.assertEqual(report["token"],r.plan(["flathub"])[0]["token"])
             with self.assertRaises(ValueError): r.plan(["multilib"])
+
+    def test_multilib_edit(self):
+        raw=b"[options]\nColor\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n"
+        self.assertEqual(r.multilib_edit(raw),b"[options]\nColor\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n")
+        with self.assertRaises(ValueError): r.multilib_edit(b"#[multilib]\n#Include = /custom\n")
+    def test_multilib_review(self):
+        f=fact();f["multilib_digest"]="a"*64
+        with patch.object(r,"facts",return_value=f):
+            report,cmds=r.plan(["multilib"])
+            self.assertIn("sudo pacman -Syu",report["commands"])
+            self.assertEqual(cmds[0][-1],"a"*64)
+            with self.assertRaises(ValueError): r.plan(["multilib","flathub"])

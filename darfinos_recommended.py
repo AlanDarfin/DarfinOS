@@ -3,6 +3,10 @@
 import argparse
 import hashlib
 import json
+import re
+import tempfile
+import uuid
+import os
 from pathlib import Path
 import shlex
 import shutil
@@ -12,6 +16,61 @@ import sys
 import darfinos_suite as suite
 
 FLATHUB = "https://flathub.org/repo/flathub.flatpakrepo"
+PACMAN_CONF = Path("/etc/pacman.conf")
+
+
+def multilib_edit(raw):
+    # Accept only the stock commented section, never rewrite arbitrary mirrors.
+    pattern = rb"(?m)^([ \t]*)#[ \t]*\[multilib\][ \t]*\r?\n([ \t]*)#[ \t]*Include[ \t]*=[ \t]*/etc/pacman\.d/mirrorlist[ \t]*\r?$"
+    if re.search(rb"(?m)^[ \t]*\[multilib\]", raw):
+        raise ValueError("Multilib já configurado.")
+    changed, count = re.subn(pattern, lambda m: m.group(1)+b"[multilib]\n"+m.group(2)+b"Include = /etc/pacman.d/mirrorlist", raw)
+    if count != 1:
+        raise ValueError("Seção multilib não padronizada; revise manualmente.")
+    return changed
+
+
+def multilib_digest():
+    try:
+        if PACMAN_CONF.is_symlink() or not PACMAN_CONF.is_file(): return ""
+        raw=PACMAN_CONF.read_bytes()
+        multilib_edit(raw)
+        return hashlib.sha256(raw).hexdigest()
+    except (OSError, ValueError):
+        return ""
+
+
+def enable_multilib(expected):
+    env=suite.environment()
+    if env["distribution"]!="arch" or env["guest"] or env["arch"]!="x86_64" or os.geteuid()==0:
+        raise ValueError("Multilib automático apenas no Arch x86-64 nativo, como usuário comum.")
+    if not expected or expected!=multilib_digest():
+        raise ValueError("pacman.conf mudou ou não possui seção oficial reconhecida.")
+    raw=PACMAN_CONF.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=expected: raise ValueError("Configuração mudou.")
+    changed=multilib_edit(raw)
+    print("Será habilitado [multilib] e executado pacman -Syu completo; nenhuma troca de mirrors.")
+    if not suite.confirm("MULTILIB"): return 1
+    with tempfile.TemporaryDirectory() as tmp:
+        proposed=Path(tmp)/"pacman.conf"; proposed.write_bytes(changed)
+        report=query(["pacman-conf","--config",str(proposed),"--repo-list"])
+        if report is None or "multilib" not in report.splitlines(): raise ValueError("Configuração proposta não passou no pacman-conf.")
+        if expected!=multilib_digest(): raise ValueError("Configuração mudou após confirmação.")
+        suffix=uuid.uuid4().hex
+        backup=str(PACMAN_CONF)+".darfinos-"+suffix+".bak"
+        staging=str(PACMAN_CONF)+".darfinos-"+suffix+".tmp"
+        subprocess.run(["sudo","cp","-p","--",str(PACMAN_CONF),backup],check=True)
+        try:
+            subprocess.run(["sudo","install","-o","root","-g","root","-m","0644","--",str(proposed),staging],check=True)
+            if expected!=multilib_digest(): raise ValueError("Configuração mudou durante a operação.")
+            subprocess.run(["sudo","mv","-T","--",staging,str(PACMAN_CONF)],check=True)
+        finally:
+            subprocess.run(["sudo","rm","-f","--",staging],check=False)
+        print("Backup:",backup,flush=True)
+    result=subprocess.run(["sudo","pacman","-Syu"],check=False)
+    if result.returncode: print("Atualização não concluída: finalize pacman -Syu antes de instalar novos pacotes.",file=sys.stderr)
+    return result.returncode
+
 
 
 def read(path):
@@ -49,7 +108,8 @@ def facts():
             "swappiness": read("/proc/sys/vm/swappiness"), "disks": disks,
             "battery": any(read(p / "type") == "Battery" for p in Path("/sys/class/power_supply").glob("*")),
             "sched_ext": read("/sys/kernel/sched_ext/state"),
-            "multilib": query(["pacman-conf", "--repo-list"]) if dist in ("arch", "cachyos", "omarchy") else None}
+            "multilib": query(["pacman-conf", "--repo-list"]) if dist in ("arch", "cachyos", "omarchy") else None,
+            "multilib_digest": multilib_digest() if dist=="arch" and not env["guest"] and env["arch"]=="x86_64" else ""}
 
 
 def entries(f):
@@ -87,7 +147,8 @@ def entries(f):
     add("energy-audit","Energia e escalonador",("Notebook/bateria. " if f["battery"] else "Bateria não detectada. ")+"Sched-ext: "+(f["sched_ext"] or "não detectado")+". Preserve TLP, PPD, tuned ou ananicy existentes; performance sob demanda.", "Desempenho",blocked="Não trocar serviços ou governador automaticamente.",status="unknown")
     if dist in ("arch","cachyos","omarchy") and env["arch"] == "x86_64":
         enabled=f["multilib"] is not None and "multilib" in f["multilib"].splitlines()
-        add("multilib","Multilib (Steam/Wine)","Repositório 32 bits opcional; revisar configuração e fazer atualização completa após habilitar.","Aplicativos",blocked="Alteração de repositório requer revisão manual.",status="installed" if enabled else "unknown" if f["multilib"] is None else "not_detected")
+        eligible = not enabled and dist=="arch" and f["multilib"] is not None and bool(f.get("multilib_digest"))
+        add("multilib","Multilib (Steam/Wine)","Repositório 32 bits opcional; backup, validação e atualização completa; selecione separadamente.","Aplicativos",blocked="" if eligible else "Já habilitado ou configuração não homologada; preservar configuração.",status="installed" if enabled else "unknown" if f["multilib"] is None else "not_detected",warning="Exige uma segunda confirmação MULTILIB e pacman -Syu.")
     if dist in ("cachyos","omarchy","artix"):
         add("native-policy","Preservar política da distribuição","Não importar repositórios, kernels, mirrors ou serviços do CachyOS para outras distribuições. Artix usa seu init; Omarchy mantém Hyprland.","Segurança",blocked="Política nativa preservada.",status="installed")
     return rows
@@ -106,6 +167,12 @@ def plan(ids):
     rows={x["id"]:x for x in entries(f)}
     if any(i not in rows or rows[i]["blocked"] for i in ids):
         raise ValueError("Recomendação bloqueada ou desconhecida.")
+    if "multilib" in ids:
+        if ids!=["multilib"]: raise ValueError("Selecione multilib separadamente; requer atualização completa.")
+        cmds=[[sys.executable,str(Path(__file__).resolve()),"--enable-multilib",f["multilib_digest"]]]
+        payload={"schema":1,"distribution":env["distribution"],"requested":ids,"steps":ids,"added":[],"warnings":{"multilib":rows["multilib"]["warning"]},"packages":{},"commands":["Backup e habilitação da seção oficial [multilib]","sudo pacman -Syu"],"denied":"","note":"Somente a seção multilib; sem refresh parcial."}
+        payload["token"]=hashlib.sha256(json.dumps([env,cmds,payload],sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        return payload,cmds
     if f["local"] is None:
         raise ValueError("Inventário local indisponível.")
     avail,installed=suite.inventory(env)
@@ -133,8 +200,10 @@ def main(argv=None):
     p=argparse.ArgumentParser(description="DarfinOS recomendações; sem argumentos apenas diagnóstico.")
     p.add_argument("--apply",nargs="+",metavar="ID")
     p.add_argument("--json",action="store_true")
+    p.add_argument("--enable-multilib",help=argparse.SUPPRESS)
     args=p.parse_args(argv)
     try:
+        if args.enable_multilib: return enable_multilib(args.enable_multilib)
         if not args.apply:
             c=catalog()
             if args.json: print(json.dumps(c,ensure_ascii=False))
@@ -153,7 +222,7 @@ def main(argv=None):
         for cmd in cmds:
             if (code:=subprocess.run(cmd,check=False).returncode): return code
         return 0
-    except (OSError,ValueError,EOFError) as exc:
+    except (OSError,ValueError,EOFError,subprocess.SubprocessError) as exc:
         print("DarfinOS:",exc,file=sys.stderr)
         return 2
 

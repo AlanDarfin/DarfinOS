@@ -52,7 +52,7 @@ bash DarfinOSInstallScript.sh --recommended
 bash DarfinOSInstallScript.sh --recommended --apply flathub maintenance
 ```
 
-Sem argumentos, apenas relatório. No menu Go, selecione itens com Espaço e revise o plano. Instala pacotes nativos disponíveis e, quando selecionado, adiciona Flathub ao usuário sem substituir remotes. Não ativa firewall, zram, daemons, timers, schedulers nem altera sysctl, kernel, bootloader ou repositórios. Multilib, zram/zswap, I/O e energia têm orientações contextuais; não se presume que a configuração CachyOS sirva para todos. Em Artix, apenas repos nativos homologados pela Suite; em Omarchy e CachyOS preserva a política original; em Termux usa pkg; em PRoot não toca o host.
+Sem argumentos, apenas relatório. No menu Go, selecione itens com Espaço e revise o plano. Instala pacotes nativos disponíveis e, quando selecionado, adiciona Flathub ao usuário sem substituir remotes. Não ativa firewall, zram, daemons, timers, schedulers nem altera sysctl, kernel ou bootloader. A única alteração de repositório oferecida é multilib no Arch nativo mediante confirmação separada. Multilib pode ser habilitado separadamente em Arch x86-64 nativo, apenas com seção oficial reconhecida, backup, validação e pacman -Syu completo; zram/zswap, I/O e energia têm orientações contextuais; não se presume que a configuração CachyOS sirva para todos. Em Artix, apenas repos nativos homologados pela Suite; em Omarchy e CachyOS preserva a política original; em Termux usa pkg; em PRoot não toca o host.
 
 ## Atualizador autenticado (infraestrutura de release pendente)
 
