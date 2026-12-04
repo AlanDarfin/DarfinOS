@@ -118,3 +118,7 @@ darfinos integrate zsh --apply
 darfinos integrate desktop --apply
 ```
 A integração não altera os arquivos de inicialização do shell e não sobrescreve arquivos existentes. Zsh pode precisar adicionar o diretório indicado ao fpath. O atalho usa Terminal=true e o terminal padrão da sessão.
+
+## Release gate
+
+The preview is not a stable release. Before publishing: commit go.mod/go.sum, pass all Go/Python/Arch/package workflows on the same SHA, test a real Termux ARM64 device and desktop session, provision an independently distributed Ed25519 public key, sign and verify all four manifests, validate offline bootstrap and rollback, and publish a stable GitHub release containing the matching assets. Do not publish a private signing key or enable unsigned fallback. Source installations refuse to replace a signed installation.

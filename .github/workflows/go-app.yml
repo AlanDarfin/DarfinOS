@@ -24,6 +24,14 @@ jobs:
       - run: python3 -m unittest discover -s ../tests -p test_go_update.py
       - run: python3 -m unittest discover -s ../tests -p test_profiles_go.py
       - run: go mod tidy
+      - name: Reviewed dependency lock candidates
+        run: |
+          echo DARFINOS_GO_MOD_BEGIN
+          cat go.mod
+          echo DARFINOS_GO_MOD_END
+          echo DARFINOS_GO_SUM_BEGIN
+          cat go.sum
+          echo DARFINOS_GO_SUM_END
       - run: go test ./...
       - run: go vet ./...
       - run: go build -trimpath -o ../darfinos .

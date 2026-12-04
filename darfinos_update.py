@@ -152,13 +152,32 @@ def extract(blob, stage):
         raise ValueError("Release incompleta.")
 
 
+def same_tree(left,right):
+    """Reuse a retained release only if it matches the verified archive exactly."""
+    def inventory(root):
+        result={}
+        for p in root.rglob("*"):
+            if p.is_symlink() or not (p.is_dir() or p.is_file()):
+                raise ValueError("Snapshot contém arquivo não permitido.")
+            relative=p.relative_to(root).as_posix()
+            if p.is_file():
+                h=hashlib.sha256()
+                with p.open("rb") as stream:
+                    for block in iter(lambda:stream.read(65536),b""): h.update(block)
+                result[relative]=(h.hexdigest(),p.stat().st_mode & 0o777)
+        return result
+    return inventory(left)==inventory(right)
+
+
 def update(data,config,link,mode):
     active=current(data,link)
     if active!=ROOT:
-        return {"message":"Snapshot diferente do executável; atualização ignorada."}
+        if mode=="startup": return {"message":"Snapshot diferente do executável; atualização ignorada."}
+        raise ValueError("Use o executável da instalação gerenciada.")
     key=config/"update-public.pem"
     if not key.is_file():
-        return {"message":"Atualizador: chave pública oficial ainda não configurada."}
+        if mode=="startup": return {"message":""}
+        raise ValueError("Chave pública oficial ainda não configurada.")
     if mode=="startup" and (config/"pause-updates").exists():
         return {"message":"Atualizações automáticas pausadas."}
     manifest=verified_manifest(key,target())
@@ -180,11 +199,13 @@ def update(data,config,link,mode):
     with tempfile.TemporaryDirectory(dir=data/"versions",prefix=".update-") as tmp:
         stage=Path(tmp)/"content";stage.mkdir()
         extract(blob,stage)
-        if destination.exists():
-            # Never run an existing unverified directory as a new release.
-            raise ValueError("Snapshot de destino existente; revise manualmente.")
+        if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
+            raise ValueError("Destino inválido.")
         subprocess.run([str(stage/"darfinos"),"--help"],check=True,capture_output=True,timeout=10)
-        os.rename(stage,destination)
+        if destination.exists():
+            if not same_tree(stage,destination): raise ValueError("Snapshot retido diverge do pacote autenticado.")
+        else:
+            os.rename(stage,destination)
     snapshot(destination,data)
     atomic_link(data/"previous",active)
     # Record the accepted sequence before switching; no downgrade on a failed write.

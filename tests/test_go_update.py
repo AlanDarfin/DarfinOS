@@ -50,3 +50,42 @@ class UpdateTests(unittest.TestCase):
             with patch.object(u,"target",return_value="linux-amd64"),patch.object(u.shutil,"which",return_value="/bin/test"):
                 with self.assertRaises(ValueError): u.bootstrap(d/"data",d/"config",link,key)
             self.assertEqual(link.read_text(),"existing")
+
+    def test_retained_snapshot_content(self):
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp);left=d/"a";right=d/"b";left.mkdir();right.mkdir()
+            (left/"f").write_text("same");(right/"f").write_text("same")
+            self.assertTrue(u.same_tree(left,right))
+            (right/"f").write_text("modified")
+            self.assertFalse(u.same_tree(left,right))
+            (right/"f").unlink();(right/"f").symlink_to(left/"f")
+            with self.assertRaises(ValueError): u.same_tree(left,right)
+    def test_signed_offline_bootstrap(self):
+        import hashlib,shutil,subprocess
+        from unittest.mock import patch
+        if not shutil.which("openssl"): self.skipTest("openssl unavailable")
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp);assets=d/"assets";assets.mkdir()
+            key=d/"private.pem";pub=d/"public.pem"
+            subprocess.run(["openssl","genpkey","-algorithm","ED25519","-out",str(key)],check=True,capture_output=True)
+            subprocess.run(["openssl","pkey","-in",str(key),"-pubout","-out",str(pub)],check=True,capture_output=True)
+            name="darfinos-app-1-linux-amd64.tar.gz"
+            with tarfile.open(assets/name,"w:gz") as tar:
+                for file in u.RELEASE_REQUIRED:
+                    body=b"#!/bin/sh\nexit 0\n" if file=="darfinos" else b"fixture"
+                    info=tarfile.TarInfo(file);info.size=len(body);info.mode=0o755 if file=="darfinos" else 0o644
+                    tar.addfile(info,io.BytesIO(body))
+            blob=(assets/name).read_bytes()
+            manifest=assets/"darfinos-update-linux-amd64.json"
+            manifest.write_text(json.dumps({"schema":1,"sequence":1,"target":"linux-amd64","asset":name,"sha256":hashlib.sha256(blob).hexdigest(),"size":len(blob)}))
+            subprocess.run(["openssl","pkeyutl","-sign","-inkey",str(key),"-rawin","-in",str(manifest),"-out",str(manifest)+".sig"],check=True,capture_output=True)
+            with patch.object(u,"target",return_value="linux-amd64"):
+                link=d/"bin/darfinos"
+                u.bootstrap(d/"data",d/"config",link,pub,assets)
+                self.assertTrue(link.is_symlink())
+                self.assertEqual((d/"data/highest-sequence").read_text(),"1")
+                self.assertEqual((d/"config/update-public.pem").read_bytes(),pub.read_bytes())
+                with self.assertRaises(ValueError): u.bootstrap(d/"data",d/"config",link,pub,assets)
+                (assets/name).write_bytes(blob[:-1]+bytes([blob[-1]^1]))
+                with self.assertRaises(ValueError): u.bootstrap(d/"bad",d/"badconf",d/"badbin/darfinos",pub,assets)
+                self.assertFalse((d/"badbin/darfinos").exists())

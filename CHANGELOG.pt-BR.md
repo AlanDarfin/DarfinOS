@@ -4,6 +4,13 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## DarfinOS App · prévia Go (dezembro de 2026)
+
+- Frontend Bubble Tea permanente, catálogos pesquisáveis, perfis de desktop e Termux.
+- Recomendações adaptativas, cinco temas, navegação compacta e perfis de desempenho revisáveis.
+- Infraestrutura de atualização assinada, rollback, quatro binários, PKGBUILD local e autocompletar.
+- Chave oficial, publicação assinada e testes reais Android pendentes. A TUI clássica permanece disponível.
+
 ## Em preparação · integração local e multidistro (dezembro de 2026)
 
 - TUI V5.3 reorganizada, auditoria de uso, comandos de consulta e Oficina Gruvbox Dark integrados à política de Arch, CachyOS, Omarchy e Termux.
