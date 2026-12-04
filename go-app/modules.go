@@ -10,6 +10,8 @@ import (
  "time"
  "unicode/utf8"
 
+ "github.com/AlanDarfin/DarfinOS/go-app/internal/packages"
+ "github.com/AlanDarfin/DarfinOS/go-app/internal/transactions"
  tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -32,6 +34,7 @@ type modulePlan struct {
  Denied string
  Warnings map[string]string
  Packages map[string][]string
+ Native *packages.Plan `json:"-"`
 }
 type catalogMsg struct { catalog moduleCatalog; err error }
 type planMsg struct { plan modulePlan; err error }
@@ -85,6 +88,8 @@ type moduleModel struct {
  prefs uiPrefs
  defaultPreset,presetMenu bool
  presetIndex int
+ txRunner *transactions.Runner // nil in production until authorization is homologated
+ tx *transactionPanel
 }
 func newModules(root string,w,h int) moduleModel {
  return moduleModel{root:root,width:w,height:h,selected:map[string]bool{},busy:true,notice:"Carregando módulos..."}
@@ -123,6 +128,7 @@ func (m *moduleModel) clamp() {
  if m.cursor>=m.top+m.page() { m.top=m.cursor-m.page()+1 }
 }
 func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
+ if m.tx!=nil {next,cmd,closed:=m.tx.update(msg);m.width,m.height=next.width,next.height;if closed {m.tx=nil;m.plan=nil;m.offset=0;m.busy=true;m.notice="Atualizando inventário...";return m,loadCatalogQuery(m.root,m.kind,m.search),false};m.tx=&next;return m,cmd,false}
  switch v:=msg.(type) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
@@ -163,6 +169,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "pgdown": m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+m.page())
    case "enter":
     if m.plan!=nil {
+     if isPackageKind(m.kind)&&m.txRunner!=nil&&m.plan.Native!=nil {p,cmd:=beginTransaction(m.txRunner,*m.plan.Native,m.width,m.height,m.prefs);m.tx=&p;return m,cmd,false}
      if m.plan.Denied!="" { m.notice=m.plan.Denied; return m,nil,false }
      if isPackageKind(m.kind){m.notice="Executor de pacotes não homologado; nenhuma alteração executada."}else{m.notice="Indisponível nesta fatia: plano legado somente leitura. Use Instalador / presets nativos."}
      return m,nil,false
@@ -228,6 +235,7 @@ func statusLabel(s string) string {
  return s
 }
 func (m moduleModel) view() string {
+ if m.tx!=nil{return m.tx.view()}
  w:=max(1,m.width)
  colors:=paletteFor(m.prefs.Theme)
  title:=colors.title()
@@ -269,7 +277,7 @@ func (m moduleModel) touchActions() []touchAction {
  enter:=tea.KeyMsg{Type:tea.KeyEnter}
  back:=touchAction{"Voltar",tea.KeyMsg{Type:tea.KeyEsc}}
  runeKey:=func(r rune) tea.KeyMsg { return tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{r}} }
- if m.plan!=nil { if m.plan.Denied!="" { return []touchAction{back} };return []touchAction{back} }
+ if m.plan!=nil {if m.txRunner!=nil&&m.plan.Native!=nil&&isPackageKind(m.kind){return []touchAction{{"Preparar",enter},back}};return []touchAction{back}}
  if m.detail!="" { return []touchAction{back} }
  if m.kind=="" && m.width>=45 {return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},{"Presets",runeKey('o')},back}}
  if m.kind=="native-packages" && m.width>=36{return []touchAction{{"Plano",enter},{"Upgrade",runeKey('u')},{"Busca",runeKey('/')},{"Limpar",runeKey('n')},back}}

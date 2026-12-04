@@ -227,3 +227,7 @@ Journal transacional privado e imutável em XDG_STATE_HOME/darfinos/transactions
 ## Etapa 4 — worker de laboratório
 
 PR #37 676bd7f4 aprovado integralmente. Transporte DF1 privado e worker libalpm não privilegiado para remoção de pacote sintético em raiz descartável. Commit real somente no laboratório. UI/CLI produtivos permanecem em prévia; autenticação e helper root-owned ainda B. Não mesclar/publicar.
+
+## Etapa 5 — revisão transacional Go
+
+PR #38 d4dba05 aprovado. Tela de segunda revisão integrada ao modelo de pacotes com Runner injetado somente em testes; produção continua bloqueada. Worker de laboratório DF2 cobre instalação/upgrade sintéticos além de remoção; não constitui atualização integral real. Autenticação Polkit, worker de host e homologação VM pendentes. Não mesclar/publicar.

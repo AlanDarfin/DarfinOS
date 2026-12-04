@@ -26,7 +26,7 @@ func nativePackagePlan(kind string,ids []string)planMsg{
  ctx,cancel:=context.WithTimeout(context.Background(),3*time.Minute);defer cancel()
  mode:=packageMode(kind);if kind=="native-packages"&&len(ids)==1&&ids[0]=="@upgrade"{mode=packages.Upgrade;ids=nil}
  p,e:=packages.New().Preview(ctx,mode,ids);if e!=nil{return planMsg{err:e}}
- out:=modulePlan{Schema:p.Schema,Distribution:p.Distribution,Requested:p.Targets,Token:p.Token,Denied:p.Denied,Packages:map[string][]string{},Warnings:map[string]string{},Note:"Execução: "+transactions.Inspect().Reason+"\nModo: "+string(p.Mode)+"\n"+p.Privilege+"\nRisco: "+p.Risk+"\nRecuperação: "+p.Recovery+"\n"+strings.Join(p.Warnings,"\n")}
+ out:=modulePlan{Native:&p,Schema:p.Schema,Distribution:p.Distribution,Requested:p.Targets,Token:p.Token,Denied:p.Denied,Packages:map[string][]string{},Warnings:map[string]string{},Note:"Execução: "+transactions.Inspect().Reason+"\nModo: "+string(p.Mode)+"\n"+p.Privilege+"\nRisco: "+p.Risk+"\nRecuperação: "+p.Recovery+"\n"+strings.Join(p.Warnings,"\n")}
  for _,r:=range p.Changes{
   id:=r.Repository+"/"+r.Name;out.Steps=append(out.Steps,id);reason:="dependência ou atualização";if r.Requested{reason="selecionado"}
   old,newv:=r.Before,r.After;if old==""{old="não instalado"};if newv==""{newv="remover"}

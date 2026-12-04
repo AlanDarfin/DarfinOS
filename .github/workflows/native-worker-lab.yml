@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['go-app/**', 'tests/native-alpm/**', '.github/workflows/native-worker-lab.yml']
   push:
-    branches: ['feat/go-native-worker-lab']
+    branches: ['feat/go-native-worker-lab', 'feat/go-native-transaction-review']
 permissions:
   contents: read
 jobs:
@@ -46,3 +46,26 @@ jobs:
           test ! -e "$lab/db/local/darfinos-fixture-1-1"
           test ! -e "$lab/root/fixture.txt"
           test ! -e "$lab/db/db.lck"
+          python - "$lab" <<'PY'
+          import io, sys, tarfile
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          for n in (1,2):
+              version=f"{n}-1"
+              info=f"pkgname = darfinos-fixture\npkgver = {version}\npkgdesc = Synthetic test package\nbuilddate = 1\npackager = DarfinOS CI\nsize = 4\narch = any\n"
+              with tarfile.open(root/f"fixture-{n}.pkg.tar.gz","w:gz") as f:
+                  for name, body in ((".PKGINFO",info),("fixture.txt",version+"\n")):
+                      data=body.encode()
+                      entry=tarfile.TarInfo(name)
+                      entry.size=len(data)
+                      entry.mode=0o644
+                      f.addfile(entry,io.BytesIO(data))
+          PY
+          chown worker-test:worker-test "$lab"/fixture-*.pkg.tar.gz
+          runuser -u worker-test -- env DARFINOS_TEST_ROOT="$lab" DARFINOS_TEST_WORKER=/tmp/darfinos-worker-lab /tmp/darfinos-worker-test -test.run '^TestRealWorkerInstallUpgrade$' -test.v
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/host-after-add
+          python - <<'PY'
+          from pathlib import Path
+          assert Path("/tmp/host-before").read_bytes()==Path("/tmp/host-after-add").read_bytes()
+          print("Host database unchanged after synthetic installation and upgrade")
+          PY
