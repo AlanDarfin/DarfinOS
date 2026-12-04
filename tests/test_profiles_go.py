@@ -35,3 +35,9 @@ class ProfileTests(unittest.TestCase):
             first=p.style_report("terminal")[2]
         with patch.object(p.control,"style_preview",return_value=({"x":(b"other",b"new")},"preview")):
             self.assertNotEqual(first,p.style_report("terminal")[2])
+
+    def test_energy_command(self):
+        from types import SimpleNamespace
+        with patch.object(p.suite,"environment",return_value=env()),patch.object(p.os,"geteuid",return_value=1000),patch.object(p.shutil,"which",return_value="/usr/bin/powerprofilesctl"),patch.object(p.suite,"query",return_value=SimpleNamespace(returncode=0,stdout="* balanced:\n  power-saver:\n")):
+            self.assertEqual(p.energy_command("power-saver",["sleep","10"]),["powerprofilesctl","launch","--profile","power-saver","--","sleep","10"])
+            with self.assertRaises(ValueError): p.energy_command("performance",["sleep","10"])

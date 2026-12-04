@@ -21,7 +21,8 @@ MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_EXPANDED = 160 * 1024 * 1024
 REQUIRED = ("darfinos", "DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py",
             "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py",
-            "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py")
+            "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py")
+RELEASE_REQUIRED = REQUIRED + ("darfinos_profiles.py",)
 SNAPSHOT = re.compile(r"(?:[a-f0-9]{40}|release-[1-9][0-9]{0,11}-[a-f0-9]{12})")
 
 
@@ -142,7 +143,7 @@ def extract(blob, stage):
             with source, dest.open("xb") as out:
                 shutil.copyfileobj(source,out)
             dest.chmod(0o755 if member.mode & 0o111 else 0o644)
-    if not all((stage/x).is_file() for x in REQUIRED):
+    if not all((stage/x).is_file() for x in RELEASE_REQUIRED):
         raise ValueError("Release incompleta.")
 
 

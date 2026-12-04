@@ -82,3 +82,10 @@ darfinos performance game -- ./meu-jogo
 ```
 
 Balanced/Gaming/Laptop/Workstation/Minimal são perfis de **ferramentas nativas**, não mudanças globais de desempenho. GameMode pode ser usado explicitamente por processo em hosts suportados. Termux recebe equivalentes de diagnóstico/produtividade; PRoot não recebe alterações no host. Nenhum perfil troca kernel, governador, scheduler, sysctl, serviços ou repositórios. Pacotes indisponíveis aparecem na prévia; a seleção restante exige consentimento. CachyOS e Omarchy preservam as políticas originais.
+
+Para uso temporário do gerenciador de energia existente (sem instalar daemon, sem trocar governador permanentemente):
+```sh
+darfinos performance energy performance -- make -j4
+darfinos performance energy power-saver -- sleep 300
+```
+O modo precisa ser oferecido por `powerprofilesctl list`. Em telas compactas, Plano/Info/Busca/Voltar são acionáveis por toque se o terminal transmitir eventos de mouse.

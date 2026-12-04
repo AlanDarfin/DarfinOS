@@ -24,3 +24,10 @@ func TestMouseSelection(t *testing.T) {
  m,_,_=m.update(tea.MouseMsg{X:3,Y:3,Button:tea.MouseButtonLeft,Action:tea.MouseActionPress})
  if !m.selected["a"] { t.Fatal("tap did not select") }
 }
+
+func TestTouchFooter(t *testing.T) {
+ m:=newModules(".",40,12);m.busy=false;m.catalog=moduleCatalog{Steps:[]moduleStep{{ID:"a",Title:"A"}}}
+ y:=len(strings.Split(m.view(),"\n"))-1
+ m,_,_=m.update(tea.MouseMsg{X:23,Y:y,Button:tea.MouseButtonLeft,Action:tea.MouseActionPress})
+ if !m.editing { t.Fatal("touch search not opened") }
+}

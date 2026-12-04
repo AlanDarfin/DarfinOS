@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import shutil
@@ -92,6 +93,18 @@ def plan(kind,ids):
     return payload,cmds
 
 
+def energy_command(mode,command):
+    env=suite.environment()
+    if env["guest"] or env["distribution"] not in ("arch","artix","cachyos","omarchy") or os.geteuid()==0:
+        raise ValueError("Perfil de energia exige host Linux suportado, sem root.")
+    if mode not in ("performance","power-saver") or not command or not shutil.which("powerprofilesctl"):
+        raise ValueError("Modo, comando ou powerprofilesctl indisponível.")
+    result=suite.query(["powerprofilesctl","list"],8)
+    if result is None or result.returncode or not re.search(r"(?m)^\s*\*?\s*"+re.escape(mode)+r"\s*:",result.stdout):
+        raise ValueError("Perfil não oferecido pelo daemon atual; não será instalado ou substituído.")
+    return ["powerprofilesctl","launch","--profile",mode,"--"]+command
+
+
 def main(argv=None):
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="action")
@@ -100,10 +113,14 @@ def main(argv=None):
         sp=sub.add_parser(action);sp.add_argument("profile",choices=PROFILES)
     sp=sub.add_parser("style-apply",help=argparse.SUPPRESS);sp.add_argument("name",choices=control.STYLE_PROFILES);sp.add_argument("checksum")
     sp=sub.add_parser("game",help="Executar jogo via GameMode existente, sem instalar nem usar shell.");sp.add_argument("command",nargs=argparse.REMAINDER)
+    sp=sub.add_parser("energy",help="Manter perfil de energia apenas durante um comando.");sp.add_argument("mode",choices=("performance","power-saver"));sp.add_argument("command",nargs=argparse.REMAINDER)
     args=p.parse_args(argv)
     try:
         if args.action in (None,"list"):
             print(json.dumps(catalog("performance"),ensure_ascii=False,indent=2));return 0
+        if args.action=="energy":
+            command=args.command[1:] if args.command[:1]==["--"] else args.command
+            return subprocess.run(energy_command(args.mode,command),check=False).returncode
         if args.action=="game":
             env=suite.environment()
             command=args.command[1:] if args.command[:1]==["--"] else args.command

@@ -118,7 +118,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
  case tea.MouseMsg:
-  if m.busy || m.editing { return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
+  if m.busy || m.editing { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
  case catalogMsg:
   m.busy=false
   if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." { m.notice="" } }
@@ -243,6 +243,28 @@ func (m moduleModel) view() string {
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
  if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
- if m.prefs.compact(m.width,m.height) { if m.plan!=nil { footer="Enter aplicar · Esc voltar"; if m.plan.Denied!="" { footer="Bloqueado · Esc" } } else if m.detail!="" { footer="↑↓ · Esc" } else { footer="Esp / I ↵ Tab F Esc" }; b.WriteString(muted.Render(fit(footer,w))) } else { b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab categoria · F estado · S seleção · R atualizar",w))) }
+ if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab categoria · F estado · S seleção · R atualizar",w))) }
  return b.String()
+}
+
+type touchAction struct { label string; key tea.KeyMsg }
+func (m moduleModel) touchActions() []touchAction {
+ enter:=tea.KeyMsg{Type:tea.KeyEnter}
+ back:=touchAction{"Voltar",tea.KeyMsg{Type:tea.KeyEsc}}
+ runeKey:=func(r rune) tea.KeyMsg { return tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{r}} }
+ if m.plan!=nil { if m.plan.Denied!="" { return []touchAction{back} };return []touchAction{{"Aplicar",enter},back} }
+ if m.detail!="" { return []touchAction{back} }
+ if m.width<32 { return []touchAction{{"Plano",enter},{"Busca",runeKey('/')},back} }
+ return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},back}
+}
+func (m moduleModel) touchBar() string {
+ actions:=m.touchActions()
+ var b strings.Builder
+ for i,a:=range actions { width:=(i+1)*m.width/len(actions)-i*m.width/len(actions); b.WriteString(fit(a.label,width)); for j:=len(fit(a.label,width));j<width;j++ { b.WriteByte(' ') } }
+ return b.String()
+}
+func (m moduleModel) touchKey(x int) (tea.KeyMsg,bool) {
+ actions:=m.touchActions()
+ for i,a:=range actions { if x>=i*m.width/len(actions) && x<(i+1)*m.width/len(actions) { return a.key,true } }
+ return tea.KeyMsg{},false
 }
