@@ -28,7 +28,7 @@ def main():
     try:
         print(json.dumps(response(args.protocol, args.operation)))
         return 0
-    except (ValueError, OSError, KeyError):
+    except (ValueError, OSError, KeyError, RuntimeError):
         print(json.dumps({"schema": 1, "error": "operation unavailable"}))
         return 2
 

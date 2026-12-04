@@ -42,7 +42,7 @@ func (s Service) Run(ctx context.Context,p Plan,emit func(Event))(err error){
  if err=safePath(s.State);err!=nil{return err};if err=os.MkdirAll(s.State,0700);err!=nil{return err};if err=safePath(filepath.Join(s.State,"write.lock"));err!=nil{return err}
  lock,e:=os.OpenFile(filepath.Join(s.State,"write.lock"),os.O_CREATE|os.O_RDWR,0600);if e!=nil{return e};defer lock.Close()
  if e=syscall.Flock(int(lock.Fd()),syscall.LOCK_EX|syscall.LOCK_NB);e!=nil{return fmt.Errorf("outra escrita DarfinOS em curso: %w",e)};defer syscall.Flock(int(lock.Fd()),syscall.LOCK_UN)
- old,exists,mode,e:=readConfig(checked.Target);if e!=nil{return e};if fingerprint(old,exists)!=checked.Before{return fmt.Errorf("arquivo mudou antes da escrita")}
+ old,exists,mode,e:=readConfig(checked.Target);if e!=nil{return e};if fingerprint(old,exists)!=checked.Before{return fmt.Errorf("arquivo mudou antes da escrita")};if checked.UndoID==""&&mode!=checked.Mode{return fmt.Errorf("permissões mudaram; refaça a prévia")}
  id=time.Now().UTC().Format("20060102T150405.000000000Z");dir:=filepath.Join(s.State,id);if e=os.Mkdir(dir,0700);e!=nil{return e}
  r:=Record{ID:id,Profile:checked.Profile,Target:checked.Target,Before:checked.Before,After:checked.After,Mode:mode,Status:"prepared",Started:time.Now().UTC(),UndoID:checked.UndoID}
  if exists{if e=atomicFile(filepath.Join(dir,"backup"),old,0600);e!=nil{return e}}

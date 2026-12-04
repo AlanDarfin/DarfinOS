@@ -38,7 +38,7 @@ func hash(b []byte)string{h:=sha256.Sum256(b);return hex.EncodeToString(h[:])}
 func fingerprint(b []byte,exists bool)string{if !exists{return "absent"};return hash(b)}
 func template(ctx context.Context,root string)([]byte,error){
  type reply struct{Schema int; Action string; Operations []string; Content []byte}
- ctx,cancel:=context.WithTimeout(ctx,10*time.Second);defer cancel()
+ ctx,cancel:=context.WithTimeout(ctx,30*time.Second);defer cancel()
  read:=func(op string)(reply,error){var r reply;raw,e:=command(ctx,2*maxConfig,"python3",filepath.Join(root,"darfinos_native_bridge.py"),"--protocol","1",op);if e!=nil{return r,e};e=json.Unmarshal(raw,&r);if e!=nil||r.Schema!=1{return r,fmt.Errorf("protocolo incompatível")};return r,nil}
  cap,e:=read("capabilities");if e!=nil{return nil,e};if len(cap.Operations)!=1||cap.Operations[0]!="template.i3-compacto"{return nil,fmt.Errorf("capacidade indisponível")}
  r,e:=read("template.i3-compacto");if e!=nil{return nil,e};if r.Action!="template.i3-compacto"||len(r.Content)==0||len(r.Content)>maxConfig{return nil,fmt.Errorf("template inválido")};return r.Content,nil
@@ -62,7 +62,8 @@ func safePath(path string)error{
 }
 func readConfig(path string)([]byte,bool,uint32,error){
  if e:=safePath(path);e!=nil{return nil,false,0,e}
- f,e:=os.Open(path);if os.IsNotExist(e){return nil,false,0600,nil};if e!=nil{return nil,false,0,e};defer f.Close()
+ info,e:=os.Lstat(path);if os.IsNotExist(e){return nil,false,0600,nil};if e!=nil{return nil,false,0,e};if !info.Mode().IsRegular(){return nil,false,0,fmt.Errorf("arquivo não regular")}
+ f,e:=os.Open(path);if e!=nil{return nil,false,0,e};defer f.Close()
  st,e:=f.Stat();if e!=nil{return nil,false,0,e};if !st.Mode().IsRegular()||st.Size()>maxConfig{return nil,false,0,fmt.Errorf("arquivo inválido ou acima do limite")}
  b,e:=io.ReadAll(io.LimitReader(f,maxConfig+1));if len(b)>maxConfig{return nil,false,0,fmt.Errorf("arquivo acima do limite")};return b,true,uint32(st.Mode().Perm()),e
 }

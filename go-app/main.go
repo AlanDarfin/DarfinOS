@@ -70,7 +70,7 @@ func backendRoot() (string, error) {
   root, err := filepath.Abs(root)
   if err != nil { continue }
   valid := true
-  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py", "darfinos_integration.py", "darfinos_workspace.py"} {
+  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py", "darfinos_integration.py", "darfinos_workspace.py", "darfinos_native_bridge.py"} {
    st, err := os.Stat(filepath.Join(root,file))
    if err != nil || !st.Mode().IsRegular() { valid = false; break }
   }

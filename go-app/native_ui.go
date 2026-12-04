@@ -5,6 +5,7 @@ import (
  "fmt"
  "strings"
  "github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
+ "github.com/charmbracelet/lipgloss"
  tea "github.com/charmbracelet/bubbletea"
 )
 type nativePlanMsg struct{p suite.Plan;err error}
@@ -44,7 +45,7 @@ func (p nativePanel) update(msg tea.Msg)(nativePanel,tea.Cmd,bool){
  case nativeEventMsg:
   if v.closed{p.running=false;p.cancel=nil;if p.screen=="running"{p.screen="result"};return p,nil,false}
   if len(p.events)<128{p.events=append(p.events,v.event)}
-  if v.event.Final{p.notice=v.event.Message;p.screen="result"}
+  if v.event.Final{p.notice=v.event.Message;p.screen="result";p.offset=100000}
   return p,nextNativeEvent(v.events),false
  case tea.MouseMsg:
   if v.Button==tea.MouseButtonWheelUp{p.offset=max(0,p.offset-3)}
@@ -78,7 +79,9 @@ func (p nativePanel) view()string{
  if p.width<24||p.height<6{return b.String()+fit("Amplie · Esc volta",w)}
  var body string
  switch p.screen{
- case "select":body="> i3-compacto\nPreset de desktop existente\nAplica um arquivo do usuário; sem sudo, pacotes ou reinício.\nOutros presets: ainda indisponíveis neste motor."
+ case "select":
+  body="> i3-compacto\nPreset de desktop existente\nAplica um arquivo do usuário; sem sudo, pacotes ou reinício.\nOutros presets: ainda indisponíveis neste motor."
+  if w>=80 {left:=lipgloss.NewStyle().Width(28).Render("> i3-compacto");right:=lipgloss.NewStyle().Width(w-30).Render("DESKTOP / CONFIGURAÇÃO\n"+suite.Catalog()[0].DescriptionPT+"\nRisco: substitui um arquivo i3. Recuperação revisada.\nEnter: detectar e preparar prévia.");body=lipgloss.JoinHorizontal(lipgloss.Top,left,right)}
  case "review":
   v:=p.plan;body=fmt.Sprintf("REVISÃO · %s\nAlvo: %s\nOrigem: %s\nRisco: %s\nRecuperação: %s\nSistema: %s / %s\nAntes: %s\nDepois: %s\n\nCONFIGURAÇÃO PREVISTA\n%s",v.Profile,v.Target,v.Origin,v.Risk,v.Recovery,v.Platform.ID,v.Platform.Arch,v.Before,v.After,string(v.Content))
   if v.After=="absent"{body+="\nArquivo será removido (era inexistente)."}
