@@ -38,12 +38,16 @@ func routes(mobile bool) []route {
   {"Progresso e histórico de instalação", "", []string{"runs"}, false},
  }
  if mobile {
-  return append(common, route{"Catálogo mobile", "", []string{"mobile"}, false},
-   route{"Recursos do Termux", "darfinos_suite.py", []string{"mobile-features"}, false},
-   route{"Configurar teclas e login", "darfinos_suite.py", []string{"mobile-config","--apply"}, true},
-   route{"Mobile Home", "darfinos_suite.py", []string{"mobile-home"}, true},
-   route{"Termux:X11", "darfinos_suite.py", []string{"x11", "menu"}, true},
-   route{"Arch Suite / PRoot e Android", "darfinos_suite.py", []string{"menu"}, true})
+  return []route{
+   {"Catálogo mobile (consulta)", "", []string{"mobile"}, false},
+   {"Ferramentas de bolso (consulta)", "", []string{"workspace"}, false},
+   {"Pacotes nativos (consulta)", "", []string{"repository"}, false},
+   {"Darsh · sessão opt-in (CLI)", "darfinos_workspace.py", []string{"darsh"}, true},
+   {"Recursos do Termux", "darfinos_suite.py", []string{"mobile-features"}, false},
+   {"Diagnóstico", "darfinos_control.py", []string{"status","--json"}, false},
+   {"Mobile Home (pendente)", "darfinos_suite.py", []string{"mobile-home"}, true},
+   {"Entrada no PRoot (pendente)", "darfinos_suite.py", []string{"menu"}, true},
+  }
  }
  return append(common, route{"Ambientes desktop", "", []string{"desktop"}, false}, route{"Perfis de sistema", "", []string{"setup"}, false},
   route{"Configuração e serviços", "darfinos_suite.py", []string{"menu"}, true},
@@ -260,8 +264,10 @@ func run(args []string) int {
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
  if len(args)>0 && args[0]=="native" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};return nativeCLI(s,args[1:])}
+ if len(args)==1 && args[0]=="tui" && isMobile(){child:=newModules(root,80,24);child.kind="mobile";child.prefs=loadPrefs();_,err=tea.NewProgram(model{root:root,items:routes(true),width:80,height:24,prefs:child.prefs,modules:&child},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil{fmt.Fprintln(os.Stderr,err);return 1};return 0}
  if len(args)==1 && args[0]=="tui" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};p:=newNativePanel(s,80,24,loadPrefs());_,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,prefs:p.prefs,native:&p,nativeOpen:true},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil {fmt.Fprintln(os.Stderr,err);return 1};return 0 }
  if len(args)>0 {
+  if args[0]=="darsh" {env:=suite.Detect(context.Background());if env.Guest||(!(env.Mobile&&env.Tools["pkg"])&&(!env.Tools["pacman"]||!(env.ID=="arch"||env.ID=="cachyos"||env.ID=="artix"||env.ID=="omarchy"))){fmt.Fprintln(os.Stderr,"Darsh: ambiente não homologado.");return 2}}
   if !legacyCLIAllowed(args) {fmt.Fprintln(os.Stderr,"Operação ainda indisponível no motor nativo; use darfinos native help.");return 2}
   var r route
   switch args[0] {

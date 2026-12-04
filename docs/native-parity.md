@@ -209,3 +209,7 @@ Mapeamento dos símbolos de nível superior de DarfinOSInstallScript-TUI.py. As 
 ## Fluxo e próxima fatia
 
 Detectar → Planejar (sem escrita persistente) → Revisar → Revalidar → Executar (backup + commit atômico) → Verificar hash → Registrar. Recuperação é um novo plano. Cancelamento aceito antes de commit; não mata escrita em curso. Históricos contêm hashes e eventos sem conteúdo de configuração; backup separado, privado. Sem transação pacman. Não há PTY embutido nesta fatia, portanto qualquer ação que depende dele está B. A próxima fatia é o planejador nativo de pacotes com origem/dependências/conflitos, lock exclusivo e instalação integral revisável; só liberar depois de validação em VM Arch/CachyOS. Não marcar Artix, Omarchy, PRoot ou Termux como homologados.
+
+## Evidência de execução intermediária
+
+SHA 33aa0c0a1aba4e5697a181e44e7020f727816fb6: Go 47407822950, Python/empacotamento 47407823093, quatro binários 47407823021 e integração Arch descartável 47407823026 aprovados. O job 145302983299 executou como native-test: prévia manteve `# original fixture`, apply confirmou `gaps inner 4`, undo restaurou `# original fixture`, eventos chegaram a 100%. Não confundir contêiner com VM. Na revisão anterior, o job Arch falhou na coleta do estado VCS do Go (corrigido com -buildvcs=false); o teste inicial do bridge falhou por requisito chezmoi ausente (corrigido). Android físico e VM CachyOS/Arch indisponíveis neste ambiente.

@@ -33,3 +33,6 @@ func TestLegacyCannotApply(t *testing.T){
  _,cmd,_:=m.update(tea.KeyMsg{Type:tea.KeyEnter});if cmd!=nil{t.Fatal("legacy apply opened")}
  for _,args:=range [][]string{{"legacy"},{"tui","--preset"},{"suite","menu"},{"indie","install","foo"},{"control","style","apply"},{"obsidian","create"}}{if legacyCLIAllowed(args){t.Fatal(args)}}
 }
+
+func TestInteractiveRoutesNeverHandoff(t *testing.T){for _,mobile:=range []bool{false,true}{items:=routes(mobile);for i,r:=range items{if !r.interactive{continue};m:=model{items:items,cursor:i,width:80,height:24};next,cmd:=m.Update(tea.KeyMsg{Type:tea.KeyEnter});if cmd!=nil||!strings.Contains(next.(model).notice,"Indisponível"){t.Fatal(r)}}}}
+func TestNativeJobSurvivesPanelExit(t *testing.T){p:=newNativePanel(fakeNative{"success"},40,12,uiPrefs{Theme:"mono",Icons:"ascii"});p.running=true;p.screen="running";m:=model{native:&p,nativeOpen:true,items:routes(false),width:40,height:12};next,_:=m.Update(tea.KeyMsg{Type:tea.KeyEsc});m=next.(model);if m.nativeOpen||!m.native.running{t.Fatal("job lost")};ch:=make(chan suite.Event);close(ch);next,cmd:=m.Update(nativeEventMsg{event:suite.Event{Kind:"success",Final:true},events:ch});m=next.(model);next,_=m.Update(cmd());m=next.(model);if m.native.running||m.native.screen!="result"{t.Fatal("completion lost")}}

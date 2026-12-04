@@ -13,7 +13,7 @@ type Engine interface{Plan(context.Context,string)(Plan,error);UndoPlan(context.
 func (s Service) UndoPlan(ctx context.Context,id string)(Plan,error){
  r,e:=s.readRecord(id);if e!=nil{return Plan{},e}
  if r.Status!="success"&&r.Status!="committing"&&r.Status!="error"{return Plan{},fmt.Errorf("registro não permite recuperação")}
- platform:=s.Detect(ctx);if e=platform.Eligible();e!=nil{return Plan{},e}
+ platform:=s.Detect(ctx);if e=platform.HostEligible();e!=nil{return Plan{},e}
  target,e:=s.target();if e!=nil||target!=r.Target{return Plan{},fmt.Errorf("alvo de recuperação incompatível")}
  current,exists,_,e:=readConfig(target);if e!=nil{return Plan{},e}
  if fingerprint(current,exists)!=r.After{return Plan{},fmt.Errorf("arquivo divergiu; não será sobrescrito")}
