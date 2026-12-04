@@ -83,6 +83,7 @@ NAVEGAÇÃO E SELEÇÃO
   ?          Inspeção completa da etapa (F1: ajuda)
   J          Diagnóstico da fonte e compatibilidade
   E          Catálogo V6 Indie Workstation
+  S          Arch Suite · desktops, sistema, Artix e Termux
 
 SEGURANÇA E PLANO
   I          checar módulos já instalados
@@ -497,7 +498,7 @@ def dashboard_layout(h,w):
 
 def footer_controls(width):
     rows=[]
-    for y,items in ((0,[("[/] Buscar","/"),("[E] Indie","e"),("[R] Revisar","r"),("[F] Marcados","f"),("[O] Presets","o")]),
+    for y,items in ((0,[("[S] Suite","s"),("[/] Busca","/"),("[E] Indie","e"),("[R] Revisar","r"),("[F] Marcados","f"),("[O] Presets","o")]),
                     (1,[("[I] Checar","i"),("[P] Perfis","p"),("[L] Labs","l"),("[W] Temas","w"),("[F1] Ajuda",curses.KEY_F1),("[Q] Sair","q")])):
         x=2
         for label,key in items:
@@ -733,7 +734,7 @@ def distribution_compatibility(script: Path):
                                 text=True, timeout=20, check=True)
         rows = result.stdout.splitlines()
         first = rows[0].split('\t') if rows else []
-        if len(first) != 2 or first[0] != 'distribution' or first[1] not in ('arch', 'cachyos', 'omarchy', 'termux', 'unsupported'):
+        if len(first) != 2 or first[0] != 'distribution' or first[1] not in ('arch', 'cachyos', 'omarchy', 'termux', 'artix', 'proot', 'unsupported'):
             raise ValueError('Invalid distribution')
         blocked, warnings, seen = {}, {}, set()
         for row in rows[1:]:
@@ -1499,6 +1500,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
     put(win, 0, max(32, w - 17), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
     line(win, 1)
     profile = st.profile_name or 'personalizado'
+    if st.distribution in ('artix','proot'): profile='S: Arch Suite (backend legado bloqueado)'
     put(win, 2, 2, f'{st.distribution.upper()}  ·  {st.source}  ·  {profile}'[:w-4], colors('muted'))
     flags = ('AUTO' if st.yes else 'INTERATIVO')+' · '+('REINSTALAR' if st.force_modules else 'DETECTAR')
     put(win, 3, 2, flags, colors('muted'))
@@ -1702,6 +1704,26 @@ def indie_screen(win, st, allow_changes=True):
                 win.refresh()
 
 
+def suite_screen(win, st, allow_changes=True):
+    path=LOCAL.parent/"darfinos_suite.py"
+    if not path.is_file():
+        scroll_screen(win,"ARCH SUITE","Snapshot incompleto. Atualize o checkout completo.")
+        return
+    if not allow_changes or st.dry_run:
+        scroll_screen(win,"ARCH SUITE · DRY-RUN","Menu de instalação bloqueado em dry-run. Use darfinos_suite.py doctor, desktop list, setup list ou mobile list.")
+        return
+    curses.def_prog_mode()
+    curses.endwin()
+    try:
+        subprocess.run([sys.executable,str(path),"menu"],check=False)
+    except (OSError,KeyboardInterrupt):
+        pass
+    finally:
+        curses.reset_prog_mode()
+        enable_mouse()
+        win.refresh()
+
+
 def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
     try:
         curses.curs_set(0)
@@ -1740,6 +1762,12 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
                 if action=='focus': continue
                 key=ord(' ') if action=='toggle' else ord('?')
         if key == ord('q'): return 'quit'
+        if mode=='list' and key in (ord('s'),ord('S')):
+            suite_screen(win,st,allow_updates)
+            continue
+        if st.distribution in ('artix','proot') and mode=='list' and key not in (ord('?'),curses.KEY_F1,curses.KEY_DOWN,curses.KEY_UP,curses.KEY_NPAGE,curses.KEY_PPAGE,curses.KEY_HOME,curses.KEY_END,ord('j'),ord('k'),ord('/')):
+            st.message='Use S para Arch Suite; módulos antigos bloqueados neste ambiente.'
+            continue
         if mode == 'review':
             if key in (ord('?'), curses.KEY_F1): help_screen(win)
             elif key in (27, curses.KEY_LEFT): mode = 'list'

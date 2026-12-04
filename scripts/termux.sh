@@ -4,7 +4,7 @@ set -euo pipefail
 
 declare -Ar TERMUX_PACKAGES=(
   [fonts]="curl python coreutils"
-  [cli_tools]="git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh"
+  [cli_tools]="git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh file tree unzip zip tar xz"
   [dev_tools]="python nodejs clang make cmake pkg-config rust golang neovim"
   [shells]="fish starship zoxide"
   [terminal_extras]=""
@@ -191,6 +191,52 @@ style = "#98c379"
 success_symbol = "[❯](bold #ffcb2e)"
 error_symbol = "[❯](bold red)"
 TOML
+
+  # Termux checks this marker before it launches the selected shell.
+  if [[ -L "$HOME/.hushlogin" || ( -e "$HOME/.hushlogin" && ! -f "$HOME/.hushlogin" ) ]]; then
+    echo 'Arquivo .hushlogin não regular, preservado.' >&2
+  elif [[ ! -e "$HOME/.hushlogin" ]]; then
+    ( set -o noclobber; : > "$HOME/.hushlogin" ) || return 1
+  fi
+  # Keep the custom greeting short: no long Android kernel string or read-only
+  # partitions. Do not overwrite the global Fastfetch configuration.
+  cat > "$work/termux-fastfetch.jsonc" <<'JSON'
+{
+  "logo": {"type": "none"},
+  "display": {"separator": "  →  ", "color": {"keys": "yellow"}},
+  "modules": [
+    {"type":"os","key":"SYSTEM"},
+    {"type":"cpu","key":"CPU"},
+    {"type":"memory","key":"RAM"},
+    {"type":"disk","key":"DISK","hideFS":"erofs:overlay:squashfs","showReadOnly":false},
+    {"type":"shell","key":"SHELL"}
+  ]
+}
+JSON
+  cat > "$work/98-darfinos-mobile.fish" <<'FISH'
+# Managed DarfinOS mobile greeting. Only once per shell process.
+if status is-interactive; and not set -q DARFINOS_MOBILE_GREETING
+    set -gx DARFINOS_MOBILE_GREETING 1
+    function fish_greeting
+        printf '\033[33mDarfinOS Mobile\033[0m · %s\n' (whoami)
+        if type -q fastfetch
+            fastfetch -c "$HOME/.config/darfinos/termux-fastfetch.jsonc"
+        end
+    end
+end
+function arch-enter --description 'Abrir o ambiente Arch PRoot'
+    if type -q proot-distro
+        proot-distro login archlinux $argv
+    else
+        echo 'Instale proot-distro pelo DarfinOS Arch Suite.'
+    end
+end
+function arch-list --description 'Listar ambientes PRoot'
+    proot-distro list
+end
+FISH
+  put_config "$work/termux-fastfetch.jsonc" .config/darfinos/termux-fastfetch.jsonc || return 1
+  put_config "$work/98-darfinos-mobile.fish" .config/fish/conf.d/98-darfinos-mobile.fish || return 1
   put_config "$work/colors.properties" .termux/colors.properties || return 1
   put_config "$work/starship.toml" .config/darfinos/termux-starship.toml || return 1
   reload_termux
