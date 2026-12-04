@@ -53,3 +53,7 @@ python3 darfinos_indie.py theme export midnight --apply
 ```
 
 Timers passam a ter ativação/desativação local com confirmação, snapshot persistente por hash, unidades próprias sem sudo. Backup automático, quando escolhido explicitamente, tem limite de 20 arquivos e não apaga nenhum. Termux continua manual. Relatório em diretório privado ~/.local/state/darfinos-indie. Quatro paletas exportam Starship, Fish e Termux em pasta própria, sem sobrescrever configuração atual. Diagnósticos de boot e serviços somente leitura. Integração visual global, dotfiles sync, pausa de serviços em jogos, histórico avançado, rollback de pacotes e validação real permanecem pendentes.
+
+## Bootstrap
+
+Após integrar a V6 na main, também será possível usar `curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --indie list --group Terminal`. Instalações continuam exigindo terminal interativo e confirmação. MCP requer checkout persistente e não funciona via pipe do bootstrap. O empacotamento verifica a inclusão dos três arquivos Indie.

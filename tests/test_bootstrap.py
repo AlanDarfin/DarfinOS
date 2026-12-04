@@ -26,6 +26,9 @@ class BootstrapTests(unittest.TestCase):
         (source / 'DarfinOSInstallScript.sh').write_text('printf "%s\\n" "$@"\n')
         (source / 'DarfinOSInstallScript-TUI.py').write_text('print("TUI")\n')
         (source / 'darfinos_control.py').write_text('')
+        (source / 'darfinos_indie.py').write_text('import sys\nprint("INDIE", *sys.argv[1:])\n')
+        (source / 'indie_extras.py').write_text('')
+        (source / 'indie-catalog.json').write_text('{}')
         archive = root / 'fixture.tar.gz'
         with tarfile.open(archive, 'w:gz') as tar:
             tar.add(source, arcname=source.name)
@@ -52,3 +55,17 @@ class BootstrapTests(unittest.TestCase):
                                     capture_output=True, text=True, env=env)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(result.stdout, '')
+
+    def test_indie_bootstrap_forwards_arguments(self):
+        with tempfile.TemporaryDirectory() as root:
+            env = self.fixture(root)
+            result = subprocess.run(['bash', '-s', '--', '--indie', 'list', '--group', 'Terminal'],
+                                    input=BOOTSTRAP.read_text(), capture_output=True, text=True, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), 'INDIE list --group Terminal')
+
+    def test_mcp_requires_persistent_checkout(self):
+        result = subprocess.run(['bash', str(BOOTSTRAP), '--indie', 'mcp'],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('checkout persistente', result.stderr)

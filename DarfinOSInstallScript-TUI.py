@@ -67,7 +67,7 @@ RISK_STEPS = frozenset({'bedrock', 'cleanup', 'firewall', 'lab_chicago95', 'xfce
                         'sonicde', 'terminal_extras'})
 ANSI_ESCAPE = re.compile(r'\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))')
 __version__ = '6.0.0-dev'
-KEY_HELP = """ATALHOS DA TUI · V5
+KEY_HELP = """ATALHOS DA TUI · V6
 
 NAVEGAÇÃO E SELEÇÃO
   ↑↓ / j k   mover entre etapas
@@ -1076,7 +1076,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
     wide = w >= 100
     selected = len(st.selected)
     put(win, 0, 2, '◆ DARFINOS', curses.A_BOLD | colors('pink'))
-    put(win, 0, 15, 'V5  /  DRY-RUN' if st.dry_run else 'V6  /  CONTROL CENTER', curses.A_BOLD)
+    put(win, 0, 15, 'V6  /  DRY-RUN' if st.dry_run else 'V6  /  CONTROL CENTER', curses.A_BOLD)
     put(win, 0, max(36, w - 20), f'{selected:02d}/{len(st.steps):02d} ETAPAS', colors('green'))
     line(win, 1)
     profile = st.profile_name or 'personalizado'
@@ -1130,7 +1130,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
                 if missing:
                     put(win, h-4, 2, 'Dependências pendentes: ' + ', '.join(missing), colors('yellow'))
         put(win, h-2, 2, '↑↓ mover · Espaço marcar · G grupo · A/N todos/nenhum · / buscar · F filtro · D deps', colors('muted'))
-        put(win, h-1, 2, 'R revisar · I checar · K uso · O presets · P perfis · L Labs · ? ajuda · Q sair', colors('muted'))
+        put(win, h-1, 2, 'E Indie · R revisar · I checar · O presets · P perfis · L Labs · F1 ajuda · Q sair', colors('muted'))
     else:
         put(win, 5, 2, '02  REVISÃO DA INSTALAÇÃO  /  ENTER CONFIRMA', curses.A_BOLD | colors('pink'))
         chosen = [step for step in st.steps if step.name in st.selected]
@@ -1986,7 +1986,7 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
 # ----------------------------------------------------------------------
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description='DarfinOS TUI V5 · curses · sem pip',
+        description='DarfinOS TUI V6 · curses · sem pip',
         epilog=('Exemplos (todos sem instalar):\n'
                 '  python3 DarfinOSInstallScript-TUI.py --plan --preset i3\n'
                 '  python3 DarfinOSInstallScript-TUI.py --explain lab_i3_notebook\n'
