@@ -35,6 +35,14 @@ The source installer requires Go 1.24+, Git, Bash, tar and Python 3. CI builds L
 
 See [app commands, recommendations, packaging and recovery](docs/go-app.md), [native parity](docs/native-parity.md) and [experimental system helper homologation](docs/system-helper-homologation.md). Darsh and workspace now run natively; package operations on the host remain preview-only. The optional helper is not installed by the normal installer.
 
+### Install alongside an existing DarfinOS
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install-suite.sh | bash
+```
+
+Launch with `darfinos-suite` (or `~/.local/bin/darfinos-suite`). Downloads the pinned 0.1.0 binary, checks size and SHA-256, isolates app data, and never overwrites `darfinos`. Bash, curl and Python 3 required; no Go or sudo. No system packages installed. Explicit system-changing actions are not sandboxed.
+
 ## What is DarfinOS?
 
 DarfinOS is my opinionated **Arch Linux post-installation and customization toolkit**. It is not a new Linux distribution, ISO or replacement for Arch. It combines modular installation scripts, a terminal interface and optional integrations into one reproducible, inspectable setup.
