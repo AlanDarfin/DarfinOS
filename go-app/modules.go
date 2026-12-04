@@ -118,14 +118,15 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
  case catalogMsg:
-  m.busy=false; m.notice=""
-  if v.err!=nil { m.notice=v.err.Error() } else { m.catalog=v.catalog }
+  m.busy=false
+  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." { m.notice="" } }
  case planMsg:
   m.busy=false; m.notice=""
   if v.err!=nil { m.notice=v.err.Error() } else { m.plan=&v.plan; m.offset=0 }
  case moduleExit:
   m.busy=false; m.plan=nil; m.offset=0
-  if v.err!=nil { m.notice=v.err.Error() } else { m.notice="Processo encerrado; consulte histórico para confirmar o resultado." }
+  if v.err!=nil { m.notice=v.err.Error() } else { m.notice="Processo encerrado; revise o inventário atualizado." }
+  if m.kind!="" { m.busy=true; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false }
  case tea.KeyMsg:
   k:=v.String()
   if k=="ctrl+c" { return m,tea.Quit,false }
@@ -164,7 +165,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "down","j": m.cursor++
    case "pgup": m.cursor-=m.page()
    case "pgdown": m.cursor+=m.page()
-   case "r": m.busy=true; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false
+   case "r": m.busy=true; m.notice="Atualizando inventário..."; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false
    case "tab": groups:=m.groups(); for i,g:=range groups { if g==m.group { m.group=groups[(i+1)%len(groups)]; break } }; m.cursor,m.top=0,0
    case "f": if m.kind!="" { m.statusFilter=(m.statusFilter+1)%3; m.cursor,m.top=0,0 }
    case " ":
@@ -175,7 +176,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "i":
     if len(rows)>0 {
      s:=rows[m.cursor]
-     m.detail=s.Title+" ["+s.ID+"]\n"+s.Description+"\nEstado: "+s.Status+"\nGrupo: "+s.Group+"\nDependências: "+strings.Join(s.Dependencies,", ")+"\nBloqueio: "+s.Blocked+"\nAviso: "+s.Warning+"\nPacotes (prévia parcial):\n"+strings.Join(s.Packages,"\n")
+     m.detail=s.Title+" ["+s.ID+"]\n"+s.Description+"\nEstado: "+statusLabel(s.Status)+"\nGrupo: "+s.Group+"\nDependências: "+strings.Join(s.Dependencies,", ")+"\nBloqueio: "+s.Blocked+"\nAviso: "+s.Warning+"\nPacotes (prévia parcial):\n"+strings.Join(s.Packages,"\n")
      m.offset=0
     }
    case "enter","p":
@@ -202,6 +203,10 @@ func (m moduleModel) detailLines() []string {
  }
  return model{width:m.width,output:safeText(s)}.lines()
 }
+func statusLabel(s string) string {
+ if label:=map[string]string{"installed":"instalado","partial":"parcial","unknown":"desconhecido","not_detected":"não detectado","blocked":"bloqueado"}[s]; label!="" { return label }
+ return s
+}
 func (m moduleModel) view() string {
  w:=max(1,m.width)
  title:=lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#fabd2f"))
@@ -225,7 +230,7 @@ func (m moduleModel) view() string {
    if m.selected[s.ID] { mark="[x]" }
    if s.Blocked!="" { mark="[-]" }
    prefix:="  ";if i==m.cursor { prefix="› " }
-   status:=""; if s.Status!="" { status=" · "+s.Status }; line:=fit(prefix+mark+" "+safeText(s.Title)+status,w)
+   status:=""; if s.Status!="" { status=" · "+statusLabel(s.Status) }; line:=fit(prefix+mark+" "+safeText(s.Title)+status,w)
    if i==m.cursor { line=title.Render(line) }
    b.WriteString(line+"\n")
   }
