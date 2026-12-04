@@ -109,7 +109,7 @@ func (r *Runner) Prepare(ctx context.Context,p packages.Plan)(Pending,error){
  r.mu.Lock();if r.active{r.mu.Unlock();return nil,ErrBusy};r.active=true;r.mu.Unlock()
  session,e:=r.worker.Prepare(ctx,req);if e!=nil{r.release();return nil,e}
  if session==nil{r.release();return nil,ErrUnavailable}
- fail:=func(e error)(Pending,error){_ = session.Close();r.release();return nil,e}
+ fail:=func(e error)(Pending,error){if closeErr:=session.Close();closeErr!=nil{return nil,errors.Join(e,closeErr)};r.release();return nil,e}
  if e=ctx.Err();e!=nil{return fail(e)}
  prepared:=clone(session.Prepared());if e=validate(req,prepared);e!=nil{return fail(e)}
  rid,e:=id();if e!=nil{return fail(e)}
@@ -118,24 +118,25 @@ func (r *Runner) Prepare(ctx context.Context,p packages.Plan)(Pending,error){
  if e=r.journal.Record(rid,"prepared");e!=nil{return fail(e)}
  q:=&pending{runner:r,session:session,review:review}
  // Abandoned review releases its native lock; timer never interrupts commit.
- q.timer=time.AfterFunc(time.Until(review.Expires),func(){_ = q.Cancel()})
+ q.timer=time.AfterFunc(time.Until(review.Expires),func(){q.expire()})
  return q,nil
 }
 func (p *pending)Review()Review{return clone(p.review)}
-func (p *pending) finish()error{p.closed=true;if p.timer!=nil{p.timer.Stop()};defer p.runner.release();return p.session.Close()}
+func (p *pending) finish()error{p.closed=true;if p.timer!=nil{p.timer.Stop()};if e:=p.session.Close();e!=nil{return fmt.Errorf("sessão não liberada; novas transações bloqueadas: %w",e)};p.runner.release();return nil}
+func (p *pending) expire(){p.mu.Lock();defer p.mu.Unlock();if !p.closed{_ = p.runner.journal.Record(p.review.ID,"cancelled");_ = p.finish()}}
 func (p *pending) Cancel()error{
- p.mu.Lock();defer p.mu.Unlock()
+ if !p.mu.TryLock(){return ErrBusy};defer p.mu.Unlock()
  if p.closed{return nil}
  e:=p.runner.journal.Record(p.review.ID,"cancelled");return errors.Join(e,p.finish())
 }
 func (p *pending) Apply(ctx context.Context,token string,emit func(Event))(out Outcome,err error){
  p.mu.Lock();defer p.mu.Unlock()
  if p.closed{return Outcome{State:"closed"},ErrReview}
- if token!=p.review.Token||time.Now().After(p.review.Expires){return Outcome{State:"review-required"},ErrReview}
+ if time.Now().After(p.review.Expires){_ = p.runner.journal.Record(p.review.ID,"cancelled");return Outcome{State:"review-required"},errors.Join(ErrReview,p.finish())};if token!=p.review.Token{return Outcome{State:"review-required"},ErrReview}
  if e:=ctx.Err();e!=nil{_ = p.runner.journal.Record(p.review.ID,"cancelled");return Outcome{State:"cancelled"},errors.Join(e,p.finish())}
  if p.timer!=nil{p.timer.Stop()}
  defer func(){err=errors.Join(err,p.finish())}()
- if seal(p.review)!=token||seal(Review{ID:p.review.ID,Prepared:clone(p.session.Prepared()),Expires:p.review.Expires})!=token{return Outcome{State:"review-required"},ErrReview}
+ if seal(p.review)!=token||seal(Review{ID:p.review.ID,Prepared:clone(p.session.Prepared()),Expires:p.review.Expires})!=token{_ = p.runner.journal.Record(p.review.ID,"cancelled");return Outcome{State:"review-required"},ErrReview}
  if e:=p.runner.journal.Record(p.review.ID,"committing");e!=nil{return Outcome{State:"not-started"},e}
  // Cancellation is observed only before the commit boundary. Do not propagate
  // caller cancellation, deadline or signal to a transaction in commit.

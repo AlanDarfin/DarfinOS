@@ -8,11 +8,11 @@ import(
 )
 type journal struct{states []string;fail bool}
 func(j *journal)Record(id,state string)error{j.states=append(j.states,state);if j.fail{return errors.New("journal error")};return nil}
-type fake struct{p Prepared;commits,closes int;commitErr,verifyErr error;onCommit func(context.Context)}
+type fake struct{p Prepared;commits,closes int;commitErr,verifyErr,closeErr error;onCommit func(context.Context)}
 func(f *fake)Prepared()Prepared{return f.p}
 func(f *fake)Commit(ctx context.Context,emit func(Event))error{f.commits++;if f.onCommit!=nil{f.onCommit(ctx)};emit(Event{Kind:"progress",Message:"secret",Progress:50});return f.commitErr}
 func(f *fake)Verify(context.Context)error{return f.verifyErr}
-func(f *fake)Close()error{f.closes++;return nil}
+func(f *fake)Close()error{f.closes++;return f.closeErr}
 type worker struct{f *fake;err error}
 func(w worker)Prepare(context.Context,Request)(Session,error){if w.err!=nil{return nil,w.err};return w.f,nil}
 func fixture() (packages.Plan,*fake,*journal){
@@ -52,4 +52,15 @@ func TestExactRemoval(t *testing.T){
 func TestNoCommitWithoutJournal(t *testing.T){
  p,f,j:=fixture();q,e:=New(worker{f:f},j).Prepare(context.Background(),p);if e!=nil{t.Fatal(e)}
  j.fail=true;if _,e=q.Apply(context.Background(),q.Review().Token,nil);e==nil||f.commits!=0{t.Fatal(e)}
+}
+
+func TestCloseFailureBlocksRunner(t *testing.T){
+ p,f,j:=fixture();r:=New(worker{f:f},j);q,e:=r.Prepare(context.Background(),p);if e!=nil{t.Fatal(e)}
+ f.closeErr=errors.New("lock release failed");if e=q.Cancel();e==nil{t.Fatal("ignored close failure")}
+ if _,e=r.Prepare(context.Background(),p);!errors.Is(e,ErrBusy){t.Fatal("new session after failed release",e)}
+}
+func TestConcurrentCancellationCannotInterruptCommit(t *testing.T){
+ p,f,j:=fixture();r:=New(worker{f:f},j);q,e:=r.Prepare(context.Background(),p);if e!=nil{t.Fatal(e)}
+ f.onCommit=func(context.Context){if e:=q.Cancel();!errors.Is(e,ErrBusy){t.Fatal("cancel during commit",e)}}
+ if out,e:=q.Apply(context.Background(),q.Review().Token,nil);e!=nil||!out.Verified{t.Fatal(out,e)}
 }
