@@ -57,3 +57,7 @@ Timers passam a ter ativação/desativação local com confirmação, snapshot p
 ## Bootstrap
 
 Após integrar a V6 na main, também será possível usar `curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --indie list --group Terminal`. Instalações continuam exigindo terminal interativo e confirmação. MCP requer checkout persistente e não funciona via pipe do bootstrap. O empacotamento verifica a inclusão dos três arquivos Indie.
+
+## Fase 3 · integração de sessões
+
+`desktop --apply` cria atalho XDG opt-in para Rofi drun e KDE/SonicDE, com snapshot persistente; `hub` abre ferramentas instaladas. H abre hub dentro da TUI Indie. `compatibility` consulta índice local em lote. `game run --service syncthing.service --apply -- jogo` pausa somente serviços de usuário explicitamente permitidos e registra recuperação antes de parar; `game recover --apply` restaura pendências. Não desativa serviços de sistema; containers e sincronizações podem ser afetados. `dotfiles-review ~/dotfiles` mostra estado local, sem enviar arquivos. `theme-select monochrome --night midnight --apply` seleciona paletas dia/noite; `theme-restore --apply` desfaz seleção. Para Fish, revisar a saída de `theme-fish` e adicionar explicitamente `python3 /caminho/persistente/darfinos_indie.py theme-fish | source` à configuração. Não altera GTK/KDE nem o Starship de sessões existentes. Testes reais e sincronização remota ainda pendentes.

@@ -28,6 +28,7 @@ class BootstrapTests(unittest.TestCase):
         (source / 'darfinos_control.py').write_text('')
         (source / 'darfinos_indie.py').write_text('import sys\nprint("INDIE", *sys.argv[1:])\n')
         (source / 'indie_extras.py').write_text('')
+        (source / 'indie_workflow.py').write_text('')
         (source / 'indie-catalog.json').write_text('{}')
         archive = root / 'fixture.tar.gz'
         with tarfile.open(archive, 'w:gz') as tar:

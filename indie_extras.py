@@ -43,7 +43,7 @@ def write_managed(path, content, marker=None, exact=False):
 
 
 def runtime_snapshot():
-    names=("DarfinOSInstallScript.sh","darfinos_indie.py","indie_extras.py","indie-catalog.json")
+    names=("DarfinOSInstallScript.sh","darfinos_indie.py","indie_extras.py","indie_workflow.py","indie-catalog.json")
     contents={}
     digest=hashlib.sha256()
     for name in names:

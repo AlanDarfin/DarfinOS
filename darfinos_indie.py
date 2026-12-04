@@ -398,8 +398,12 @@ def main(argv=None):
     p=au.add_parser("disable")
     p.add_argument("task",choices=TASKS)
     p.add_argument("--apply",action="store_true")
+    import indie_workflow as workflow
+    workflow.attach(sub)
     args = parser.parse_args(argv)
     try:
+        if args.cmd in workflow.COMMANDS:
+            return workflow.dispatch(args)
         if args.cmd == "list":
             value = filtered(args.group,args.search)
         elif args.cmd == "plan":

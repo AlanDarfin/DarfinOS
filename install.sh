@@ -83,7 +83,7 @@ bootstrap_main() (
   if [[ "$mode" == bash ]]; then
     command=(bash DarfinOSInstallScript.sh "$@")
   elif [[ "$mode" == indie ]]; then
-    for tool in darfinos_indie.py indie_extras.py indie-catalog.json; do
+    for tool in darfinos_indie.py indie_extras.py indie_workflow.py indie-catalog.json; do
       [[ -f "$tool" && ! -L "$tool" ]] || { echo "Snapshot Indie incompleto: $tool" >&2; return 1; }
     done
     command=(python3 darfinos_indie.py "$@")

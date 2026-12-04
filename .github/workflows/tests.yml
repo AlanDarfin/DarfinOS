@@ -41,7 +41,7 @@ jobs:
 
       - name: Verificar compilação Python
         run: |
-          python -m py_compile DarfinOSInstallScript-TUI.py darfinos_control.py darfinos_indie.py indie_extras.py
+          python -m py_compile DarfinOSInstallScript-TUI.py darfinos_control.py darfinos_indie.py indie_extras.py indie_workflow.py
           python -m compileall -q themes scripts tests
 
       - name: Rodar testes (sem rede, sudo ou instalações)

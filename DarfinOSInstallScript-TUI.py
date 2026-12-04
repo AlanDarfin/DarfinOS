@@ -1205,7 +1205,7 @@ def indie_screen(win, st, allow_changes=True):
         if items: put(win,h-4,2,items[cursor]["description"],colors("muted"))
         line(win,h-3)
         put(win,h-2,2,"↑↓ navegar · Tab categoria · / buscar · Espaço marcar",colors("muted"))
-        put(win,h-1,2,"Enter detalhes · R plano · X instalar · Esc voltar",colors("yellow"))
+        put(win,h-1,2,"Enter detalhes · R plano · X instalar · H hub · Esc",colors("yellow"))
         win.refresh()
         key=win.getch()
         if key in (27,ord("q"),ord("Q")): return
@@ -1223,6 +1223,17 @@ def indie_screen(win, st, allow_changes=True):
         elif key in (10,13) and items:
             item=items[cursor]
             scroll_screen(win,item["title"],"\n".join([item["description"],"Modo: "+item["mode"],"Distribuições: "+", ".join(item["distros"]),"Arch: "+", ".join(item["arch"]),"Termux: "+", ".join(item["termux"]),item["note"],item["upstream"]]))
+        elif key in (ord("h"),ord("H")):
+            if not allow_changes:
+                scroll_screen(win,"INDIE · DRY-RUN","Hub bloqueado em dry-run.")
+                continue
+            curses.def_prog_mode()
+            curses.endwin()
+            try:
+                subprocess.run([sys.executable,str(LOCAL.parent/"darfinos_indie.py"),"hub"],check=False)
+            finally:
+                curses.reset_prog_mode()
+                win.refresh()
         elif key in (ord("r"),ord("R"),ord("x"),ord("X")) and selected:
             action="install" if key in (ord("x"),ord("X")) else "plan"
             if action=="install" and not allow_changes:
