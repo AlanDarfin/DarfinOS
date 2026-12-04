@@ -14,10 +14,13 @@ jobs:
     steps:
       - run: pacman -Syu --noconfirm --needed go git python i3-wm i3status dmenu chezmoi util-linux
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: |
           cd go-app
-          go build -mod=readonly -trimpath -o /tmp/darfinos-native .
+          go build -buildvcs=false -mod=readonly -trimpath -o /tmp/darfinos-native .
       - name: Execute as an unprivileged disposable user
+        shell: bash
         run: |
           set -euo pipefail
           useradd -m -s /bin/bash native-test

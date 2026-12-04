@@ -6,7 +6,6 @@ import (
  "encoding/hex"
  "encoding/json"
  "fmt"
- "io"
  "os"
  "path/filepath"
  "time"
@@ -61,11 +60,8 @@ func safePath(path string)error{
  return nil
 }
 func readConfig(path string)([]byte,bool,uint32,error){
- if e:=safePath(path);e!=nil{return nil,false,0,e}
- info,e:=os.Lstat(path);if os.IsNotExist(e){return nil,false,0600,nil};if e!=nil{return nil,false,0,e};if !info.Mode().IsRegular(){return nil,false,0,fmt.Errorf("arquivo não regular")}
- f,e:=os.Open(path);if e!=nil{return nil,false,0,e};defer f.Close()
- st,e:=f.Stat();if e!=nil{return nil,false,0,e};if !st.Mode().IsRegular()||st.Size()>maxConfig{return nil,false,0,fmt.Errorf("arquivo inválido ou acima do limite")}
- b,e:=io.ReadAll(io.LimitReader(f,maxConfig+1));if len(b)>maxConfig{return nil,false,0,fmt.Errorf("arquivo acima do limite")};return b,true,uint32(st.Mode().Perm()),e
+ fd,e:=openDirectory(filepath.Dir(path),false);if os.IsNotExist(e){return nil,false,0600,nil};if e!=nil{return nil,false,0,e};defer closeFD(fd)
+ return readAt(fd,filepath.Base(path))
 }
 func seal(p Plan)string{p.Token="";raw,_:=json.Marshal(p);return hash(raw)}
 func (s Service) Plan(ctx context.Context,id string)(Plan,error){

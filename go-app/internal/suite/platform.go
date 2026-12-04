@@ -17,12 +17,12 @@ type Platform struct {
  Repositories []string
  Tools map[string]bool
 }
-type bounded struct { bytes.Buffer; max int; overflow bool }
-func (b *bounded) Write(p []byte)(int,error){n:=len(p);left:=b.max-b.Len();if left<n{b.overflow=true};if left>0{_,_=b.Buffer.Write(p[:min(left,n)])};return n,nil}
+type bounded struct { buf bytes.Buffer; max int; overflow bool }
+func (b *bounded) Write(p []byte)(int,error){n:=len(p);left:=b.max-b.buf.Len();if left<n{b.overflow=true};if left>0{_,_=b.buf.Write(p[:min(left,n)])};return n,nil}
 func command(ctx context.Context,limit int,name string,args ...string)([]byte,error){
  b:=&bounded{max:limit};c:=exec.CommandContext(ctx,name,args...);c.Stdout=b;c.Stderr=&bounded{max:8192};c.Stdin=nil
  if err:=c.Run();err!=nil{return nil,fmt.Errorf("operação %s falhou: %w",filepath.Base(name),err)}
- if b.overflow{return nil,fmt.Errorf("resposta excede limite")};return b.Bytes(),nil
+ if b.overflow{return nil,fmt.Errorf("resposta excede limite")};return b.buf.Bytes(),nil
 }
 func Detect(ctx context.Context) Platform {
  p:=Platform{Arch:runtime.GOARCH,Tools:map[string]bool{},Session:os.Getenv("XDG_CURRENT_DESKTOP")}
