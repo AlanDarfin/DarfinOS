@@ -237,7 +237,6 @@ def maintenance_status(home: Path | None = None) -> dict:
     pacdiff = _read_only(["pacdiff", "--output"])
     pending = (pacdiff.get("output", "").splitlines() if pacdiff.get("code") == 0 else None)
     return {
-        "snapshots": snapshot_status(),
         "config_review": {"pending": pending,
                           "note": "Lista somente leitura. Use Arch-Update para revisar."},
         "tools": tools,
@@ -1593,6 +1592,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else usage_report(result))
         elif args.action == "maintenance":
             result = maintenance_status()
+            # Snapshot probing is opt-in via this report, not the health/timer path.
+            result["snapshots"] = snapshot_status()
             if args.json:
                 print(json.dumps(result, ensure_ascii=False, indent=2))
             else:
