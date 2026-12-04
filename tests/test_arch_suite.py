@@ -63,3 +63,16 @@ class SuiteTests(unittest.TestCase):
         with mock.patch.object(suite,"settings_plan",return_value={"command":["sudo","hostnamectl","set-hostname","new"]}),mock.patch.object(suite,"run") as run:
             self.assertEqual(suite.settings_apply("hostname","new",False),0)
         run.assert_not_called()
+
+    def test_service_action_blocks_network_and_login(self):
+        for service in ("networkmanager","sddm","gdm","lightdm"):
+            with self.assertRaises(ValueError): suite.service_action_plan(service,"stop",self.env("artix","openrc"))
+
+    def test_native_openrc_and_s6(self):
+        with mock.patch.object(suite,"query",return_value=mock.Mock(returncode=0,stdout="sshd\n")):
+            self.assertEqual(suite.service_action_plan("sshd","start",self.env("artix","openrc"))["command"],["sudo","rc-service","sshd","start"])
+            self.assertEqual(suite.service_action_plan("sshd","stop",self.env("artix","s6"))["command"],["sudo","s6-rc","-d","change","sshd"])
+
+    def test_comment_continuation_preserved(self):
+        old="# extra-keys = [\\\n#   ['ESC']]\n"
+        self.assertTrue(suite.merge_mobile_keys(old).startswith(old))

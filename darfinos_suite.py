@@ -318,6 +318,8 @@ def service_report(service,apply=False):
         name=SERVICE_PACKAGES[service]+"-"+env["init"]
         available,installed=inventory(env)
         result.update(companion=name,installed=name in installed,package=available.get(name))
+    status=query(result["status"]) if shutil.which(result["status"][0]) else None
+    result["inspection"]={"exit":status.returncode if status else None,"output":status.stdout[:4000] if status else "", "error":status.stderr[:1000] if status else ""}
     print(json.dumps({"environment":env,"service":service,**result},ensure_ascii=False,indent=2))
     if not apply: return 0
     if env["distribution"]!="artix": raise ValueError("Instale o perfil setup correspondente.")
@@ -325,7 +327,52 @@ def service_report(service,apply=False):
     if not result["package"]: raise ValueError("Pacote do init ausente no índice Artix")
     if not confirm("SERVICO"): return 1
     if environment()!=env: raise ValueError("Ambiente mudou")
+    available,installed=inventory(env)
+    if result["companion"] in installed: return 0
+    if available.get(result["companion"])!=result["package"]: raise ValueError("Origem do pacote mudou; revise novamente")
     return run(["sudo","pacman","-S","--needed",result["package"]])
+
+def service_action_plan(service,action,env=None):
+    env=environment() if env is None else env
+    if service not in SERVICE_PACKAGES or action not in ("start","stop"):
+        raise ValueError("Serviço ou ação não suportada")
+    if env["guest"] or env["distribution"] not in ("arch","cachyos","artix","omarchy"):
+        raise ValueError("Serviços de host indisponíveis")
+    init=env["init"]
+    if service in ("networkmanager","sddm","gdm","lightdm"):
+        raise ValueError("Gerenciador de rede/login: use procedimento nativo após preparar recuperação")
+    if init=="systemd":
+        name={"bluetoothd":"bluetooth","cupsd":"cups"}.get(service,service)
+        result=query(["systemctl","show",name+".service","--property=LoadState","--value"])
+        if not result or result.returncode or result.stdout.strip()!="loaded": raise ValueError("Unidade indisponível")
+        argv=["sudo","systemctl",action,name+".service"]
+    elif init=="openrc":
+        result=query(["rc-service","--exists",service])
+        if not result or result.returncode: raise ValueError("Serviço OpenRC indisponível")
+        argv=["sudo","rc-service",service,action]
+    elif init=="runit":
+        directory=next((str(root/service) for root in map(Path,("/run/runit/service","/run/service","/var/service","/run/runit/runsvdir/current")) if (root/service/"supervise").is_dir()),None)
+        if not directory: raise ValueError("Serviço runit não supervisionado; revise runsvdir ativo")
+        argv=["sudo","sv","up" if action=="start" else "down",directory]
+    elif init=="s6":
+        result=query(["s6-rc-db","list","all"])
+        if not result or result.returncode or service not in result.stdout.splitlines(): raise ValueError("Serviço não encontrado no banco s6-rc")
+        argv=["sudo","s6-rc","-u" if action=="start" else "-d","change",service]
+    elif init=="dinit":
+        result=query(["dinitctl","status",service])
+        if not result or result.returncode: raise ValueError("Serviço dinit não carregado; revise definição e dependências")
+        argv=["sudo","dinitctl",action,service]
+    else: raise ValueError("Init ativo não identificado")
+    return {"environment":env,"service":service,"action":action,"command":argv,
+        "note":"Ação temporária no serviço selecionado. Não configura autostart nem troca init. Iniciar serviços pode expor portas; revise configuração e firewall."}
+
+def service_action(service,action,apply=False):
+    report=service_action_plan(service,action)
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    if not apply: return 0
+    if not confirm("SERVICO"): return 1
+    if service_action_plan(service,action)!=report: raise ValueError("Estado mudou; revise novamente")
+    return run(report["command"])
 
 def system_report():
     env=environment()
@@ -342,7 +389,7 @@ KEYS="extra-keys = [['ESC','TAB','CTRL','ALT','LEFT','DOWN','RIGHT'],['/','-','H
 def merge_mobile_keys(text):
     """Replace just the extra-keys property; reject continuation ambiguity."""
     lines=text.splitlines(keepends=True)
-    if any(line.rstrip("\r\n").endswith("\\") for line in lines):
+    if any(line.rstrip("\r\n").endswith("\\") and not line.lstrip().startswith(("#","!")) for line in lines):
         raise ValueError("termux.properties contém continuação de linha; revise manualmente")
     matches=[i for i,line in enumerate(lines) if re.match(r"^\s*extra-keys\s*[:=]",line)]
     if len(matches)>1: raise ValueError("Há múltiplas definições extra-keys; revise manualmente")
@@ -498,6 +545,7 @@ def main(argv=None):
     p.add_argument("--apply",action="store_true")
     p=sub.add_parser("service")
     p.add_argument("name",choices=sorted(SERVICE_PACKAGES))
+    p.add_argument("--action",choices=("start","stop"))
     p.add_argument("--apply",action="store_true")
     for name in ("mobile-config","storage-access"):
         p=sub.add_parser(name)
@@ -516,7 +564,7 @@ def main(argv=None):
             return install_profiles(args.cmd,args.ids,args.action=="install" and args.apply)
         if args.cmd=="proot": return proot_action(args.action,args.apply)
         if args.cmd=="quiet-login": return quiet_login(args.apply)
-        if args.cmd=="service": return service_report(args.name,args.apply)
+        if args.cmd=="service": return service_action(args.name,args.action,args.apply) if args.action else service_report(args.name,args.apply)
         if args.cmd=="mobile-config": return mobile_config(args.apply)
         if args.cmd=="storage-access": return storage_access(args.apply)
         if args.cmd=="settings": print(json.dumps(settings_report(),ensure_ascii=False,indent=2)); return 0

@@ -40,3 +40,7 @@ Tecla S na TUI principal abre Arch Suite, e `install.sh --suite desktop list` of
 ## Mobile e configurações locais
 
 12 perfis de bolso, incluindo backup, consulta/documentação e calculadora/calendário/QR. `mobile-config --apply` ajusta apenas extra-keys de Termux e silencia MOTD, preservando as outras propriedades e um backup. Se houver linhas continuadas, solicita revisão manual. `storage-access --apply` solicita a permissão Android explicitamente. `settings` inspeciona configuração local; `configure timezone America/Fortaleza` apresenta prévia; `--apply` confirma alteração. Hostname, locale UTF-8 já gerado e keymap também são suportados em host Arch com systemd. As demais distribuições permanecem somente leitura para essas quatro opções. Bootloader, partições, criptografia, usuários, swap e alterações profundas continuam fora de aplicação automática. Não confundir perfis com uma instalação do zero via Archinstall.
+
+## Serviço de sessão
+
+`service sshd` consulta o estado usando o init detectado. `service sshd --action start` apresenta plano; `--apply` exige confirmação e revalida disponibilidade. `stop` segue a mesma política. OpenRC usa rc-service, runit somente diretório supervisionado, s6 exige serviço no banco s6-rc, dinit exige serviço carregado; systemd usa unidade carregada. Não mexe em autostart, login manager ou NetworkManager. Ações reais nos quatro inits ainda não homologadas. Fish filho não deve exibir saudação repetida pelo gancho gerenciado.

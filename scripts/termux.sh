@@ -215,9 +215,12 @@ TOML
 JSON
   cat > "$work/98-darfinos-mobile.fish" <<'FISH'
 # Managed DarfinOS mobile greeting. Only once per shell process.
-if status is-interactive; and not set -q DARFINOS_MOBILE_GREETING
-    set -gx DARFINOS_MOBILE_GREETING 1
+if status is-interactive
     function fish_greeting
+        if set -q DARFINOS_MOBILE_GREETING
+            return
+        end
+        set -gx DARFINOS_MOBILE_GREETING 1
         printf '\033[33mDarfinOS Mobile\033[0m · %s\n' (whoami)
         if type -q fastfetch
             fastfetch -c "$HOME/.config/darfinos/termux-fastfetch.jsonc"
