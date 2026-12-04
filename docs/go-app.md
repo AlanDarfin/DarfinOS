@@ -107,7 +107,7 @@ Para empacotar e assinar offline, em checkout revisado:
 bash scripts/package-go-app.sh 1 linux-amd64
 bash scripts/sign-go-release.sh /caminho/privado.pem dist/darfinos-update-linux-amd64.json
 ```
-O workflow gera também PKGBUILD local para Linux; verifique o manifesto assinado antes de usar makepkg. Instalações por pacman devem ser atualizadas pelo pacman, não pelo updater do usuário. Não publicado no AUR. O go.sum produzido acompanha os artefatos para auditoria, ainda precisa ser fixado no repositório.
+O workflow gera também PKGBUILD local para Linux; verifique o manifesto assinado antes de usar makepkg. Instalações por pacman devem ser atualizadas pelo pacman, não pelo updater do usuário. Não publicado no AUR. O go.sum está versionado e acompanha os artefatos; os builds usam dependências fixadas e modo readonly.
 
 Integração opcional:
 ```sh
@@ -121,4 +121,4 @@ A integração não altera os arquivos de inicialização do shell e não sobres
 
 ## Release gate
 
-The preview is not a stable release. Before publishing: commit go.mod/go.sum, pass all Go/Python/Arch/package workflows on the same SHA, test a real Termux ARM64 device and desktop session, provision an independently distributed Ed25519 public key, sign and verify all four manifests, validate offline bootstrap and rollback, and publish a stable GitHub release containing the matching assets. Do not publish a private signing key or enable unsigned fallback. Source installations refuse to replace a signed installation.
+The preview is not a stable release. Before publishing: verify the committed go.mod/go.sum, pass all Go/Python/Arch/package workflows on the same SHA, test a real Termux ARM64 device and desktop session, provision an independently distributed Ed25519 public key, sign and verify all four manifests, validate offline bootstrap and rollback, and publish a stable GitHub release containing the matching assets. Do not publish a private signing key or enable unsigned fallback. Source installations refuse to replace a signed installation.

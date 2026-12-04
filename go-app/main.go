@@ -273,4 +273,4 @@ func run(args []string) int {
  return 0
 }
 
-func main(){ os.Exit(run(os.Args[1:])) }
+func main(){ _ = os.Setenv("PYTHONDONTWRITEBYTECODE","1"); os.Exit(run(os.Args[1:])) }

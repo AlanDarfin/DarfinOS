@@ -21,7 +21,7 @@ if [[ "$GOOS" == android ]]; then
   export CGO_ENABLED=1 CC="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/${triple}24-clang"
   [[ -x "$CC" ]] || exit 2
 fi
-(cd "$stage/go-app" && go mod tidy && go mod verify && go build -buildvcs=false -trimpath -ldflags "-s -w" -o "$stage/darfinos" .)
+(cd "$stage/go-app" && go mod verify && go build -mod=readonly -buildvcs=false -trimpath -ldflags "-s -w" -o "$stage/darfinos" .)
 mkdir -p "$root/dist"
 name="darfinos-app-$seq-$target.tar.gz"
 manifest="darfinos-update-$target.json"

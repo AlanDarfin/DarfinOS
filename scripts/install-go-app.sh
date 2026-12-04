@@ -20,7 +20,7 @@ version="$data/versions/$sha"
 stage=$(mktemp -d "$data/versions/.build.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 git -C "$root" archive "$sha" | tar -xf - -C "$stage"
-(cd "$stage/go-app" && go mod tidy && go build -trimpath -o "$stage/darfinos" .)
+(cd "$stage/go-app" && go mod verify && go build -mod=readonly -trimpath -o "$stage/darfinos" .)
 "$stage/darfinos" --help >/dev/null
 if [[ -e "$version" ]]; then echo "Versão já instalada: $sha"; else mv -T -- "$stage" "$version"; fi
 if [[ -e "$bin/darfinos" || -L "$bin/darfinos" ]]; then
