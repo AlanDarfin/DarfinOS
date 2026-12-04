@@ -59,16 +59,45 @@ func prepareChoiceLab(base string,policy resolvedPolicy,repository,target,expect
 // ResolveConfiguredLab is built only with alpm_lab and never linked into the
 // normal binary. The caller supplies a disposable root, not a host config.
 // The only supported operation is preparation of the synthetic fixture.
-func ResolveConfiguredLab(base,expected string,selections []ProviderSelection)(LabChoiceResult,error){
- if e:=privateChoiceBase(base);e!=nil{return LabChoiceResult{},e}
- if _,e:=labPath(base,filepath.Join(base,"pacman.conf"),false);e!=nil{return LabChoiceResult{},e}
- if _,e:=privateLabInfo(filepath.Join(base,"pacman.conf"));e!=nil{return LabChoiceResult{},e}
+func readLabPolicy(base string)(resolvedPolicy,error){
+ if e:=privateChoiceBase(base);e!=nil{return resolvedPolicy{},e}
+ if _,e:=labPath(base,filepath.Join(base,"pacman.conf"),false);e!=nil{return resolvedPolicy{},e}
+ if _,e:=privateLabInfo(filepath.Join(base,"pacman.conf"));e!=nil{return resolvedPolicy{},e}
  ctx,cancel:=context.WithTimeout(context.Background(),15*time.Second);defer cancel()
  cmd:=exec.CommandContext(ctx,"/usr/bin/pacman-conf","--config",filepath.Join(base,"pacman.conf"))
  cmd.Env=[]string{"PATH=/usr/bin:/bin","LC_ALL=C"}
  out:=&capBuffer{cap:maxOutput};cmd.Stdout=out
- if e:=cmd.Run();e!=nil||out.overflow{return LabChoiceResult{},errors.New("configuração de laboratório indisponível")}
- sections,order,e:=parseConfig(out.buf.String());if e!=nil{return LabChoiceResult{},e}
- policy,e:=compilePolicy(sections,order);if e!=nil{return LabChoiceResult{},e}
+ if e:=cmd.Run();e!=nil||out.overflow{return resolvedPolicy{},errors.New("configuração de laboratório indisponível")}
+ sections,order,e:=parseConfig(out.buf.String());if e!=nil{return resolvedPolicy{},e}
+ policy,e:=compilePolicy(sections,order);if e!=nil{return resolvedPolicy{},e}
+ return policy,nil
+}
+
+func ResolveConfiguredLab(base,expected string,selections []ProviderSelection)(LabChoiceResult,error){
+ policy,e:=readLabPolicy(base);if e!=nil{return LabChoiceResult{},e}
  return prepareChoiceLab(base,policy,"fixture","darfinos-app-fixture",expected,selections)
+}
+// HoldConfiguredLab keeps the actual libalpm transaction alive while review
+// runs. The callback may commit only the fixed signed synthetic fixture.
+func HoldConfiguredLab(base,expected string,selections []ProviderSelection,review func(LabChoiceResult,func()error)error)(LabChoiceResult,error){
+ var empty LabChoiceResult
+ if review==nil||expected==""||len(selections)>64{return empty,errors.New("revisão inválida")}
+ policy,e:=readLabPolicy(base);if e!=nil{return empty,e}
+ before,e:=labChoiceSnapshot(base,policy);if e!=nil||before!=expected{return empty,errors.New("snapshot mudou")}
+ choices:=map[string]string{}
+ for _,s:=range selections{
+  if _,ok:=choices[s.Dependency];ok||s.Dependency==""||len(s.Dependency)>512||!token.MatchString(s.Repository)||!token.MatchString(s.Name)||!version.MatchString(s.Version){return empty,errors.New("escolha inválida")}
+  choices[s.Dependency]=s.Repository+"/"+s.Name
+ }
+ toResult:=func(r labPreparation)LabChoiceResult{return LabChoiceResult{Snapshot:before,Add:r.Add,Remove:r.Remove,Requirements:r.ProviderRequirements,Before:r.Before}}
+ resolved,e:=preparePolicyLabReview(base,policy,"fixture","darfinos-app-fixture",choices,func(r labPreparation,commit func()error)error{
+  current,e:=labChoiceSnapshot(base,policy);if e!=nil||current!=expected{return errors.New("snapshot mudou sob lock")}
+  for _,s:=range selections{found:=false;for _,p:=range r.Add{if p.Repository==s.Repository&&p.Name==s.Name&&p.Version==s.Version{found=true;break}};if !found{return errors.New("versão do provedor mudou")}}
+  return review(toResult(r),func()error{
+   currentPolicy,e:=readLabPolicy(base);if e!=nil{return e}
+   snapshot,e:=labChoiceSnapshot(base,currentPolicy);if e!=nil||snapshot!=expected{return errors.New("política ou índice mudou durante revisão")}
+   return commit()
+  })
+ })
+ if e!=nil{return empty,e};return toResult(resolved),nil
 }
