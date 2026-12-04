@@ -117,6 +117,9 @@ func (r *Runner) prepare(ctx context.Context,req Request)(Pending,error){
  session,e:=r.worker.Prepare(ctx,clone(req));if e!=nil{
   if session!=nil{if closeErr:=session.Close();closeErr!=nil{return nil,errors.Join(e,closeErr)}}
   r.release()
+  if ctx.Err()!=nil{return nil,ctx.Err()}
+  var preview *ResolvedPreview
+  if errors.As(e,&preview){if session!=nil||preview==nil||validate(req,preview.Plan)!=nil{return nil,ErrReview};return nil,&ResolvedPreview{Plan:clone(preview.Plan)}}
   var needed *ProviderRequired
   if errors.As(e,&needed){return nil,r.challenge(req,needed)}
   return nil,e
