@@ -10,6 +10,7 @@ import argparse
 import collections
 import curses
 import difflib
+import functools
 import hashlib
 import json
 import locale
@@ -57,6 +58,7 @@ PRESETS = {
     'retro': ('Xfce + Chicago95 (temas copiados para o HOME)', ('base', 'xfce', 'lab_chicago95')),
     'workstation': ('Window Maker + chezmoi, estilo Workstation 1995', ('base', 'lab_windowmaker', 'lab_chezmoi')),
     'gaming': ('Desktop + Steam/Wine e utilitários de jogo', ('pacman_conf', 'mirrors', 'repo_xlibre', 'repo_sonicde', 'sysupgrade', 'base', 'aur_helper', 'fonts', 'hardware', 'xlibre', 'sonicde', 'desktop_extras', 'bluetooth', 'icons', 'cli_tools', 'flatpak', 'gaming', 'maintenance')),
+    'safe': ('Seleção conservadora sem etapas de alto impacto ou avisos', tuple()),
     'full': ('Todas as etapas convencionais; Labs fora; inclui Bedrock', tuple()),
 }
 CURRENT_SCRIPT = LOCAL
@@ -179,7 +181,10 @@ def preset_selection(name: str, steps: list[Step]) -> set[str]:
     if name not in PRESETS:
         raise ValueError('Preset desconhecido: ' + name)
     known = {step.name for step in steps}
-    chosen = set((step for step in known if not step.startswith('lab_')) if name == 'full' else PRESETS[name][1])
+    if name == 'safe':
+        chosen = (known & set(PRESETS['minimal'][1])) - RISK_STEPS
+    else:
+        chosen = set((step for step in known if not step.startswith('lab_')) if name == 'full' else PRESETS[name][1])
     unknown = chosen - known
     if unknown:
         raise ValueError('Preset incompatível com o Bash: ' + ', '.join(sorted(unknown)))
@@ -201,7 +206,15 @@ def compare_presets(steps: list[Step], base: str, target: str) -> dict:
 def apply_preset(st: State, name: str) -> None:
     if name in ('termux', 'omarchy', 'cachyos') and name != st.distribution:
         raise ValueError('Preset exige a distribuição ' + name)
-    st.selected = preset_selection(name, st.steps)
+    if name == 'safe':
+        base = st.distribution if st.distribution in ('termux', 'cachyos', 'omarchy') else 'minimal'
+        st.selected = preset_selection(base, st.steps) - RISK_STEPS - st.warnings.keys() - st.blocked.keys()
+        while True:
+            incomplete = {step.name for step in st.steps if step.name in st.selected and any(dep not in st.selected for dep in st.required_deps(step))}
+            if not incomplete: break
+            st.selected -= incomplete
+    else:
+        st.selected = preset_selection(name, st.steps)
     if st.distribution != 'arch' and name in ('full', 'desktop', 'i3', 'gaming', 'minimal'):
         st.selected -= {n for n in st.warnings if n.startswith('repo_') or n in ('xlibre', 'sonicde', 'desktop_extras', 'sysupgrade')}
     st.enforce_compatibility()
@@ -341,6 +354,7 @@ class State:
     warnings: dict[str, str] = field(default_factory=dict)
     recovery_parent: str | None = None
     dry_run: bool = False
+    checked_at: float | None = None
 
     def enforce_compatibility(self):
         rejected = self.selected & self.blocked.keys()
@@ -424,8 +438,15 @@ def command(path: Path, state: State) -> list[str]:
     return result
 
 def inventory(script: Path, selected: set[str]):
-    """Extrai somente argumentos literais de chamadas de instalação completas."""
+    """Cache limitado por conteúdo; não persiste informações da máquina."""
     source = script.read_text(encoding='utf-8')
+    return [row for row in _inventory_cached(source) if row[0] in selected]
+
+
+@functools.lru_cache(maxsize=4)
+def _inventory_cached(source: str):
+    """Extrai argumentos literais uma vez por versão do Bash."""
+    selected = set(re.findall(r'(?m)^step_([\w-]+)\(\)\s*\{', source))
     result = []
     call = re.compile(r'^\s*(install_pkgs_replace|install_pkgs|aur_install|lab_aur_install|flatpak_install)(?=\s|$)')
     package = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9_.+@/-]*\Z')
@@ -482,7 +503,7 @@ def inventory(script: Path, selected: set[str]):
                        'com.discordapp.Discord'):
             if client in source:
                 result.append(('apps', 'flatpak', client))
-    return list(dict.fromkeys(result))
+    return tuple(dict.fromkeys(result))
 
 def _audit_inventory() -> dict[str, set[str] | None]:
     """Retorna None quando a ferramenta falhou; não confunde erro com pacote ausente."""
@@ -564,8 +585,14 @@ def package_match_score(query: str, name: str):
 def load_package_preview(st: State, script: Path) -> None:
     """Prévia estática e parcial; a instalação depende de escolhas e condições."""
     if st.distribution == 'termux':
-        groups = {'fonts': 'curl python coreutils', 'cli_tools': 'git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh', 'dev_tools': 'python nodejs clang make cmake pkg-config rust golang neovim', 'shells': 'fish starship zoxide'}
-        st.packages = {name: [('pkg', p) for p in names.split()] for name, names in groups.items()}
+        backend = script.parent / 'scripts' / 'termux.sh'
+        st.packages = {}
+        try:
+            rows = block(backend.read_text(encoding='utf-8'), 'TERMUX_PACKAGES')
+            for step, names in re.findall(r'^\s*\[([\w-]+)\]="([a-zA-Z0-9_.+@ -]*)"\s*$', rows, re.M):
+                st.packages[step] = [('pkg', p) for p in names.split()]
+        except (OSError, ValueError):
+            st.message = 'Metadados Termux indisponíveis; use o snapshot completo.'
         return
     grouped = {step.name: [] for step in st.steps}
     for step, manager, package in inventory(script, set(grouped)):
@@ -633,10 +660,12 @@ def inspect_steps(st: State) -> None:
         checks = module_checks(CURRENT_SCRIPT)
     except ValueError as exc:
         st.statuses = {}
+        st.checked_at = None
         st.message = str(exc)
         return
     st.statuses = {name: item['status'] + ': ' + item['reason']
                    for name, item in checks.items()}
+    st.checked_at = time.monotonic()
     complete = sum(item['status'] == 'installed' for item in checks.values())
     partial = sum(item['status'] == 'partial' for item in checks.values())
     st.message = f'Checagem: {complete} instalados, {partial} parciais; só instalados serão pulados.'
@@ -1211,7 +1240,10 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         elif key in (ord('d'), ord('D')): st.add_deps()
         elif key in (ord('p'), ord('P')): profile_screen(win, st)
         elif key in (ord('o'), ord('O')): preset_screen(win, st)
-        elif key in (ord('i'), ord('I')): inspect_steps(st)
+        elif key in (ord('i'), ord('I')):
+            st.message = 'Consultando módulos locais…'
+            draw_v3(win, st, visible, current, top, mode, scroll, digest)
+            inspect_steps(st)
         elif key in (ord('x'), ord('X')):
             st.force_modules = not st.force_modules
             st.message = 'Reinstalação: ' + ('FORÇADA' if st.force_modules else 'com detecção automática')
@@ -1909,6 +1941,7 @@ def main() -> int:
     ap.add_argument('--status-json', action='store_true', help='Mostra estado local sem sudo ou alterações')
     ap.add_argument('--audit', action='store_true', help='Audita pacotes de um perfil/preset sem instalar')
     ap.add_argument('--check-modules', action='store_true', help='Consulta módulos verificáveis; JSON sem sudo')
+    ap.add_argument('--check-startup', action='store_true', help='Verifica módulos antes da TUI; por padrão, I consulta sob demanda')
     ap.add_argument('--compare-presets', nargs=2, metavar=('ORIGEM', 'DESTINO'),
                     help='Compara dois presets sem modificar o sistema')
     ap.add_argument('--plan', action='store_true', help='Mostra as etapas de um preset sem executar')
@@ -2121,7 +2154,15 @@ def main() -> int:
         elif not args.empty:
             apply_preset(st, initial)
         load_package_preview(st, script)
-        inspect_steps(st)
+        if previous_state is not None and previous_digest == digest and previous_state.distribution == distro and previous_state.checked_at is not None and time.monotonic() - previous_state.checked_at < 60:
+            st.statuses = previous_state.statuses.copy()
+            st.checked_at = previous_state.checked_at
+            st.message = 'Detecção recente (prévia); I atualiza. Bash verifica ao instalar.'
+        elif args.check_startup:
+            print('Consultando módulos locais…', file=sys.stderr, flush=True)
+            inspect_steps(st)
+        else:
+            st.message = 'Inicialização rápida: I consulta módulos; Bash verifica ao instalar.'
         if args.preset and previous_state is None:
             try: apply_preset(st, args.preset)
             except ValueError as exc: ap.error(str(exc))

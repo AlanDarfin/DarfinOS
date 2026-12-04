@@ -23,3 +23,10 @@ Auditoria de uso permanece somente leitura; não executar remoções automaticam
 - Corrigir smoke X11 (falha no job i3 Notebook; identificar asserção exata antes de modificar fixtures).
 - Cache de detecção com invalidação por ambiente e script, preset seguro, inventário Termux derivado da fonte, checksum do bootstrap, contagens automáticas e auditoria de telas menores.
 - Validação em VMs Arch/CachyOS/Omarchy e Termux nativo.
+
+## Compatibilidade e desempenho
+
+- Preset `safe` aplica o perfil apropriado à distribuição, elimina riscos, avisos e dependências incompletas.
+- TUI adia detecção de módulos até I; `--check-startup` preserva comportamento antigo. Cache da prévia por conteúdo; detecção recente apenas informativa e nunca usada para decidir pular instalação.
+- Termux tem metadados compartilhados e consulta em lote aos pacotes instalados.
+- Smoke X11 atualiza asserções para OpenMono e instala os arquivos verificados por SHA256 no contêiner.
