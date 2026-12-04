@@ -63,7 +63,13 @@ packages() {
   local -a available=()
   local -A installed=()
   if snapshot=$(dpkg-query -W -f='${Package}\t${Status}\n' 2>/dev/null); then
-    while IFS=
+    while IFS=$'\t' read -r name status; do
+      if [[ -n "$name" && "$status" == 'install ok installed' ]]; then installed[$name]=1; fi
+    done <<<"$snapshot"
+  fi
+  for p in "$@"; do
+    if [[ -n "${installed[$p]:-}" ]]; then continue
+    elif apt-cache show "$p" >/dev/null 2>&1; then available+=("$p")
     else printf 'AVISO: pacote indisponível no repositório local: %s\n' "$p" >&2; missing=1; fi
   done
   if (( ${#available[@]} )); then
