@@ -68,3 +68,16 @@ func TestProviderPanel(t *testing.T){
  p,_,_=p.update(cmd());if p.phase!="review"||!strings.Contains(p.body(),"provider-b")||s.commits!=0{t.Fatal(p.body())}
  p,cmd,_=p.update(tea.KeyMsg{Type:tea.KeyEsc});p,_,_=p.update(cmd());if s.commits!=0||s.closes!=1{t.Fatal(s)}
 }
+
+type previewPanelWorker struct{p transactions.Prepared}
+func(w previewPanelWorker)Prepare(context.Context,transactions.Request)(transactions.Session,error){return nil,&transactions.ResolvedPreview{Plan:w.p}}
+func TestResolvedPreviewCannotCommit(t *testing.T){
+ s,plan:=panelFixture()
+ p,cmd:=beginTransaction(transactions.New(previewPanelWorker{s.prepared},panelJournal{}),plan,36,10,uiPrefs{})
+ p,_,_=p.update(cmd())
+ if p.phase!="preview-only"||p.pending!=nil||!strings.Contains(p.body(),"PRÉVIA RESOLVIDA"){t.Fatal(p.phase,p.body())}
+ p,_,_=p.update(tea.KeyMsg{Type:tea.KeyEnd})
+ p,cmd,_=p.update(tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{'a'}})
+ if cmd!=nil||p.phase!="preview-only"{t.Fatal("read-only preview offered commit")}
+ _,_,closed:=p.update(tea.KeyMsg{Type:tea.KeyEsc});if !closed{t.Fatal("cannot leave preview")}
+}

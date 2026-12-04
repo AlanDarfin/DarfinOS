@@ -54,3 +54,5 @@ Os tipos de candidato, requisito e seleção agora são comuns a packages e tran
 ## Etapa 9 — IPC do resolvedor de preparação
 
 Base #42 274098be: Go, Python, binários, Polkit, worker e preparação configurada aprovados; smoke X11 virtual falhou com NULL pointer access no teste de cursor. DF3 é protocolo separado, somente preparação, JSON delimitado por EOF e limitado a 1 MiB, versão/nonce/snapshot e alvo sintético validados. O subprocesso Go/libalpm só existe com alpm_lab e recusa root. Escolhas retornam sem lock, a nova preparação verifica a política e o snapshot; resultado final é ResolvedPreview, não Session, sem token, journal ou botão de commit. DF2 não aceita escolhas (não as ignora silenciosamente). A implementação não conecta o worker de produção ou Polkit de escrita. Sem merge/release.
+
+O CI compila o subprocesso DF3 e executa o coordenador real como usuário comum, dentro da mesma fixture do resolvedor. Verifica pergunta, escolha, prévia final sem sessão/journal, rejeição de replay e snapshot incorreto, e hashes intactos. Testes de UI verificam que A não executa uma prévia liberada do lock.
