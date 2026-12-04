@@ -1,0 +1,215 @@
+# Matriz de paridade e auditoria — primeira fatia nativa
+
+Data: 2026-12-04. Base: PR #34, `b86fee4cc9a0cb1a4de84341dbfd27394a67f856`. Main auditada: `2d43dacc8480a0e8a7ec63e490ca849a66d3d1fb`. Branch de trabalho: feat/go-native-vertical-slice. Não mesclar/publicar.
+
+## Auditoria antes da implementação
+
+- main: Go, Python, pacote e smoke Arch aprovados (47368190034, 47368190011, 47368190121, 47368190093).
+- PR #34: Go 47404979829, Python 47404979789 e pacote 47404979771 aprovados; 47404979919 falhou no job gráfico i3 Notebook (145293010721, etapa de perfil/notificações). Logs mostram erros de portal/Polybar/IPC; causa raiz não estabelecida. Não desativar o teste.
+- PR #20: head d44f209220fd27fa2342bf1c6fb36866138e0f85, 1 commit à frente/47 atrás de main. Reflow com âncora e inspeção já existem na revisão-base (scroll_screen, inspection_lines). Não cherry-pick.
+- PR #25: head 2de5e17964f97eadffe008b3ed370b926fdf9227, 6 à frente/39 atrás. Paleta, Starship e migração de hook de startup já reconciliados em main; termux_pyroclear/ollama/opencode e alterações de testes/fontes não são equivalentes a módulos presentes. Não cherry-pick, validar individualmente depois.
+- Revisados main.go, modules.go, art.go, darfinos_go_bridge.py, darfinos_go_catalog.py, darfinos_workspace.py, shell/darsh.bash, darfinos_suite.py e a TUI/Bash legados. A ponte v1 antiga chama stream_install_v4; execução via tea.ExecProcess suspendia a TUI. Ambas as rotas de execução foram bloqueadas no app experimental, sem editar os scripts originais.
+- Sloth-Bash: helper adaptado de psygreg/sloth-bash@c8ff041033710298043e7c815a0292a1b6e79b99 (MIT, shell/LICENSE.sloth-bash). LinuxToys: referência conceitual para recomendações, não fork vendorizado nesta fatia. Archinstall: referência GPL-3.0; sem fork ou instalação de disco. Revisão específica do upstream e decisão de fork ficam no bloco de máquina nova. Não reaproveitar código GPL no MIT sem revisão.
+
+## Fluxos funcionais
+
+Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqueado no aplicativo experimental, backend antigo preservado. Compatibilidade indicada é política histórica, não homologação nesta revisão. Testes listados são suítes relacionadas, não prova de cada ação real.
+
+| Fluxo | Backend atual / origem | Privilégio | Ambiente | Teste relacionado | Estado |
+|---|---|---|---|---|---|
+| i3-compacto | internal/suite + template bridge v1 | usuário | Arch/CachyOS com ferramentas; sem guest | runner_test, native_ui_test, test_native_bridge, native-preset CI | N, homologação VM pendente |
+| Seleção/presets, filtros, detalhes | catálogo legado v1 e modules.go | usuário | detecção histórica | test_manifest_presets, test_go_bridge, presets_test | L |
+| Plano de módulos, dependências, auditoria | Bash/legacy State | usuário (prévia) | política por ID | test_frontend, test_manifest_presets, test_distribution | L, mutação B |
+| Execução, prompts, sudo, recuperação de módulos | stream_install_v4 / Bash | usuário + sudo | política por ID | test_bash_protocol, test_frontend | B; PTY específico ainda não homologado |
+| Indie apps, AUR, workflows, tweaks | darfinos_indie / indie_workflow / indie_tweaks | usuário + sudo conforme ação | Arch-based e subset Termux | test_indie, test_indie_workflow, test_indie_tweaks | L/B |
+| Desktop e perfis de sistema | darfinos_suite | sudo pacote/serviço | host; Omarchy preservado; Artix exige init | test_arch_suite, test_go_catalog | L/B |
+| Recomendações, multilib e ajustes | darfinos_recommended | usuário/sudo | política histórica | test_recommended | L/B |
+| Perfis de desempenho / GameMode | darfinos_profiles | usuário/sudo pacote | host/subset mobile | test_profiles_go | L/B |
+| Temas terminal/Notebook/Gruvbox/GTK/Qt | darfinos_control style_* | usuário, alguns pré-requisitos pacote | conforme perfil | test_customization, test_global_appearance, test_i3_notebook* | L/B exceto i3-compacto |
+| Auditoria/diagnóstico/manutenção | darfinos_control / TUI | usuário para leitura; sudo para manutenção | host/Termux conforme ação | test_control_center, test_termux_status | L/B |
+| Topgrade e atualização de pacotes | Bash/legacy launch_topgrade | sudo conforme etapa | host | test_control_center, test_bash_protocol | B; transação integral futura |
+| Histórico de execução legado | runMonitor / journal Python | usuário | local | runs_test | L |
+| Histórico e recuperação nativos | internal/suite | usuário | mesma política do preset | runner_test | N |
+| Repositórios e workspace | darfinos_workspace / Suite inventory | usuário para leitura; sudo para pacote | host/subset mobile | test_workspace | L/B |
+| Obsidian CLI | darfinos_workspace | usuário | desktop registrado | test_workspace (bloqueio mobile) | status/help L; escrita B |
+| Darsh | shell/darsh.bash | usuário | perfil opt-in | bash -n | CLI explícito; menu B, desinstalação pendente |
+| Termux mobile-home/X11/PRoot/config | darfinos_mobile / Suite / termux.sh | usuário Android | auxiliar, sem host Arch | test_termux, test_mobile_home, test_mobile_x11 | L/B; Android físico pendente |
+| Bootstrap/atualização do app | darfinos_update / installer | usuário | snapshots gerenciados | test_go_update | preservado, startup exige opt-in DARFINOS_AUTO_UPDATE=1 |
+| Integrações desktop/completion | darfinos_integration | usuário | desktop/shell | go frontend / completion | consulta preservada; instalação B |
+| Máquina nova, disco, boot | não implementado | root | separado | nenhum | B |
+
+## Módulos Bash individuais
+
+Cada linha mapeia um ID existente. Privilégio conservador: **misto** significa que a receita pode chamar sudo e/ou alterar arquivos do usuário; não é aprovação para execução. Todos os IDs desta tabela são L (catálogo/prévia) / B (execução). A fatia i3-compacto é perfil de aparência distinto do módulo Bash i3. Nenhuma transação pacman foi liberada.
+
+| ID | Fluxo / backend | Privilégio | Compatibilidade histórica | Teste relacionado | Migração |
+|---|---|---|---|---|---|
+| pacman_conf | step_pacman_conf / Bash | misto | Arch | test_frontend/test_distribution | L/B |
+| mirrors | step_mirrors / Bash | misto | Arch | test_frontend/test_distribution | L/B |
+| repo_cachyos | step_repo_cachyos / Bash | misto | Arch | test_frontend/test_distribution | L/B |
+| repo_xlibre | step_repo_xlibre / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| repo_sonicde | step_repo_sonicde / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| repo_chaotic | step_repo_chaotic / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| sysupgrade | step_sysupgrade / Bash | misto | Arch, CachyOS*, Omarchy* | test_frontend/test_distribution | L/B |
+| base | step_base / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| aur_helper | step_aur_helper / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| fonts | step_fonts / Bash | misto | Arch, CachyOS*, Omarchy*, Termux* | test_frontend/test_distribution, test_termux | L/B |
+| hardware | step_hardware / Bash | misto | Arch | test_frontend/test_distribution | L/B |
+| xlibre | step_xlibre / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| sonicde | step_sonicde / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| desktop_extras | step_desktop_extras / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| bluetooth | step_bluetooth / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| icons | step_icons / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| i3 | step_i3 / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| xfce | step_xfce / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| cli_tools | step_cli_tools / Bash | misto | Arch, CachyOS*, Omarchy*, Termux* | test_frontend/test_distribution, test_termux | L/B |
+| dev_tools | step_dev_tools / Bash | misto | Arch, CachyOS*, Omarchy*, Termux* | test_frontend/test_distribution, test_termux | L/B |
+| pkg_managers | step_pkg_managers / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| shells | step_shells / Bash | misto | Arch, CachyOS*, Termux* | test_frontend/test_distribution, test_termux | L/B |
+| git_setup | step_git_setup / Bash | misto | Arch, CachyOS*, Omarchy* | test_frontend/test_distribution | L/B |
+| zerotier | step_zerotier / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| hamachi | step_hamachi / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| syncthing | step_syncthing / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| docker | step_docker / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| flatpak | step_flatpak / Bash | misto | Arch, CachyOS*, Omarchy* | test_frontend/test_distribution | L/B |
+| apps | step_apps / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| gaming | step_gaming / Bash | misto | Arch, CachyOS*, Omarchy* | test_frontend/test_distribution | L/B |
+| browser | step_browser / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| maintenance | step_maintenance / Bash | misto | Arch, CachyOS*, Omarchy* | test_frontend/test_distribution | L/B |
+| firewall | step_firewall / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| cleanup | step_cleanup / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| bobagens | step_bobagens / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
+| bedrock | step_bedrock / Bash | misto | Arch | test_frontend/test_distribution | L/B |
+| terminal_extras | step_terminal_extras / Bash | misto | Arch, CachyOS*, Termux* | test_frontend/test_distribution, test_termux | L/B |
+| lab_nscde | step_lab_nscde / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_junest | step_lab_junest / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_decman | step_lab_decman / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_metapac | step_lab_metapac / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_chicago95 | step_lab_chicago95 / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_conty | step_lab_conty / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_nix_portable | step_lab_nix_portable / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_trinity | step_lab_trinity / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_yserver | step_lab_yserver / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_xomposite | step_lab_xomposite / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_wayback | step_lab_wayback / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_booster | step_lab_booster / Bash | misto | Arch | test_labs_installers | L/B |
+| lab_windowmaker | step_lab_windowmaker / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_notion | step_lab_notion / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_e16 | step_lab_e16 / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_xpra | step_lab_xpra / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_opengamepadui | step_lab_opengamepadui / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_wmutils | step_lab_wmutils / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_pkgsrc | step_lab_pkgsrc / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_pipeworld | step_lab_pipeworld / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_chezmoi | step_lab_chezmoi / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_matugen | step_lab_matugen / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_autorandr | step_lab_autorandr / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_desktop_config | step_lab_desktop_config / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_etckeeper | step_lab_etckeeper / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_rustic | step_lab_rustic / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_kvantum | step_lab_kvantum / Bash | misto | Arch, CachyOS* | test_labs_installers | L/B |
+| lab_i3_notebook | step_lab_i3_notebook / Bash | misto | Arch, CachyOS* | test_i3_notebook* | L/B |
+
+\* Conforme condições e avisos de compatibility_reason / compatibility_warning. Artix e PRoot bloqueiam o Bash legado; não reconhecido somente diagnóstico. O teste geral de catálogo não demonstra execução segura de um módulo. No Termux a branch experimental não executa módulos host; filtros móveis históricos são auxiliares somente leitura.
+
+## Inventário de funções da TUI antiga
+
+Mapeamento dos símbolos de nível superior de DarfinOSInstallScript-TUI.py. As funções auxiliares herdam o fluxo, risco e teste da categoria; esta lista não implica cobertura unitária individual. Ações reais não migradas estão bloqueadas no app.
+
+| Função / classe | Fluxo | Backend / privilégio | Compatibilidade | Teste relacionado | Estado |
+|---|---|---|---|---|---|
+| Step | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| step_title | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| step_explanation | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| display_title | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| display_explanation | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| installer_icons | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| installer_marker | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| installer_groups | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| normalize_search | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| enable_mouse | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| mouse_event | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| mouse_list_action | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| dashboard_layout | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| installer_small | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| installer_compact | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| footer_controls | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| footer_key | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| indie_controls | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| indie_footer_key | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| block | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| parse_script | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| labs_catalog | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| preset_selection | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| compare_presets | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| apply_preset | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| build_manifest | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| diagnose_script | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| distribution_compatibility | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| State | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| command | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| inventory | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| _inventory_cached | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| _audit_inventory | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| termux_installed_packages | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| termux_package_rows | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| audit_selected | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| package_match_score | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| load_package_preview | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| package_summary | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| inspection_lines | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| module_checks | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| inspect_steps | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| installed_packages | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| maintenance_items | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| safe_maintenance | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| atomic_json | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| read_json | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| sha | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| fetch_version | download de versão | Python / usuário | política histórica | test_bootstrap | B |
+| profile_paths | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| save_named | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| load_named | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| latest_run | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| prepare_run | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| update_run | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| recovery_selection | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| init_darfinos_palette | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| colors | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| put | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| line | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| prompt | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| progress_meter | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| visual_status | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| scroll_screen | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| choice_response | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| _modal | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| draw_v3 | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| indie_screen | catálogo especializado | Python/Bash / misto | política histórica | test_go_catalog/test_indie/test_arch_suite/test_customization | L/B |
+| suite_screen | catálogo especializado | Python/Bash / misto | política histórica | test_go_catalog/test_indie/test_arch_suite/test_customization | L/B |
+| ui_v3 | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| help_screen | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| labs_screen | catálogo especializado | Python/Bash / misto | política histórica | test_go_catalog/test_indie/test_arch_suite/test_customization | L/B |
+| profile_screen | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| preset_screen | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| styles_screen | catálogo especializado | Python/Bash / misto | política histórica | test_go_catalog/test_indie/test_arch_suite/test_customization | L/B |
+| usage_screen | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| control_center_screen | apresentação/seleção | Python curses / usuário | política histórica | test_tui_experience/test_visual_v5 | L/B |
+| audit_screen | catálogo/plano | Python/Bash consulta / usuário | política histórica | test_frontend/test_manifest_presets/test_distribution | L/B |
+| maintenance_screen | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| history_screen | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| apps_screen | catálogo especializado | Python/Bash / misto | política histórica | test_go_catalog/test_indie/test_arch_suite/test_customization | L/B |
+| recovery_screen | estado/histórico/perfis | Python / usuário | política histórica | test_frontend/test_control_center | L/B |
+| launch_topgrade | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| _install_draw | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| apply_event | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| stream_install_v4 | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+| main | execução/entrada | curses/Bash / misto | política histórica | test_bash_protocol/test_tui_experience | B |
+
+## Fluxo e próxima fatia
+
+Detectar → Planejar (sem escrita persistente) → Revisar → Revalidar → Executar (backup + commit atômico) → Verificar hash → Registrar. Recuperação é um novo plano. Cancelamento aceito antes de commit; não mata escrita em curso. Históricos contêm hashes e eventos sem conteúdo de configuração; backup separado, privado. Sem transação pacman. Não há PTY embutido nesta fatia, portanto qualquer ação que depende dele está B. A próxima fatia é o planejador nativo de pacotes com origem/dependências/conflitos, lock exclusivo e instalação integral revisável; só liberar depois de validação em VM Arch/CachyOS. Não marcar Artix, Omarchy, PRoot ou Termux como homologados.
+
+## Evidência de execução intermediária
+
+SHA 33aa0c0a1aba4e5697a181e44e7020f727816fb6: Go 47407822950, Python/empacotamento 47407823093, quatro binários 47407823021 e integração Arch descartável 47407823026 aprovados. O job 145302983299 executou como native-test: prévia manteve `# original fixture`, apply confirmou `gaps inner 4`, undo restaurou `# original fixture`, eventos chegaram a 100%. Não confundir contêiner com VM. Na revisão anterior, o job Arch falhou na coleta do estado VCS do Go (corrigido com -buildvcs=false); o teste inicial do bridge falhou por requisito chezmoi ausente (corrigido). Android físico e VM CachyOS/Arch indisponíveis neste ambiente.

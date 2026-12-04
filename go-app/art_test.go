@@ -10,3 +10,5 @@ func TestArtResponsive(t *testing.T){
  for _,line:=range strings.Split(m.View(),"\n"){if lipgloss.Width(line)>m.width{t.Fatal("width",line)}}
  m.width=40;if m.showArt()||strings.Contains(m.View(),"▄"){t.Fatal("art in compact mode")}
 }
+
+func TestMissingChafa(t *testing.T){t.Setenv("PATH",t.TempDir());msg:=loadArt(".")();if msg.(artMsg).text!=""{t.Fatal("expected no-art fallback")}}
