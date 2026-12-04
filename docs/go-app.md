@@ -126,3 +126,14 @@ The preview is not a stable release. Before publishing: verify the committed go.
 ## Public development candidate
 
 The main-branch publisher requires matching Go tests, offline tests, Arch smoke and binary-package CI before publishing. The public prerelease includes the source archive, Linux/Android amd64/arm64 candidates and SHA256SUMS. Preview manifests use a different filename from signed updater manifests. Checksums are not authenticity signatures; the Ed25519 updater remains disabled without official trust material. The Go UI preserves the legacy interactive installer for sudo/password and arbitrary prompts; no credentials are captured by Go.
+
+## Authenticated preview channel (GitHub/Sigstore)
+
+The first public Go preview can use GitHub's keyless build attestations, independent of the offline Ed25519 stable channel. The attestation workflow runs only on a main-branch push after the four builds. Publication verifies each manifest against the exact commit, workflow and main ref. The local updater validates that same signer workflow and main ref, checks SHA256 and rejects downgrades. No automatic trust downgrade/fallback.
+
+From a reviewed main source checkout, install Python and GitHub CLI (on Arch, github-cli; on Termux, gh if available), authenticate gh if required, and opt into prereleases:
+```sh
+python3 darfinos_update.py bootstrap --preview
+darfinos
+```
+This path requires no Go compiler. It requires network access for attestation verification; offline startup continues with the installed version. The official offline Ed25519 stable channel is separate and remains unprovisioned. Do not install preview packages without verification. Existing installations are not silently migrated between trust models.

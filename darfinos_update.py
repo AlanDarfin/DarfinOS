@@ -73,11 +73,11 @@ def atomic_link(link, value):
         os.replace(stage, link)
 
 
-def fetch(name, limit):
+def fetch(name, limit, base=BASE):
     # Only fixed names from the official release endpoint.
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
         raise ValueError("Nome de asset inválido.")
-    req = urllib.request.Request(BASE + name, headers={"User-Agent":"DarfinOS-Updater"})
+    req = urllib.request.Request(base + name, headers={"User-Agent":"DarfinOS-Updater"})
     with urllib.request.urlopen(req, timeout=5) as response:
         if not response.geturl().startswith("https://"):
             raise ValueError("Redirecionamento inseguro.")
@@ -85,6 +85,35 @@ def fetch(name, limit):
     if len(body)>limit:
         raise ValueError("Asset acima do limite.")
     return body
+
+
+PREVIEW_API="https://api.github.com/repos/AlanDarfin/DarfinOS/releases?per_page=30"
+PREVIEW_WORKFLOW="AlanDarfin/DarfinOS/.github/workflows/go-package.yml"
+
+
+def preview_base(architecture):
+    request=urllib.request.Request(PREVIEW_API,headers={"User-Agent":"DarfinOS-Updater","Accept":"application/vnd.github+json"})
+    with urllib.request.urlopen(request,timeout=8) as response:
+        raw=response.read(4*1024*1024+1)
+    if len(raw)>4*1024*1024: raise ValueError("Lista de releases muito grande.")
+    for release in json.loads(raw):
+        tag=release.get("tag_name","")
+        if not release.get("draft") and release.get("prerelease") and re.fullmatch(r"v0\.1\.0-rc[0-9]+",tag):
+            names={a.get("name") for a in release.get("assets",[])}
+            if "darfinos-preview-"+architecture+".json" in names:
+                return "https://github.com/AlanDarfin/DarfinOS/releases/download/"+tag+"/"
+    raise ValueError("Nenhuma prévia autenticável publicada para esta arquitetura.")
+
+
+def verified_preview(raw, architecture):
+    if not shutil.which("gh"): raise ValueError("Instale GitHub CLI (gh) para verificar a procedência.")
+    with tempfile.TemporaryDirectory() as tmp:
+        manifest=Path(tmp)/"manifest.json";manifest.write_bytes(raw)
+        result=subprocess.run(["gh","attestation","verify",str(manifest),"--repo","AlanDarfin/DarfinOS",
+                               "--signer-workflow",PREVIEW_WORKFLOW,"--source-ref","refs/heads/main",
+                               "--deny-self-hosted-runners"],capture_output=True,timeout=35)
+        if result.returncode: raise ValueError("Atestado Sigstore não verificável; nenhuma instalação foi feita. Verifique gh auth status.")
+    return validate_manifest(raw,architecture)
 
 
 def validate_manifest(raw, architecture):
@@ -175,12 +204,15 @@ def update(data,config,link,mode):
         if mode=="startup": return {"message":"Snapshot diferente do executável; atualização ignorada."}
         raise ValueError("Use o executável da instalação gerenciada.")
     key=config/"update-public.pem"
-    if not key.is_file():
+    preview=(config/"preview-channel").is_file() and not key.is_file()
+    if not key.is_file() and not preview:
         if mode=="startup": return {"message":""}
-        raise ValueError("Chave pública oficial ainda não configurada.")
+        raise ValueError("Chave pública oficial ainda não configurada. Canal de prévia requer adesão explícita.")
     if mode=="startup" and (config/"pause-updates").exists():
         return {"message":"Atualizações automáticas pausadas."}
-    manifest=verified_manifest(key,target())
+    architecture=target()
+    base=preview_base(architecture) if preview else BASE
+    manifest=verified_preview(fetch("darfinos-preview-"+architecture+".json",32768,base),architecture) if preview else verified_manifest(key,architecture)
     high=data/"highest-sequence"
     highest=int(high.read_text()) if high.exists() else seq(active)
     n=manifest["sequence"]
@@ -192,7 +224,7 @@ def update(data,config,link,mode):
         return {"message":f"Atualização autenticada disponível: {n}."}
     if mode=="startup" and n<=highest:
         return {"message":"Versão já recebida; use update install para reaplicar."}
-    blob=fetch(manifest["asset"],manifest["size"])
+    blob=fetch(manifest["asset"],manifest["size"],base) if preview else fetch(manifest["asset"],manifest["size"])
     if len(blob)!=manifest["size"] or hashlib.sha256(blob).hexdigest()!=manifest["sha256"]:
         raise ValueError("Integridade do pacote inválida.")
     destination=data/"versions"/f"release-{n}-{manifest['sha256'][:12]}"
@@ -233,15 +265,16 @@ def rollback(data,config,link):
     return {"message":"Rollback concluído. Atualizações automáticas pausadas."}
 
 
-def bootstrap(data,config,link,key,directory=None):
+def bootstrap(data,config,link,key=None,directory=None,preview=False):
     """Explicit first install from a reviewed bootstrap and independently trusted key."""
-    if shutil.which("openssl") is None or shutil.which("python3") is None:
-        raise ValueError("Instale Python 3 e OpenSSL pelo gerenciador nativo.")
-    keybytes=key.read_bytes()
-    if not keybytes or len(keybytes)>16384:
-        raise ValueError("Chave pública inválida.")
+    if shutil.which("python3") is None or shutil.which("gh" if preview else "openssl") is None:
+        raise ValueError("Instale Python 3 e "+("GitHub CLI (gh)" if preview else "OpenSSL")+" pelo gerenciador nativo.")
+    if preview and (key is not None or directory is not None): raise ValueError("Prévia online não usa chave Ed25519 nem diretório offline.")
+    if not preview and key is None: raise ValueError("Informe --key ou --preview explicitamente.")
+    keybytes=key.read_bytes() if key is not None else b""
+    if not preview and (not keybytes or len(keybytes)>16384): raise ValueError("Chave pública inválida.")
     architecture=target()
-    name="darfinos-update-"+architecture+".json"
+    name=("darfinos-preview-" if preview else "darfinos-update-")+architecture+".json"
     # Trust is provided by the caller, never downloaded alongside the package.
     config.mkdir(parents=True,exist_ok=True,mode=0o700)
     data.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -250,20 +283,26 @@ def bootstrap(data,config,link,key,directory=None):
     with (data/"update.lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         trusted=config/"update-public.pem"
+        if preview and trusted.exists(): raise ValueError("Instalação estável provisionada; prévia não permitida.")
+        if not preview and (config/"preview-channel").exists(): raise ValueError("Canal de prévia provisionado; migração de confiança exige revisão manual.")
         if trusted.exists() and trusted.read_bytes()!=keybytes:
             raise ValueError("Chave diferente da chave já provisionada.")
         if link.exists() or link.is_symlink():
             raise ValueError("Comando existente: use update install na instalação gerenciada.")
+        base=preview_base(architecture) if preview else BASE
         def obtain(asset,limit):
-            if directory is None: return fetch(asset,limit)
+            if directory is None: return fetch(asset,limit,base) if preview else fetch(asset,limit)
             path=directory/asset
             if not path.is_file() or path.stat().st_size>limit: raise ValueError("Asset local inválido: "+asset)
             with path.open("rb") as f: result=f.read(limit+1)
             if len(result)>limit: raise ValueError("Asset acima do limite.")
             return result
         with tempfile.TemporaryDirectory(dir=data/"versions",prefix=".bootstrap-") as tmp:
-            temp=Path(tmp); copied=temp/"trusted.pem";copied.write_bytes(keybytes)
-            manifest=verify_manifest(obtain(name,32768),obtain(name+".sig",1024),copied,architecture)
+            temp=Path(tmp)
+            if preview: manifest=verified_preview(obtain(name,32768),architecture)
+            else:
+                copied=temp/"trusted.pem";copied.write_bytes(keybytes)
+                manifest=verify_manifest(obtain(name,32768),obtain(name+".sig",1024),copied,architecture)
             n=manifest["sequence"]
             high=data/"highest-sequence"
             if high.exists() and n<int(high.read_text()): raise ValueError("Release anterior à já aceita.")
@@ -276,7 +315,9 @@ def bootstrap(data,config,link,key,directory=None):
             if destination.exists(): raise ValueError("Snapshot existente; não será sobrescrito.")
             subprocess.run([str(stage/"darfinos"),"--help"],check=True,capture_output=True,timeout=10)
             os.rename(stage,destination)
-        if not trusted.exists():
+        if preview:
+            (config/"preview-channel").touch(mode=0o600)
+        elif not trusted.exists():
             with trusted.open("xb") as f: f.write(keybytes)
             trusted.chmod(0o600)
         with tempfile.NamedTemporaryFile(dir=data,mode="w",delete=False) as f:
@@ -292,22 +333,22 @@ def main(argv=None):
     p.add_argument("action",nargs="?",default="check",choices=("startup","check","install","rollback","pause","resume","bootstrap"))
     p.add_argument("--key",type=Path,help="Chave Ed25519 pública obtida por canal confiável.")
     p.add_argument("--directory",type=Path,help="Diretório local de assets assinados (offline).")
+    p.add_argument("--preview",action="store_true",help="Adesão explícita ao canal prévia autenticado por Sigstore/GitHub CLI.")
     args=p.parse_args(argv)
     try:
         data,config,link=locations()
         if os.geteuid()==0:
             raise ValueError("Não execute atualizador como root.")
         if args.action=="bootstrap":
-            if args.key is None: raise ValueError("Informe --key com a chave pública oficial verificada.")
-            result=bootstrap(data,config,link,args.key,args.directory)
-        elif args.key or args.directory: raise ValueError("--key e --directory são exclusivos de bootstrap.")
+            result=bootstrap(data,config,link,args.key,args.directory,args.preview)
+        elif args.key or args.directory or args.preview: raise ValueError("--key e --directory são exclusivos de bootstrap.")
         elif args.action in ("pause","resume"):
             config.mkdir(parents=True,exist_ok=True)
             flag=config/"pause-updates"
             if args.action=="pause": flag.touch()
             else: flag.unlink(missing_ok=True)
             result={"message":"Preferência salva."}
-        elif args.action=="startup" and (not link.is_symlink() or not (config/"update-public.pem").is_file()):
+        elif args.action=="startup" and (not link.is_symlink() or not ((config/"update-public.pem").is_file() or (config/"preview-channel").is_file())):
             result={"message":""}
         else:
             # No privileged changes; serialize checks and switches.

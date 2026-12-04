@@ -90,6 +90,7 @@ jobs:
             python3 packaging/verify-package.py "dist/$target" "$target"
             manifest="dist/$target/darfinos-update-$target.json"
             asset="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["asset"])' "$manifest")"
+            gh attestation verify "$manifest" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/go-package.yml" --source-ref refs/heads/main --source-digest "$COMMIT_SHA" --deny-self-hosted-runners
             cp "dist/$target/$asset" "dist/$asset"
             cp "$manifest" "dist/darfinos-preview-$target.json"
             if [[ -f "dist/$target/PKGBUILD" ]]; then cp "dist/$target/PKGBUILD" "dist/PKGBUILD-$target"; fi
@@ -109,5 +110,5 @@ jobs:
             dist/darfinos-app-*.tar.gz dist/darfinos-preview-*.json dist/PKGBUILD-* dist/SHA256SUMS \
             --target "$COMMIT_SHA" \
             --title "DarfinOS $VERSION · Development preview" \
-            --notes "Tested development candidate at commit $COMMIT_SHA. NOT a stable release. The offline suite, Go tests, Arch container smoke and all four binary builds passed on the same commit. Linux and Android amd64/arm64 are unsigned development binaries; automatic signed updates remain disabled. Real Termux and graphical VM/recovery testing are pending. Verify SHA256; checksums are not signatures. No ISO is provided." \
+            --notes "Tested development candidate at commit $COMMIT_SHA. NOT a stable release. The offline suite, Go tests, Arch container smoke and all four binary builds passed on the same commit. Linux and Android amd64/arm64 are development binaries with verified GitHub/Sigstore provenance. Opt-in preview updates require GitHub CLI attestation verification; the independent Ed25519 stable channel is not provisioned. Real Termux and graphical VM/recovery testing are pending. Verify SHA256; checksums are not signatures. No ISO is provided." \
             --prerelease

@@ -89,3 +89,22 @@ class UpdateTests(unittest.TestCase):
                 (assets/name).write_bytes(blob[:-1]+bytes([blob[-1]^1]))
                 with self.assertRaises(ValueError): u.bootstrap(d/"bad",d/"badconf",d/"badbin/darfinos",pub,assets)
                 self.assertFalse((d/"badbin/darfinos").exists())
+
+    def test_preview_verifier_policy(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        raw=json.dumps({"schema":1,"sequence":1,"target":"linux-amd64","asset":"darfinos-app-1-linux-amd64.tar.gz","sha256":"a"*64,"size":123}).encode()
+        with patch.object(u.shutil,"which",return_value="/usr/bin/gh"),patch.object(u.subprocess,"run",return_value=SimpleNamespace(returncode=0)) as run:
+            self.assertEqual(u.verified_preview(raw,"linux-amd64")["sequence"],1)
+            args=run.call_args.args[0]
+            self.assertIn(u.PREVIEW_WORKFLOW,args)
+            self.assertIn("refs/heads/main",args)
+            self.assertIn("--deny-self-hosted-runners",args)
+        with patch.object(u.shutil,"which",return_value="/usr/bin/gh"),patch.object(u.subprocess,"run",return_value=SimpleNamespace(returncode=1)):
+            with self.assertRaises(ValueError): u.verified_preview(raw,"linux-amd64")
+    def test_preview_bootstrap_requires_explicit_channel(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp)
+            with patch.object(u.shutil,"which",return_value="/bin/test"):
+                with self.assertRaises(ValueError): u.bootstrap(d/"data",d/"config",d/"bin/darfinos")
