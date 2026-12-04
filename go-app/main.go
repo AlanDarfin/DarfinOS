@@ -78,6 +78,7 @@ func command(root string, r route) *exec.Cmd {
  args := append([]string{filepath.Join(root,r.file)},r.args...)
  cmd := exec.Command("python3",args...)
  cmd.Dir = root
+ if r.file=="DarfinOSInstallScript-TUI.py" { cmd.Env=append(os.Environ(),"DARFINOS_TUI_ICONS="+loadPrefs().iconMode()) }
  return cmd
 }
 

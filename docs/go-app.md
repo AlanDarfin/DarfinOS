@@ -149,3 +149,7 @@ A TUI usa ícones Nerd Font (Font Awesome) por padrão nos menus, catálogo, pla
 ## Correção da experiência de uso
 
 A central Go abre com o instalador completo (TUI original) em primeiro lugar, preservando presets, Labs, revisão, recuperação, auditoria, temas e prompts existentes. Também pode abrir diretamente com `darfinos tui` (ou `darfinos legacy`). Os relatórios de Visão geral, Diagnóstico, Manutenção e Recursos do Termux são formatados para leitura, e JSON permanece disponível nos comandos CLI. No Termux, diagnóstico usa dpkg e não apresenta ferramentas exclusivas do host Arch como falhas. Módulos incompatíveis ficam ocultos por padrão no catálogo nativo (B alterna). A TUI original continua sendo o caminho completo enquanto a paridade nativa não estiver homologada.
+
+## Instalador completo: interface compacta
+
+A TUI clássica preserva a instalação, os presets, Labs, perfis, revisão, histórico e recuperação. Por padrão mostra apenas etapas compatíveis; ] alterna as bloqueadas, Tab alterna categorias e F filtra as marcadas. No Termux, os cinco módulos nativos recebem nomes e descrições próprias. A seleção é preservada ao filtrar. A tela principal funciona a partir de 36×14; algumas telas auxiliares ainda exigem mais espaço. A aparência segue a preferência de ícones do app (Nerd Font/ASCII/off, com caixas de seleção textuais como fallback). Nenhuma seleção é executada sem passar pela revisão e confirmação originais.
