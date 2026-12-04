@@ -59,7 +59,7 @@ def catalog(path=None):
 def filtered(group=None, search=""):
     q = search.casefold()
     return [x for x in catalog()["tools"] if (not group or x["group"] == group)
-            and q in " ".join((x["id"], x["title"], x["description"], x["group"])).casefold()]
+            and q in " ".join((x["id"], x["title"], x.get("display_title",""), x["description"], x.get("example",""), x["group"])).casefold()]
 
 
 def installed(platform):

@@ -119,6 +119,344 @@ class Step:
     deps: list[str] = field(default_factory=list)
     detail: str = ''
 
+STEP_PRESENTATION = {
+  "pacman_conf": [
+    "Gerenciador de pacotes",
+    "Downloads paralelos, cores e multilib; mantém backup.",
+    "Instalar bibliotecas 32 bits para Steam."
+  ],
+  "mirrors": [
+    "Servidores de download",
+    "Seleciona mirrors brasileiros e prepara renovação periódica.",
+    "Reduzir a demora dos downloads do pacman."
+  ],
+  "repo_cachyos": [
+    "Repositórios CachyOS",
+    "Fontes opcionais de pacotes otimizados.",
+    "Consultar versões otimizadas no Arch compatível."
+  ],
+  "repo_xlibre": [
+    "Repositório XLibre",
+    "Registra fonte e chave do servidor gráfico.",
+    "Preparar uma sessão X11 com XLibre."
+  ],
+  "repo_sonicde": [
+    "Repositório SonicDE",
+    "Registra a fonte assinada do desktop.",
+    "Disponibilizar pacotes do SonicDE."
+  ],
+  "repo_chaotic": [
+    "Chaotic-AUR",
+    "Adiciona binários comunitários pré-compilados.",
+    "Evitar compilar certos pacotes AUR localmente."
+  ],
+  "sysupgrade": [
+    "Atualização do sistema",
+    "Atualiza o conjunto de pacotes Arch em uma transação completa.",
+    "Manter kernel e bibliotecas sincronizados."
+  ],
+  "base": [
+    "Essenciais do sistema",
+    "Utilitários básicos de administração e recuperação.",
+    "Diagnosticar problemas e trabalhar com arquivos."
+  ],
+  "aur_helper": [
+    "Pacotes comunitários · AUR",
+    "Prepara paru ou yay; receitas exigem revisão.",
+    "Pesquisar um aplicativo fora dos repositórios oficiais."
+  ],
+  "fonts": [
+    "Fontes e tipografia",
+    "OpenMono, Nerd Fonts e alternativas.",
+    "Exibir símbolos do Starship corretamente."
+  ],
+  "hardware": [
+    "Drivers, CPU e memória",
+    "Microcode, drivers e zram conforme o hardware.",
+    "Preparar vídeo e swap comprimida em notebook."
+  ],
+  "xlibre": [
+    "Servidor gráfico XLibre",
+    "Substitui componentes X.Org quando selecionado.",
+    "Experimentar XLibre após preparar recuperação."
+  ],
+  "sonicde": [
+    "Desktop SonicDE",
+    "Ambiente KDE alternativo e serviços associados.",
+    "Usar painel e aplicativos Qt em X11."
+  ],
+  "desktop_extras": [
+    "Integração do desktop",
+    "Portais, energia e utilitários gráficos.",
+    "Integrar aplicativos sandbox e celular."
+  ],
+  "bluetooth": [
+    "Bluetooth e dispositivos",
+    "Prepara componentes e serviço Bluetooth.",
+    "Conectar fones e mouse sem fio."
+  ],
+  "icons": [
+    "Ícones Papirus Yellow",
+    "Aplica ícones com pastas amarelas ao usuário.",
+    "Unificar a aparência de GTK e Qt."
+  ],
+  "i3": [
+    "Gerenciador i3",
+    "Sessão X11 em mosaico sem trocar a sessão atual.",
+    "Organizar terminal e navegador lado a lado."
+  ],
+  "xfce": [
+    "Desktop Xfce",
+    "Sessão alternativa sem trocar o tema ou login.",
+    "Usar desktop compacto em hardware modesto."
+  ],
+  "cli_tools": [
+    "Ferramentas do terminal",
+    "Utilitários de busca, navegação e produtividade.",
+    "Pesquisar arquivos com fzf e navegar com Yazi."
+  ],
+  "dev_tools": [
+    "Programação e compilação",
+    "Editores, compiladores e linguagens.",
+    "Compilar C ou executar scripts Python e Node."
+  ],
+  "pkg_managers": [
+    "Gerenciadores de linguagens",
+    "Prepara pip, pipx, cargo, npm e Go.",
+    "Instalar utilitário Python isolado com pipx."
+  ],
+  "shells": [
+    "Shell e prompt DarfinOS",
+    "Fish, Zsh e Starship com complementos.",
+    "Prompt com contexto Git e navegação Zoxide."
+  ],
+  "git_setup": [
+    "Git e autenticação SSH",
+    "Identidade de commits e autenticação local.",
+    "Preparar um checkout pessoal do GitHub."
+  ],
+  "zerotier": [
+    "Rede virtual ZeroTier",
+    "Cliente de redes privadas virtuais.",
+    "Acessar servidor pessoal em rede autorizada."
+  ],
+  "hamachi": [
+    "Rede virtual Hamachi",
+    "Cliente e interfaces de rede virtual.",
+    "Conectar máquinas de uma rede privada de jogo."
+  ],
+  "syncthing": [
+    "Sincronização Syncthing",
+    "Sincroniza arquivos entre dispositivos autorizados.",
+    "Manter notas em computador e celular."
+  ],
+  "docker": [
+    "Contêineres Docker / Podman",
+    "Prepara o motor escolhido pelo usuário.",
+    "Executar ambiente de desenvolvimento isolado."
+  ],
+  "flatpak": [
+    "Aplicativos Flatpak",
+    "Prepara Flatpak, Flathub e integração.",
+    "Instalar aplicativos com runtime próprio."
+  ],
+  "apps": [
+    "Aplicativos do cotidiano",
+    "Aplicativos opcionais de comunicação e multimídia.",
+    "Instalar Discord conforme seleção."
+  ],
+  "gaming": [
+    "Jogos e compatibilidade",
+    "Steam, Wine, GameMode e MangoHud; extras em Indie.",
+    "Executar jogos Proton e medir FPS."
+  ],
+  "browser": [
+    "Vivaldi e chaveiro",
+    "Prepara Vivaldi e preserva backend de credenciais escolhido.",
+    "Abrir o mesmo perfil em desktops diferentes."
+  ],
+  "maintenance": [
+    "Atualizações e manutenção",
+    "Topgrade e Arch-Update conforme distribuição.",
+    "Revisar atualizações pela bandeja."
+  ],
+  "firewall": [
+    "Firewall e regras de rede",
+    "Configura UFW após consentimento.",
+    "Restringir conexões de entrada."
+  ],
+  "cleanup": [
+    "Limpeza de pacotes e cache",
+    "Revisa órfãos e caches antes de excluir.",
+    "Identificar versões antigas no cache."
+  ],
+  "bobagens": [
+    "Extras experimentais",
+    "Personalizações opcionais com perguntas próprias.",
+    "Experimentar complementos fora do perfil básico."
+  ],
+  "bedrock": [
+    "Bedrock Linux · avançado",
+    "Integração opcional de alto impacto.",
+    "Combinar componentes de distribuições; prepare recuperação."
+  ],
+  "terminal_extras": [
+    "Terminal avançado",
+    "Tmux, Ranger, OpenCode e extras.",
+    "Dividir terminal e usar ferramentas de desenvolvimento."
+  ],
+  "lab_nscde": [
+    "NsCDE · UNIX clássico",
+    "Sessão alternativa inspirada no CDE.",
+    "Experimentar interface de workstation clássica."
+  ],
+  "lab_junest": [
+    "JuNest · Arch no HOME",
+    "Ambiente Arch em espaço de usuário.",
+    "Testar ferramentas separadas do host."
+  ],
+  "lab_decman": [
+    "Decman · sistema declarativo",
+    "Instala ferramenta de configuração, sem aplicá-la.",
+    "Versionar lista de software em Python."
+  ],
+  "lab_metapac": [
+    "Metapac · pacotes declarativos",
+    "Instala gerenciador sem sincronizar.",
+    "Reproduzir lista de aplicativos em outra máquina."
+  ],
+  "lab_chicago95": [
+    "Chicago95 · Xfce retrô",
+    "Tema, fontes, ícones e cursores clássicos.",
+    "Aparência inspirada no Windows 95."
+  ],
+  "lab_conty": [
+    "Conty · Linux portátil",
+    "Ambiente portátil verificado no HOME.",
+    "Testar um conjunto independente de aplicativos."
+  ],
+  "lab_nix_portable": [
+    "Nix Portable",
+    "Nix em espaço de usuário, sem daemon global.",
+    "Testar ferramenta sem configurar /nix."
+  ],
+  "lab_trinity": [
+    "Trinity Desktop",
+    "Desktop Qt clássico como sessão alternativa.",
+    "Experimentar interface inspirada no KDE 3."
+  ],
+  "lab_yserver": [
+    "yserver · X11 experimental",
+    "Servidor X11 alternativo com Vulkan.",
+    "Avaliar compatibilidade sem trocar a sessão padrão."
+  ],
+  "lab_xomposite": [
+    "Xomposite · compositor X11",
+    "Compila versão fixada em espaço de usuário.",
+    "Testar composição sem ativação automática."
+  ],
+  "lab_wayback": [
+    "Wayback · X11 sobre Wayland",
+    "Camada experimental sem substituir X padrão.",
+    "Testar sessão X11 sobre Wayland."
+  ],
+  "lab_booster": [
+    "Booster · initramfs",
+    "Gerador alternativo em paralelo.",
+    "Avaliar imagens de boot sem trocar bootloader."
+  ],
+  "lab_windowmaker": [
+    "Window Maker",
+    "Sessão X11 inspirada no NeXTSTEP.",
+    "Experimentar dock de workstation clássica."
+  ],
+  "lab_notion": [
+    "Notion WM",
+    "Mosaico estático e abas X11.",
+    "Agrupar editores em áreas fixas."
+  ],
+  "lab_e16": [
+    "Enlightenment E16",
+    "Sessão retrô X11 alternativa.",
+    "Experimentar efeitos e temas clássicos."
+  ],
+  "lab_xpra": [
+    "Xpra · janelas remotas",
+    "Encaminha aplicações X11 sem abrir portas.",
+    "Usar aplicação gráfica em sessão remota configurada."
+  ],
+  "lab_opengamepadui": [
+    "OpenGamepadUI",
+    "Launcher e overlay para controle.",
+    "Navegar pelos jogos com gamepad."
+  ],
+  "lab_wmutils": [
+    "wmutils · automação de janelas",
+    "Utilitários de controle X11 por comandos.",
+    "Criar script de posicionamento de janelas."
+  ],
+  "lab_pkgsrc": [
+    "pkgsrc · pacotes portáteis",
+    "Prefixo separado no HOME.",
+    "Testar ferramentas de outro ecossistema."
+  ],
+  "lab_pipeworld": [
+    "Arcan / Pipeworld",
+    "Ambiente gráfico experimental.",
+    "Explorar interfaces não convencionais."
+  ],
+  "lab_chezmoi": [
+    "Chezmoi · dotfiles",
+    "Motor de configuração pessoal e prévia.",
+    "Versionar configurações de terminal e editor."
+  ],
+  "lab_matugen": [
+    "Matugen · paletas",
+    "Extrai cores de imagens.",
+    "Gerar destaque a partir do wallpaper."
+  ],
+  "lab_autorandr": [
+    "Autorandr · monitores",
+    "Perfis de monitores X11.",
+    "Alternar layout ao conectar tela externa."
+  ],
+  "lab_desktop_config": [
+    "Xfconf / KConfig",
+    "Ajustes pontuais de Xfce e Qt.",
+    "Modificar preferência visual sem trocar desktop."
+  ],
+  "lab_etckeeper": [
+    "Etckeeper · histórico de /etc",
+    "Versionamento local de configurações.",
+    "Revisar alterações nos arquivos de /etc."
+  ],
+  "lab_rustic": [
+    "Rustic · backups",
+    "Backup criptografado em destino escolhido.",
+    "Guardar cópias incrementais de documentos."
+  ],
+  "lab_kvantum": [
+    "Kvantum · temas Qt",
+    "Motor de temas SVG para Qt.",
+    "Harmonizar janelas Qt com a paleta DarfinOS."
+  ],
+  "lab_i3_notebook": [
+    "i3 Notebook · 720p",
+    "Ferramentas de perfil compacto, sem alterar sessão.",
+    "Polybar e controles rápidos em tela 1280×720."
+  ]
+}
+
+def step_title(step):
+    return STEP_PRESENTATION.get(step.name,(step.name.replace("_"," ").title(),step.desc,""))[0]
+
+def step_explanation(step):
+    return STEP_PRESENTATION.get(step.name,("",step.detail or step.desc,""))[1:]
+
+def normalize_search(value):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD",value.casefold()) if not unicodedata.combining(c))
+
 def block(source: str, key: str) -> str:
     pattern = rf"^\s*(?:(?:declare|typeset)\s+-[a-zA-Z]+\s+)?{re.escape(key)}=\(\s*\n(.*?)^\s*\)\s*$"
     match = re.search(pattern, source, re.M | re.S)
@@ -395,7 +733,7 @@ class State:
 
     def filtered(self):
         """Busca por nome, grupo ou descrição; tolera pequenos erros de digitação."""
-        query = self.search.casefold().strip()
+        query = normalize_search(self.search).strip()
         matches = []
         for index, step in enumerate(self.steps):
             if self.show_selected and step.name not in self.selected:
@@ -403,8 +741,8 @@ class State:
             if not query:
                 matches.append((0, index))
                 continue
-            fields = (step.name, step.desc, step.group, step.detail)
-            joined = " ".join(fields).casefold()
+            fields = (step.name, step_title(step), step.desc, step.group, step.detail, *step_explanation(step))
+            joined = normalize_search(" ".join(fields))
             if step.name.casefold() == query:
                 score = 100
             elif step.name.casefold().startswith(query):
@@ -611,7 +949,8 @@ def package_summary(packages: list[tuple[str, str]], limit: int = 5) -> str:
 
 def inspection_lines(st: State, step: Step) -> list[str]:
     """Informações suficientes para a inspeção, sem mostrar dependências satisfeitas."""
-    lines = [step.name.upper() + '  /  ' + step.group, '', step.desc]
+    explanation,example=step_explanation(step)
+    lines = [step_title(step), 'ID: '+step.name+'  /  '+step.group, '', explanation, '', 'EXEMPLO: '+example]
     if step.name in st.blocked: lines.extend(['', 'BLOQUEADO: ' + st.blocked[step.name]])
     elif step.name in st.warnings: lines.extend(['', 'AVISO: ' + st.warnings[step.name]])
     if step.detail and step.detail != step.desc:
@@ -1100,7 +1439,7 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             marker = '×' if step.name in st.blocked else '!' if step.name in st.warnings else '■' if checked else '□'
             status_tag = '✓ ' if st.statuses.get(step.name, '').startswith('installed:') else ''
             risk_tag = '!' if step.name in RISK_STEPS or step.name.startswith('lab_') else ' '
-            label = f'{marker}{risk_tag} {status_tag}{step.name:<19} {step.desc}'
+            label = f'{marker}{risk_tag} {status_tag}{step_title(step)}  ·  {step.group.split(" (")[0]}'
             put(win, y, 2, label[:pane-4], attr | (colors('green') if checked else 0))
         if not visible:
             put(win, 7, 3, 'Nenhum resultado para a busca.', colors('yellow'))
@@ -1143,7 +1482,8 @@ def draw_v3(win, st: State, visible: list[int], cursor: int, top: int,
             rows.append('')
         for step in chosen:
             risk = '!' if step.name in RISK_STEPS or step.name.startswith('lab_') else ' '
-            rows.append(f' {risk}{step.name:<20} {step.desc}')
+            rows.append(f' {risk}{step_title(step)} [{step.name}]')
+            rows.append('    '+step_explanation(step)[0])
             if step.name in st.statuses:
                 rows.append('    Estado local: ' + st.statuses[step.name])
             packages = st.packages.get(step.name, [])
@@ -1182,8 +1522,8 @@ def indie_screen(win, st, allow_changes=True):
     use_aur = False
     catalog_items = indie.catalog()["tools"]
     while True:
-        query = search.casefold()
-        items = [x for x in catalog_items if (group == 0 or x["group"] == groups[group]) and query in " ".join((x["id"],x["title"],x["description"],x["group"])).casefold()]
+        query = normalize_search(search)
+        items = [x for x in catalog_items if (group == 0 or x["group"] == groups[group]) and query in normalize_search(" ".join((x["id"],x["title"],x.get("display_title",""),x["description"],x.get("example",""),x["group"])))]
         h, w = win.getmaxyx()
         win.erase()
         if h < 14 or w < 44:
@@ -1204,7 +1544,7 @@ def indie_screen(win, st, allow_changes=True):
             item = items[pos]
             supported = st.distribution in item["distros"]
             marker = "×" if not supported else "■" if item["id"] in selected else "◇" if item["mode"] != "package" else "□"
-            put(win,4+pos-top,2,f"{marker} {item['title']} · {item['group']}",curses.A_REVERSE if pos == cursor else 0)
+            put(win,4+pos-top,2,f"{marker} {item.get('display_title',item['title'])} · {item['group']}",curses.A_REVERSE if pos == cursor else 0)
         if items: put(win,h-4,2,items[cursor]["description"],colors("muted"))
         line(win,h-3)
         put(win,h-2,2,"↑↓ navegar · Tab grupo · / buscar · Espaço · A AUR",colors("muted"))
@@ -1230,7 +1570,7 @@ def indie_screen(win, st, allow_changes=True):
             elif item["mode"]=="package" and st.distribution in item["distros"]: selected.add(item["id"])
         elif key in (10,13) and items:
             item=items[cursor]
-            scroll_screen(win,item["title"],"\n".join([item["description"],"Modo: "+item["mode"],"Distribuições: "+", ".join(item["distros"]),"Arch: "+", ".join(item["arch"]),"AUR: "+", ".join(item["aur"]),"Dependências: "+", ".join(item.get("extra_arch",[])),"Termux: "+", ".join(item["termux"]),item["note"],item["upstream"]]))
+            scroll_screen(win,item.get("display_title",item["title"]),"\n".join([item["description"],"", "EXEMPLO: "+item.get("example",""),"ID: "+item["id"],"Modo: "+item["mode"],"Distribuições: "+", ".join(item["distros"]),"Arch: "+", ".join(item["arch"]),"AUR: "+", ".join(item["aur"]),"Dependências: "+", ".join(item.get("extra_arch",[])),"Termux: "+", ".join(item["termux"]),item["note"],item["upstream"]]))
         elif key in (ord("h"),ord("H")):
             if not allow_changes:
                 scroll_screen(win,"INDIE · DRY-RUN","Hub bloqueado em dry-run.")
