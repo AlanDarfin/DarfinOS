@@ -246,7 +246,7 @@ func (m moduleModel) view() string {
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
  if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
- if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab grupo · B bloqueados · N limpar · R atualizar",w))) }
+ if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="Tab grupo · B bloqueados · N limpar · R atualizar"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
  return b.String()
 }
 

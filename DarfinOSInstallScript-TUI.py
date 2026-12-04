@@ -2069,8 +2069,9 @@ def control_center_screen(win) -> None:
     lines = [
         "DarfinOS · Control Center  /  diagnóstico de estado",
         "",
-        "Arch compatível: " + ("detectado" if status["arch"] else "não detectado"),
-        "Pacotes via pacman: " + str(status["packages_installed"] or "indisponível"),
+        "Distribuição: " + status.get("distribution", "desconhecida"),
+        "Gerenciador: " + str(status.get("package_manager") or "indisponível"),
+        "Pacotes instalados: " + str(status["packages_installed"] if status["packages_installed"] is not None else "indisponível"),
         "Sistema de arquivos /: " + str(status["filesystem"] or "indisponível"),
         "Espaço livre no HOME (GiB): " + str(status["free_home_gib"]),
         "Última execução: " + str(status["last_run"] or "nenhum histórico"),

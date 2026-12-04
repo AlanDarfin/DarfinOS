@@ -154,13 +154,12 @@ def system_status(home: Path | None = None) -> dict:
             if isinstance(data, dict):
                 latest = {"state": data.get("state"), "started_at": data.get("started_at")}
                 break
-    from darfinos_suite import environment
+    from darfinos_suite import environment, query
     env = environment()
     mobile = env["distribution"] == "termux"
     if mobile:
-        packages = _read_only(["dpkg-query", "-W", "-f=${Package}\\t${Status}\\n"])
-        if packages.get("code") == 0:
-            packages["lines"] = sum(line.endswith("\tinstall ok installed") for line in packages.get("output", "").splitlines())
+        result = query(["dpkg-query", "-W", "-f=${Package}\\t${Status}\\n"], 8)
+        packages = {"code": result.returncode, "lines": sum(line.endswith("\tinstall ok installed") for line in result.stdout.splitlines())} if result is not None else {}
     else:
         packages = _read_only(["pacman", "-Qq"])
     root_fs = _read_only(["findmnt", "-n", "-o", "FSTYPE", "/"])
