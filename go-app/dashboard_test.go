@@ -54,6 +54,6 @@ func TestSavedSelectionsPreserveLegacy(t *testing.T){
 func TestChafaReal(t *testing.T){
  if os.Getenv("DARFINOS_TEST_CHAFA")!="1"{t.Skip("requires chafa")}
  msg:=loadArt("..")().(artMsg)
- if msg.text==""||msg.small==""{t.Fatal("Chafa banner failed")}
+ if !msg.chafa||msg.text==""||msg.small==""{t.Fatal("Chafa banner failed")}
  if len(strings.Split(msg.small,"\n"))!=4{t.Fatal("compact banner height")}
 }

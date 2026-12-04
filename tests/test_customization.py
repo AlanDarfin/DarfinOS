@@ -96,8 +96,7 @@ class CustomizationTests(unittest.TestCase):
         for name in control.NOTEBOOK_STYLE_FILES:
             self.assertFalse((self.home / control.NOTEBOOK_STYLE_DIR / name).exists())
 
-    @unittest.skipUnless(shutil.which("chezmoi"), "requires the real template engine")
-    def test_i3_notebook_renders_popup_with_real_chezmoi(self):
+    def test_i3_notebook_renders_popup_without_chezmoi(self):
         plan, _ = control.style_preview("i3-notebook", "#aacc33", self.home)
         data = plan[f"{control.NOTEBOOK_STYLE_DIR}/panel.py"][1]
         self.assertIn(b'ACCENT = "#aacc33"', data)

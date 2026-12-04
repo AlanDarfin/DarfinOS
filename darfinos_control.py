@@ -553,20 +553,15 @@ def _edit_ini(data: bytes | None, group: str, key: str, value: str) -> bytes:
 
 
 def _render_style(template: str, accent: str) -> bytes:
-    executable = shutil.which("chezmoi")
-    if not executable:
-        raise ValueError("Instale lab_chezmoi antes de usar este perfil.")
-    with tempfile.TemporaryDirectory(prefix="darfinos-chezmoi-") as temp:
-        # Use a private, empty config/source. Never evaluate the user's chezmoi repo.
-        config = Path(temp) / "chezmoi.toml"
-        config.write_text(f'[data]\naccent = "{accent}"\n', encoding="utf-8")
-        result = subprocess.run(
-            [executable, "--config", str(config), "--source", temp, "execute-template"],
-            input=template, text=True, capture_output=True, check=False, timeout=20,
-        )
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip() or "Falha ao renderizar o template.")
-    return result.stdout.encode()
+    """Render the only placeholder used by bundled DarfinOS templates.
+    
+    Chezmoi remains an optional Labs tool, not a dependency for appearance.
+    Never evaluate arbitrary template expressions or user's dotfiles.
+    """
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
+        raise ValueError("Use uma cor hexadecimal #RRGGBB.")
+    # CSS/Python may use literal braces; match only the supported expression.
+    return template.replace("{{ .accent }}", accent).encode("utf-8")
 
 
 def _style_paths(profile: str) -> tuple[str, ...]:
