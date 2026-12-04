@@ -41,3 +41,15 @@ darfinos legacy
 - Testar terminais pequenos, Artix, CachyOS, Omarchy e Termux reais.
 
 Até que o atualizador autenticado exista, nenhuma atualização automática é executada. A interface original e o bootstrap atual continuam intactos.
+
+## Recomendações adaptativas
+
+Inspiradas na detecção inicial do [LinuxToys](https://github.com/psygreg/linuxtoys/blob/master/p3/app/tui/startup_recommendation.py) e em [CachyOS Settings](https://wiki.cachyos.org/features/cachyos_settings/). Implementação independente: inventário local, plano revisável e confirmação; nenhuma configuração de kernel copiada.
+
+```sh
+darfinos recommended
+bash DarfinOSInstallScript.sh --recommended
+bash DarfinOSInstallScript.sh --recommended --apply flathub maintenance
+```
+
+Sem argumentos, apenas relatório. No menu Go, selecione itens com Espaço e revise o plano. Instala pacotes nativos disponíveis e, quando selecionado, adiciona Flathub ao usuário sem substituir remotes. Não ativa firewall, zram, daemons, timers, schedulers nem altera sysctl, kernel, bootloader ou repositórios. Multilib, zram/zswap, I/O e energia têm orientações contextuais; não se presume que a configuração CachyOS sirva para todos. Em Artix, apenas repos nativos homologados pela Suite; em Omarchy e CachyOS preserva a política original; em Termux usa pkg; em PRoot não toca o host.

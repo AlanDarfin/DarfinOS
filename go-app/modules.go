@@ -212,7 +212,7 @@ func (m moduleModel) view() string {
  title:=lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#fabd2f"))
  muted:=lipgloss.NewStyle().Foreground(lipgloss.Color("#a89984"))
  var b strings.Builder
- heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit("ϟ DarfinOS | "+heading,w))+"\n")
+ heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit("ϟ DarfinOS | "+heading,w))+"\n")
  if m.height<6 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
  if m.plan!=nil || m.detail!="" {

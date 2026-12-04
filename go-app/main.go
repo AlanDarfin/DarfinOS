@@ -2,6 +2,7 @@ package main
 
 import (
  "context"
+ "encoding/json"
  "fmt"
  "os"
  "os/exec"
@@ -23,6 +24,7 @@ type route struct {
 func routes(mobile bool) []route {
  common := []route{
   {"Visão geral", "darfinos_suite.py", []string{"doctor"}, false},
+  {"Configurações recomendadas", "", []string{"recommended"}, false},
   {"Diagnóstico", "darfinos_control.py", []string{"status", "--json"}, false},
   {"Aplicativos e ferramentas", "", []string{"indie"}, false},
   {"Módulos e instalação", "", nil, false},
@@ -56,7 +58,7 @@ func backendRoot() (string, error) {
   root, err := filepath.Abs(root)
   if err != nil { continue }
   valid := true
-  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py"} {
+  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py"} {
    st, err := os.Stat(filepath.Join(root,file))
    if err != nil || !st.Mode().IsRegular() { valid = false; break }
   }
@@ -104,7 +106,8 @@ type model struct {
  viewing,busy bool
  modules *moduleModel
 }
-func (m model) Init() tea.Cmd { return nil }
+type recommendationsMsg struct { count int }
+func (m model) Init() tea.Cmd { if m.root=="" { return nil }; return func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} } }
 func (m model) pageSize() int { return max(1,m.height-6) }
 func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
  if m.modules!=nil {
@@ -113,6 +116,8 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
   return m,cmd
  }
  switch v:=msg.(type) {
+ case recommendationsMsg:
+  if v.count>0 && m.notice=="" { m.notice=fmt.Sprintf("%d recomendações disponíveis no menu.",v.count) }
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
  case result:
@@ -198,7 +203,7 @@ func (m model) View() string {
 
 func run(args []string) int {
  if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
-  fmt.Println("darfinos [doctor|suite|indie|control|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  fmt.Println("darfinos [doctor|suite|indie|control|recommended|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
   return 0
  }
  if os.Geteuid()==0 && !isMobile() { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
@@ -208,6 +213,7 @@ func run(args []string) int {
  if len(args)>0 {
   var r route
   switch args[0] {
+  case "recommended": r=route{"","darfinos_recommended.py",args[1:],true}
   case "doctor": r=route{"","darfinos_suite.py",[]string{"doctor"},false}
   case "suite": r=route{"","darfinos_suite.py",args[1:],true}
   case "indie": r=route{"","darfinos_indie.py",args[1:],true}
