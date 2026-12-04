@@ -43,6 +43,15 @@ jobs:
           if runuser -u preview-test -- /tmp/darfinos-packages packages apply; then exit 1; fi
           pacman -Q > /tmp/after
           find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/db-after
-          cmp /tmp/before /tmp/after
-          cmp /tmp/db-before /tmp/db-after
+          python - <<'PY'
+          from pathlib import Path
+          for before, after in (("before","after"),("db-before","db-after")):
+              assert Path("/tmp/"+before).read_bytes()==Path("/tmp/"+after).read_bytes(),before
+          print("Inventário e hashes das bases local/sync intactos.")
+          PY
           test ! -e /var/lib/pacman/db.lck
+          # A synthetic lock only in this disposable CI container.
+          printf 'test lock\n' > /var/lib/pacman/db.lck
+          if runuser -u preview-test -- /tmp/darfinos-packages packages plan upgrade; then exit 1; fi
+          grep -Fx 'test lock' /var/lib/pacman/db.lck
+          echo 'Lock preservado; nenhuma transação executada.'

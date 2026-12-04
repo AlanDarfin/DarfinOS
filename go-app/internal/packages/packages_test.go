@@ -44,3 +44,6 @@ func TestDriftAndUnsupported(t *testing.T){
  s=fixture(t);s.Detect=func(context.Context)suite.Platform{return suite.Platform{ID:"artix"}};if _,e:=s.Search(context.Background(),Install,"");e==nil{t.Fatal("unsupported")}
 }
 func TestFailedResolution(t *testing.T){s:=fixture(t);base:=s.Query;s.Query=func(ctx context.Context,n string,a ...string)(Output,error){if n=="pacman"&&a[0]=="-Su"{return Output{Stderr:"conflict"},errors.New("exit 1")};return base(ctx,n,a...)};if _,e:=s.Preview(context.Background(),Install,[]string{"extra/demo"});e==nil{t.Fatal("failure swallowed")}}
+
+func TestUnexpectedOriginAndProvider(t *testing.T){s:=fixture(t);q:=s.Query;s.Query=func(ctx context.Context,n string,a ...string)(Output,error){if n=="pacman"&&a[0]=="-Su"{return Output{Stdout:"unknown\tdemo\t3-1\t\t\t\t\n"},nil};return q(ctx,n,a...)};if _,e:=s.Preview(context.Background(),Install,[]string{"extra/demo"});e==nil{t.Fatal("unexpected origin accepted")}}
+func TestConfigDrift(t *testing.T){s:=fixture(t);q:=s.Query;calls:=0;s.Query=func(ctx context.Context,n string,a ...string)(Output,error){if n=="pacman-conf"&&len(a)==0{calls++;if calls>1{return Output{Stdout:"changed config"},nil}};return q(ctx,n,a...)};if _,e:=s.Preview(context.Background(),Upgrade,nil);e==nil{t.Fatal("configuration drift accepted")}}

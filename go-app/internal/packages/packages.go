@@ -142,7 +142,7 @@ func (s Service) Preview(ctx context.Context,mode Mode,targets []string)(Plan,er
  if mode==Remove{args=[]string{"-R","--print","--print-format",formatRemove,"--color","never","--"}}
  args=append(args,targets...)
  out,e:=s.Query(ctx,"pacman",args...);if e!=nil{return p,fmt.Errorf("pacman não resolveu a prévia: %w; %s",e,clean(out.Stderr))}
- if len(out.Stdout)>maxOutput{return p,fmt.Errorf("prévia excede limite")}
+ if len(out.Stdout)>maxOutput||len(out.Stderr)>64*1024{return p,fmt.Errorf("prévia excede limite")}
  p=Plan{Schema:Schema,Mode:mode,Distribution:before.platform.ID,Snapshot:before.fingerprint,Targets:targets,Privilege:"prévia sem privilégios; futura execução requer autenticação nativa",Risk:"pacotes e dependências podem afetar serviços, kernel e sessão",Recovery:"sem rollback automático; avaliar cache, snapshots e recuperação da distribuição",Denied:"Somente prévia: execução privilegiada e transação final ainda não homologadas.",Executable:false}
  seen:=map[string]bool{}
  for _,l:=range strings.Split(strings.TrimRight(out.Stdout,"\n"),"\n"){

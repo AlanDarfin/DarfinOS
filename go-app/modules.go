@@ -130,7 +130,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
   if m.busy || m.editing || m.presetMenu || m.height<5 || m.width<16 { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
  case catalogMsg:
   m.busy=false
-  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." || m.notice=="Consultando índice local..." { m.notice=v.catalog.Note } }
+  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; if !isPackageKind(m.kind){m.selected=map[string]bool{}} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." || m.notice=="Consultando índice local..." { m.notice=v.catalog.Note } }
  case planMsg:
   m.busy=false; m.notice=""
   if v.err!=nil { m.notice=v.err.Error() } else { m.plan=&v.plan; m.offset=0 }
@@ -148,7 +148,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
   } else if m.editing {
    switch k {
    case "esc": m.editing=false
-   case "enter": m.editing=false;if m.kind=="repository" || isPackageKind(m.kind) {m.busy=true;m.selected=map[string]bool{};m.group="";m.notice="Consultando índice local...";return m,loadCatalogQuery(m.root,m.kind,m.search),false}
+   case "enter": m.editing=false;if m.kind=="repository" || isPackageKind(m.kind) {m.busy=true;if !isPackageKind(m.kind){m.selected=map[string]bool{}};m.group="";m.onlySelected=false;m.notice="Consultando índice local...";return m,loadCatalogQuery(m.root,m.kind,m.search),false}
    case " ": if len(m.search)<200 { m.search+=" " }
    case "backspace": if len(m.search)>0 { _,n:=utf8.DecodeLastRuneInString(m.search);m.search=m.search[:len(m.search)-n] }
    default: if v.Type==tea.KeyRunes && len(m.search)<200 { m.search+=string(v.Runes) }
@@ -198,7 +198,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
      m.offset=0
     }
    case "u":
-    if m.kind=="native-packages"{m.busy=true;m.notice="Calculando atualização integral...";return m,requestCatalogPlan(m.root,m.kind,[]string{"@upgrade"}),false}
+    if m.kind=="native-packages"{if len(m.ids())>0{m.notice="Limpe a seleção (N) antes de planejar apenas a atualização.";return m,nil,false};m.busy=true;m.notice="Calculando atualização integral...";return m,requestCatalogPlan(m.root,m.kind,[]string{"@upgrade"}),false}
    case "enter","p":
     ids:=m.ids()
     if len(ids)==0 { m.notice="Selecione ao menos um módulo com Espaço." } else { m.busy=true;m.notice="Calculando plano...";return m,requestCatalogPlan(m.root,m.kind,ids),false }
@@ -260,7 +260,7 @@ func (m moduleModel) view() string {
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
  if m.plan!=nil { footer="Somente leitura · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
- if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else if m.presetMenu {footer="↑↓ Enter · Esc"} else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="O presets · Tab grupo · B bloqueados · N limpar"};if m.kind=="native-packages"{extra="U atualização integral · Tab origem · R atualizar"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
+ if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else if m.presetMenu {footer="↑↓ Enter · Esc"} else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="O presets · Tab grupo · B bloqueados · N limpar"};if m.kind=="native-packages"{extra="U atualização integral · N limpar · Tab origem"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
  return b.String()
 }
 
@@ -272,7 +272,7 @@ func (m moduleModel) touchActions() []touchAction {
  if m.plan!=nil { if m.plan.Denied!="" { return []touchAction{back} };return []touchAction{back} }
  if m.detail!="" { return []touchAction{back} }
  if m.kind=="" && m.width>=45 {return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},{"Presets",runeKey('o')},back}}
- if m.kind=="native-packages" && m.width>=36{return []touchAction{{"Plano",enter},{"Upgrade",runeKey('u')},{"Busca",runeKey('/')},back}}
+ if m.kind=="native-packages" && m.width>=36{return []touchAction{{"Plano",enter},{"Upgrade",runeKey('u')},{"Busca",runeKey('/')},{"Limpar",runeKey('n')},back}}
  if m.width<32 { return []touchAction{{"Plano",enter},{"Busca",runeKey('/')},back} }
  return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},back}
 }
