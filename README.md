@@ -35,13 +35,13 @@ The source installer requires Go 1.24+, Git, Bash, tar and Python 3. CI builds L
 
 See [app commands, recommendations, packaging and recovery](docs/go-app.md), [native parity](docs/native-parity.md) and [experimental system helper homologation](docs/system-helper-homologation.md). Darsh and workspace now run natively; package operations on the host remain preview-only. The optional helper is not installed by the normal installer.
 
-### Install alongside an existing DarfinOS
+### Install or replace the user-local DarfinOS app
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install-suite.sh | bash
 ```
 
-Launch with `darfinos-suite` (or `~/.local/bin/darfinos-suite`). Downloads the pinned 0.1.0 binary, checks size and SHA-256, isolates app data, and never overwrites `darfinos`. Bash, curl and Python 3 required; no Go or sudo. No system packages installed. Explicit system-changing actions are not sandboxed.
+Launch with `darfinos` (or `~/.local/bin/darfinos`). The installer downloads the pinned 0.1.0 binary, verifies size and SHA-256, reuses an identical existing Suite, and backs up the previous user-local launcher as `darfinos.before-suite`. Pass `bash -s -- --parallel` instead of `bash` to keep a separate `darfinos-suite`, or `bash -s -- --rollback` to restore the previous launcher. No Go, sudo, package uninstall or shell changes; Bash, curl and Python 3 required. System-installed commands are not removed; PATH precedence may require the direct path. Explicit host-changing actions are not sandboxed.
 
 ## What is DarfinOS?
 
