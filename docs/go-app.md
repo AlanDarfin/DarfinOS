@@ -145,3 +145,7 @@ A tela Go "Progresso e histórico de instalação" lê apenas os registros locai
 ## Ícones Nerd Font
 
 A TUI usa ícones Nerd Font (Font Awesome) por padrão nos menus, catálogo, planos e histórico. OpenMono Nerd ou outra Nerd Font precisa estar selecionada no terminal. Na tela inicial, I alterna Nerd Font, ASCII e sem ícones; o estado das seleções continua visível. A preferência é persistente. Também disponível por `darfinos ui icons nerd`, `darfinos ui icons ascii` e `darfinos ui icons off`. Não instala nem modifica fontes automaticamente.
+
+## Correção da experiência de uso
+
+A central Go abre com o instalador completo (TUI original) em primeiro lugar, preservando presets, Labs, revisão, recuperação, auditoria, temas e prompts existentes. Também pode abrir diretamente com `darfinos tui` (ou `darfinos legacy`). Os relatórios de Visão geral, Diagnóstico, Manutenção e Recursos do Termux são formatados para leitura, e JSON permanece disponível nos comandos CLI. No Termux, diagnóstico usa dpkg e não apresenta ferramentas exclusivas do host Arch como falhas. Módulos incompatíveis ficam ocultos por padrão no catálogo nativo (B alterna). A TUI original continua sendo o caminho completo enquanto a paridade nativa não estiver homologada.

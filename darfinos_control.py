@@ -154,7 +154,15 @@ def system_status(home: Path | None = None) -> dict:
             if isinstance(data, dict):
                 latest = {"state": data.get("state"), "started_at": data.get("started_at")}
                 break
-    packages = _read_only(["pacman", "-Qq"])
+    from darfinos_suite import environment
+    env = environment()
+    mobile = env["distribution"] == "termux"
+    if mobile:
+        packages = _read_only(["dpkg-query", "-W", "-f=${Package}\\t${Status}\\n"])
+        if packages.get("code") == 0:
+            packages["lines"] = sum(line.endswith("\tinstall ok installed") for line in packages.get("output", "").splitlines())
+    else:
+        packages = _read_only(["pacman", "-Qq"])
     root_fs = _read_only(["findmnt", "-n", "-o", "FSTYPE", "/"])
     available = None
     try:
@@ -163,10 +171,12 @@ def system_status(home: Path | None = None) -> dict:
         pass
     return {
         "arch": Path("/etc/arch-release").is_file(),
+        "distribution": env["distribution"],
+        "package_manager": "pkg / dpkg" if mobile else "pacman" if env["distribution"] in ("arch","cachyos","omarchy","artix") else None,
         "platform": platform.system(),
         "root": os.geteuid() == 0 if hasattr(os, "geteuid") else False,
         "tools": {x: bool(shutil.which(x)) for x in
-                  ("pacman", "sudo", "curl", "topgrade", "arch-update", "flatpak", "git")},
+                  (("pkg", "dpkg-query", "curl", "git", "fish", "starship", "proot-distro", "termux-info") if mobile else ("pacman", "sudo", "curl", "topgrade", "arch-update", "flatpak", "git"))},
         "packages_installed": packages.get("lines")
         if packages.get("code") == 0 else None,
         "filesystem": root_fs.get("output") if root_fs.get("code") == 0 else None,

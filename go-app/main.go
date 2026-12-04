@@ -23,21 +23,22 @@ type route struct {
 
 func routes(mobile bool) []route {
  common := []route{
+  {"Instalador completo (TUI)", "DarfinOSInstallScript-TUI.py", []string{"--local"}, true},
+  {"Módulos e instalação", "", nil, false},
   {"Visão geral", "darfinos_suite.py", []string{"doctor"}, false},
   {"Configurações recomendadas", "", []string{"recommended"}, false},
   {"Perfis de desempenho", "", []string{"performance"}, false},
   {"Diagnóstico", "darfinos_control.py", []string{"status", "--json"}, false},
   {"Aplicativos e ferramentas", "", []string{"indie"}, false},
-  {"Módulos e instalação", "", nil, false},
   {"Progresso e histórico de instalação", "", []string{"runs"}, false},
-  {"Módulos e instalação (clássico)", "DarfinOSInstallScript-TUI.py", []string{"--local"}, true},
  }
  if mobile {
   return append(common, route{"Catálogo mobile", "", []string{"mobile"}, false},
    route{"Recursos do Termux", "darfinos_suite.py", []string{"mobile-features"}, false},
    route{"Configurar teclas e login", "darfinos_suite.py", []string{"mobile-config","--apply"}, true},
    route{"Mobile Home", "darfinos_suite.py", []string{"mobile-home"}, true},
-   route{"Termux:X11 e Proot", "darfinos_suite.py", []string{"x11", "menu"}, true})
+   route{"Termux:X11", "darfinos_suite.py", []string{"x11", "menu"}, true},
+   route{"Arch Suite / PRoot e Android", "darfinos_suite.py", []string{"menu"}, true})
  }
  return append(common, route{"Ambientes desktop", "", []string{"desktop"}, false}, route{"Perfis de sistema", "", []string{"setup"}, false},
   route{"Configuração e serviços", "darfinos_suite.py", []string{"menu"}, true},
@@ -47,7 +48,8 @@ func routes(mobile bool) []route {
 }
 
 func isMobile() bool {
- return strings.Contains(os.Getenv("PREFIX"), "/com.termux/") || os.Getenv("TERMUX_VERSION") != ""
+ if _,err:=os.Stat("/etc/arch-release");err==nil {return false}
+ prefix:=os.Getenv("PREFIX"); return strings.Contains(prefix,"/com.termux/") || (strings.HasPrefix(prefix,"/data/") && strings.HasSuffix(prefix,"/files/usr"))
 }
 
 func backendRoot() (string, error) {
@@ -99,6 +101,7 @@ func query(root string,r route) tea.Cmd {
   raw,err := cmd.CombinedOutput()
   if len(raw)>256*1024 { raw=append(raw[:256*1024], []byte("\n[Saída truncada]")...) }
   if ctx.Err()!=nil { err=ctx.Err() }
+  if err==nil { return result{formatReport(r,safeText(string(raw))),nil} }
   return result{safeText(string(raw)),err}
  }
 }
@@ -107,7 +110,7 @@ type model struct {
  root string
  items []route
  cursor, top, offset, width, height int
- output, notice string
+ output, notice, reportTitle string
  viewing,busy bool
  modules *moduleModel
  monitor *runMonitor
@@ -146,7 +149,9 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
   if m.height<4 || m.width<16 { return m,nil }
   if m.viewing {
    switch key {
-   case "esc","backspace": m.viewing=false; m.output=""
+   case "esc","backspace": m.viewing=false; m.output=""; m.reportTitle=""
+   case "home": m.offset=0
+   case "end": m.offset=max(0,len(m.lines())-m.pageSize())
    case "up","k": m.offset=max(0,m.offset-1)
    case "down","j": m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+1)
    case "pgup": m.offset=max(0,m.offset-m.pageSize())
@@ -173,7 +178,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
    if r.interactive {
     return m,tea.ExecProcess(command(m.root,r),func(err error) tea.Msg { return exited{err} })
    }
-   m.viewing=true; m.offset=0; m.output="Consultando..."
+   m.viewing=true; m.reportTitle=r.title; m.offset=0; m.output="Consultando..."
    return m,query(m.root,r)
   }
  }
@@ -206,7 +211,7 @@ func (m model) View() string {
  muted:=colors.muted()
  selected:=colors.selected()
  var b strings.Builder
- b.WriteString(title.Render(fit(m.prefs.iconPrefix("bolt")+"DarfinOS | Central de controle",w))+"\n")
+ heading:="Central de controle"; if m.viewing && m.reportTitle!="" {heading=m.reportTitle}; b.WriteString(title.Render(fit(m.prefs.iconPrefix("bolt")+"DarfinOS | "+heading,w))+"\n")
  if m.height<4 { return b.String()+fit("Amplie o terminal · q sair",w) }
  compact:=m.prefs.compact(m.width,m.height)
  if !compact { b.WriteString(muted.Render(fit("Seu Arch, minhas regras.",w))+"\n\n") }
@@ -228,7 +233,7 @@ func (m model) View() string {
 
 func run(args []string) int {
  if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
-  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|tui|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
   return 0
  }
  if os.Geteuid()==0 && !isMobile() { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
@@ -248,7 +253,7 @@ func run(args []string) int {
   case "suite": r=route{"","darfinos_suite.py",args[1:],true}
   case "indie": r=route{"","darfinos_indie.py",args[1:],true}
   case "control": r=route{"","darfinos_control.py",args[1:],true}
-  case "legacy": r=route{"","DarfinOSInstallScript-TUI.py",append([]string{"--local"},args[1:]...),true}
+  case "legacy","tui": r=route{"","DarfinOSInstallScript-TUI.py",append([]string{"--local"},args[1:]...),true}
   default: fmt.Fprintln(os.Stderr,"Comando desconhecido. Use darfinos --help.");return 2
   }
   if args[0]=="doctor" && len(args)>1 { fmt.Fprintln(os.Stderr,"doctor não recebe argumentos");return 2 }

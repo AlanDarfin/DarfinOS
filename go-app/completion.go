@@ -11,7 +11,7 @@ const bashCompletion = `_darfinos_complete() {
     performance) words="list plan apply game energy" ;;
     integrate) words="desktop bash fish zsh" ;;
     completion) words="bash fish zsh" ;;
-    *) words="doctor suite indie control recommended performance ui update completion integrate legacy" ;;
+    *) words="doctor suite indie control recommended performance ui update completion integrate tui legacy" ;;
   esac
   if (( COMP_CWORD == 3 )); then
     case "${COMP_WORDS[1]} ${COMP_WORDS[2]}" in
@@ -26,7 +26,7 @@ const bashCompletion = `_darfinos_complete() {
 }
 complete -F _darfinos_complete darfinos
 `
-const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate legacy'
+const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate tui legacy'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons'
 complete -c darfinos -f -n '__fish_seen_subcommand_from icons' -a 'nerd ascii off'
@@ -36,7 +36,7 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from completion integrate' -a
 const zshCompletion = `#compdef darfinos
 _darfinos() {
   if (( CURRENT == 2 )); then
-    _values 'command' doctor suite indie control recommended performance ui update completion integrate legacy
+    _values 'command' doctor suite indie control recommended performance ui update completion integrate tui legacy
   else
     case "$words[2]" in
       update) _values 'action' check install rollback pause resume ;;

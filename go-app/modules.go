@@ -74,7 +74,7 @@ type moduleModel struct {
  selected map[string]bool
  search, notice, detail, kind, group string
  statusFilter int
- editing,onlySelected,busy bool
+ editing,onlySelected,busy,showBlocked bool
  plan *modulePlan
  prefs uiPrefs
 }
@@ -86,6 +86,7 @@ func (m moduleModel) visible() []moduleStep {
  q:=strings.ToLower(strings.TrimSpace(m.search))
  for _,s:=range m.catalog.Steps {
   if m.onlySelected && !m.selected[s.ID] { continue }
+  if m.kind=="" && s.Blocked!="" && !m.showBlocked { continue }
   if m.group!="" && s.Group!=m.group { continue }
   if m.statusFilter==1 && s.Status!="installed" { continue }
   if m.statusFilter==2 && (s.Blocked!="" || s.Status=="installed") { continue }
@@ -163,6 +164,8 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    switch k {
    case "esc","q","ctrl+c": return m,nil,true
    case "/": m.editing=true
+   case "b": if m.kind=="" {m.showBlocked=!m.showBlocked;m.cursor,m.top=0,0}
+   case "n": m.selected=map[string]bool{};m.notice="Seleção limpa."
    case "s": m.onlySelected=!m.onlySelected;m.cursor,m.top=0,0
    case "home": m.cursor=0
    case "end": m.cursor=len(rows)-1
@@ -228,7 +231,7 @@ func (m moduleModel) view() string {
  } else {
   search:=m.search
   if m.editing { search+="▏" }
-  group:=m.group; if group=="" { group="Todos" }; status:=[]string{"Todos","Instalados","Selecionáveis"}[m.statusFilter]; b.WriteString(fit(m.prefs.iconPrefix("search")+"Busca: "+safeText(search)+" | "+group+" / "+status,w)+"\n")
+  group:=m.group; if group=="" { group="Todos" }; status:=[]string{"Todos","Instalados","Selecionáveis"}[m.statusFilter]; if m.kind=="" && !m.showBlocked {status="Compatíveis"}; b.WriteString(fit(m.prefs.iconPrefix("search")+"Busca: "+safeText(search)+" | "+group+" / "+status,w)+"\n")
   rows:=m.visible()
   start:=min(m.top,len(rows))
   for i:=start;i<min(len(rows),start+m.page());i++ {
@@ -238,11 +241,12 @@ func (m moduleModel) view() string {
    if i==m.cursor { line=colors.selected().Render(line) } else if s.Blocked!="" { line=muted.Render(line) }
    b.WriteString(line+"\n")
   }
+  if len(rows)==0 && !m.busy { b.WriteString(fit("Nenhum resultado. Revise os filtros.",w)+"\n") }
  }
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
  if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
- if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab categoria · F estado · S seleção · R atualizar",w))) }
+ if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab grupo · B bloqueados · N limpar · R atualizar",w))) }
  return b.String()
 }
 
