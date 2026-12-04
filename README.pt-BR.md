@@ -27,14 +27,14 @@
 O novo aplicativo permanente usa Go + Bubble Tea e o backend Python/Bash existente. Oferece módulos pesquisáveis, catálogo Indie, perfis de desktop, recomendações adaptativas, temas e navegação compacta para Termux. É uma **prévia de desenvolvimento**, não uma release estável.
 
 ```bash
-git clone --branch feat/go-tui-plasma https://github.com/AlanDarfin/DarfinOS.git
+git clone https://github.com/AlanDarfin/DarfinOS.git
 cd DarfinOS
 # Revise o código antes de executar:
 bash scripts/install-go-app.sh
 darfinos
 ```
 
-O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. A CI compila binários Linux e Android amd64/arm64, mas a chave pública oficial e os assets assinados ainda não estão disponíveis. A TUI Python clássica continua disponível.
+O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. A CI compila binários Linux e Android amd64/arm64, com procedência GitHub/Sigstore na main; a chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
 
 Veja [comandos, recomendações, empacotamento e recuperação](docs/go-app.md) e [PR #30](https://github.com/AlanDarfin/DarfinOS/pull/30).
 

@@ -29,6 +29,7 @@ func routes(mobile bool) []route {
   {"Diagnóstico", "darfinos_control.py", []string{"status", "--json"}, false},
   {"Aplicativos e ferramentas", "", []string{"indie"}, false},
   {"Módulos e instalação", "", nil, false},
+  {"Progresso e histórico de instalação", "", []string{"runs"}, false},
   {"Módulos e instalação (clássico)", "DarfinOSInstallScript-TUI.py", []string{"--local"}, true},
  }
  if mobile {
@@ -109,12 +110,16 @@ type model struct {
  output, notice string
  viewing,busy bool
  modules *moduleModel
+ monitor *runMonitor
  prefs uiPrefs
 }
 type recommendationsMsg struct { count int }
 func (m model) Init() tea.Cmd { if m.root=="" { return nil }; return func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} } }
 func (m model) pageSize() int { if m.prefs.compact(m.width,m.height) { return max(1,m.height-4) }; return max(1,m.height-6) }
 func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
+ if m.monitor!=nil {
+  next,cmd,closed:=m.monitor.update(msg); if closed { m.width,m.height=next.width,next.height; m.monitor=nil } else { m.monitor=&next }; return m,cmd
+ }
  if m.modules!=nil {
   next,cmd,closed:=m.modules.update(msg)
   if closed { m.width,m.height=next.width,next.height; m.modules=nil } else { m.modules=&next }
@@ -161,6 +166,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
   case "enter":
    r:=m.items[m.cursor]
    m.notice=""
+   if r.file=="" && len(r.args)>0 && r.args[0]=="runs" { monitor:=newRunMonitor(m.width,m.height,m.prefs); m.monitor=&monitor; return m,monitor.refresh() }
    if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 { child.kind=r.args[0] }; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
    m.busy=true
    if r.interactive {
@@ -191,6 +197,7 @@ func fit(s string,w int) string {
 }
 
 func (m model) View() string {
+ if m.monitor!=nil { return m.monitor.view() }
  if m.modules!=nil { return m.modules.view() }
  w:=max(1,m.width)
  colors:=paletteFor(m.prefs.Theme)

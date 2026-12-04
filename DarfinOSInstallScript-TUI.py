@@ -7,6 +7,7 @@ Use --help para opções, --keys para atalhos e ? na interface para ajuda.
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import curses
 import difflib
@@ -1390,13 +1391,18 @@ def scroll_screen(win, title: str, content: str, *, allow_help: bool = True) -> 
     lines = []
     offset = 0
     last_width = None
+    positions = []
     while True:
         h, w = win.getmaxyx()
         width = max(1, w - 4)
         if width != last_width:
-            old_length = len(lines)
-            lines = [part for row in source_lines for part in (textwrap.wrap(row, width, replace_whitespace=False, drop_whitespace=False) or [''])]
-            offset = min(max(0, len(lines) - max(1, h - 4)), round(offset * len(lines) / max(1, old_length)))
+            anchor = positions[min(offset, len(positions)-1)] if positions else (0, 0)
+            lines, positions = [], []
+            for index, row in enumerate(source_lines):
+                start = 0
+                for part in textwrap.wrap(row, width, replace_whitespace=False, drop_whitespace=False, break_on_hyphens=False) or ['']:
+                    positions.append((index, start)); lines.append(part); start += len(part)
+            offset = max(0, min(len(lines)-max(1,h-4), bisect.bisect_right(positions,anchor)-1))
             last_width = width
         win.erase()
         put(win, 0, 2, title, curses.A_BOLD | colors('pink'))

@@ -24,14 +24,14 @@
 The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. This is a **development preview**, not a stable release.
 
 ```bash
-git clone --branch feat/go-tui-plasma https://github.com/AlanDarfin/DarfinOS.git
+git clone https://github.com/AlanDarfin/DarfinOS.git
 cd DarfinOS
 # Review the checkout before running:
 bash scripts/install-go-app.sh
 darfinos
 ```
 
-The source installer requires Go 1.24+, Git, Bash, tar and Python 3. CI builds Linux and Android amd64/arm64 binaries, but the official public trust key and signed release assets are not yet available. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
+The source installer requires Go 1.24+, Git, Bash, tar and Python 3. CI builds Linux and Android amd64/arm64 binaries, with GitHub/Sigstore provenance on main; the separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
 
 See [app commands, recommendations, packaging and recovery](docs/go-app.md) and [development PR #30](https://github.com/AlanDarfin/DarfinOS/pull/30).
 

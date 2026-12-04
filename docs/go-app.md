@@ -137,3 +137,7 @@ python3 darfinos_update.py bootstrap --preview
 darfinos
 ```
 This path requires no Go compiler. It requires network access for attestation verification; offline startup continues with the installed version. The official offline Ed25519 stable channel is separate and remains unprovisioned. Do not install preview packages without verification. Existing installations are not silently migrated between trust models.
+
+## Monitoramento e integração de PRs antigos
+
+A tela Go "Progresso e histórico de instalação" lê apenas os registros locais estruturados, atualizando automaticamente a execução mais recente e permitindo consultar as anteriores. Não lê nem captura senhas. As instalações interativas continuam delegadas ao monitor PTY clássico para preservar prompts arbitrários, sudo e recuperação. O Termux reutiliza a paleta Fish e o preset Starship Gruvbox Rainbow, com fallback local e migração apenas do hook Fastfetch legado reconhecido. A rolagem clássica mantém a posição textual após redimensionar.
