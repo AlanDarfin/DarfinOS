@@ -9,7 +9,7 @@ import sys
 import darfinos_indie as indie
 import darfinos_suite as suite
 
-KINDS = ("indie", "desktop", "setup", "mobile", "recommended")
+KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles")
 
 
 def attach(sub):
@@ -50,6 +50,9 @@ def profile_block(kind, entry, env):
 
 
 def catalog(kind):
+    if kind in ("performance", "styles"):
+        import darfinos_profiles as profiles
+        return profiles.catalog(kind)
     if kind == "recommended":
         import darfinos_recommended as rec
         return rec.catalog()
@@ -92,6 +95,9 @@ def catalog(kind):
 def plan(kind, ids):
     if not ids or len(ids) != len(set(ids)):
         raise ValueError("Seleção vazia ou duplicada.")
+    if kind in ("performance", "styles"):
+        import darfinos_profiles as profiles
+        return profiles.plan(kind, ids)
     if kind == "recommended":
         import darfinos_recommended as rec
         return rec.plan(ids)

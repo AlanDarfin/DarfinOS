@@ -21,7 +21,7 @@ MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_EXPANDED = 160 * 1024 * 1024
 REQUIRED = ("darfinos", "DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py",
             "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py",
-            "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py")
+            "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py")
 SNAPSHOT = re.compile(r"(?:[a-f0-9]{40}|release-[1-9][0-9]{0,11}-[a-f0-9]{12})")
 
 

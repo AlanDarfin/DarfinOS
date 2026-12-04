@@ -67,3 +67,18 @@ darfinos update resume
 O updater só gerencia instalações persistentes do DarfinOS App. A chave pública Ed25519 confiável deve ser distribuída oficialmente, por canal independente, em `$XDG_CONFIG_HOME/darfinos-app/update-public.pem` (fallback ~/.config). Sem chave não há download nem atualização automática. Requer openssl. O startup consulta o manifesto assinado quando a chave estiver configurada; offline mantém a instalação atual. Após rollback, pausa a automação. DARFINOS_NO_UPDATE=1 desativa a consulta naquele processo.
 
 Contrato para a futura pipeline de release: assets `darfinos-update-{linux|android}-{amd64|arm64}.json` e `.json.sig` (assinatura Ed25519 binária de 64 bytes do JSON exato). JSON schema 1, sequence monotônica positiva, target, asset `darfinos-app-<sequence>-<target>.tar.gz`, sha256 e size. Arquivo tar.gz com executável e backend na raiz, sem links. A chave privada nunca deve ficar no repositório. Exemplo de assinatura local: `openssl pkeyutl -sign -inkey private.pem -rawin -in manifest.json -out manifest.json.sig`. Publicação e chave oficial ainda não provisionadas; não é uma atualização operacional da release estável. Os testes não executam atualizações reais.
+
+## Fase 5: aparência e perfis
+
+T alterna Gruvbox, DarfinOS, Breeze, Gruvbox Light e monocromático; C alterna layout. Preferências em `$XDG_CONFIG_HOME/darfinos-app/ui.json`. Auto reduz a interface em telas estreitas/baixas; mouse/toque quando o terminal envia eventos, scroll, Home/End e Page Up/Down. O menu mobile oferece configuração das teclas e login via Suite. Temas do sistema são separados da aparência da TUI, usam prévia do backend Control e exigem confirmação adicional; reversão via `darfinos control style-undo RUN --apply`.
+
+```sh
+darfinos ui theme breeze
+darfinos ui layout compact
+darfinos performance list
+darfinos performance plan gaming
+darfinos performance apply gaming
+darfinos performance game -- ./meu-jogo
+```
+
+Balanced/Gaming/Laptop/Workstation/Minimal são perfis de **ferramentas nativas**, não mudanças globais de desempenho. GameMode pode ser usado explicitamente por processo em hosts suportados. Termux recebe equivalentes de diagnóstico/produtividade; PRoot não recebe alterações no host. Nenhum perfil troca kernel, governador, scheduler, sysctl, serviços ou repositórios. Pacotes indisponíveis aparecem na prévia; a seleção restante exige consentimento. CachyOS e Omarchy preservam as políticas originais.

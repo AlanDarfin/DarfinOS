@@ -25,6 +25,7 @@ func routes(mobile bool) []route {
  common := []route{
   {"Visão geral", "darfinos_suite.py", []string{"doctor"}, false},
   {"Configurações recomendadas", "", []string{"recommended"}, false},
+  {"Perfis de desempenho", "", []string{"performance"}, false},
   {"Diagnóstico", "darfinos_control.py", []string{"status", "--json"}, false},
   {"Aplicativos e ferramentas", "", []string{"indie"}, false},
   {"Módulos e instalação", "", nil, false},
@@ -33,11 +34,14 @@ func routes(mobile bool) []route {
  if mobile {
   return append(common, route{"Catálogo mobile", "", []string{"mobile"}, false},
    route{"Recursos do Termux", "darfinos_suite.py", []string{"mobile-features"}, false},
+   route{"Configurar teclas e login", "darfinos_suite.py", []string{"mobile-config","--apply"}, true},
    route{"Mobile Home", "darfinos_suite.py", []string{"mobile-home"}, true},
    route{"Termux:X11 e Proot", "darfinos_suite.py", []string{"x11", "menu"}, true})
  }
  return append(common, route{"Ambientes desktop", "", []string{"desktop"}, false}, route{"Perfis de sistema", "", []string{"setup"}, false},
   route{"Configuração e serviços", "darfinos_suite.py", []string{"menu"}, true},
+  route{"Temas e aparência do sistema", "", []string{"styles"}, false},
+  route{"Histórico de temas e recuperação", "darfinos_control.py", []string{"style-history"}, false},
   route{"Manutenção", "darfinos_control.py", []string{"maintenance", "--json"}, false})
 }
 
@@ -58,7 +62,7 @@ func backendRoot() (string, error) {
   root, err := filepath.Abs(root)
   if err != nil { continue }
   valid := true
-  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py"} {
+  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py"} {
    st, err := os.Stat(filepath.Join(root,file))
    if err != nil || !st.Mode().IsRegular() { valid = false; break }
   }
@@ -105,10 +109,11 @@ type model struct {
  output, notice string
  viewing,busy bool
  modules *moduleModel
+ prefs uiPrefs
 }
 type recommendationsMsg struct { count int }
 func (m model) Init() tea.Cmd { if m.root=="" { return nil }; return func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} } }
-func (m model) pageSize() int { return max(1,m.height-6) }
+func (m model) pageSize() int { if m.prefs.compact(m.width,m.height) { return max(1,m.height-4) }; return max(1,m.height-6) }
 func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
  if m.modules!=nil {
   next,cmd,closed:=m.modules.update(msg)
@@ -120,6 +125,8 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
   if v.count>0 && m.notice=="" { m.notice=fmt.Sprintf("%d recomendações disponíveis no menu.",v.count) }
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
+ case tea.MouseMsg:
+  if m.busy { return m,nil }; switch v.Button { case tea.MouseButtonWheelUp: if m.viewing { m.offset=max(0,m.offset-3) } else { m.cursor=max(0,m.cursor-3) }; case tea.MouseButtonWheelDown: if m.viewing { m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+3) } else { m.cursor=min(len(m.items)-1,m.cursor+3) }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && !m.viewing { start:=3; if m.prefs.compact(m.width,m.height) { start=1 }; index:=m.top+v.Y-start; if v.Y>=start && index<len(m.items) && index<m.top+m.pageSize() { m.cursor=index; return m.Update(tea.KeyMsg{Type:tea.KeyEnter}) } } }
  case result:
   m.busy=false
   m.output=v.text
@@ -142,12 +149,18 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
    return m,nil
   }
   switch key {
+  case "t": m.prefs.Theme=nextTheme(m.prefs.Theme); m.notice=saveNotice(m.prefs)
+  case "c": m.prefs.Layout=nextLayout(m.prefs.Layout); m.notice=saveNotice(m.prefs)
+  case "home": m.cursor=0
+  case "end": m.cursor=len(m.items)-1
+  case "pgup": m.cursor=max(0,m.cursor-m.pageSize())
+  case "pgdown": m.cursor=min(len(m.items)-1,m.cursor+m.pageSize())
   case "up","k": m.cursor=max(0,m.cursor-1)
   case "down","j": m.cursor=min(len(m.items)-1,m.cursor+1)
   case "enter":
    r:=m.items[m.cursor]
    m.notice=""
-   if r.file=="" { child:=newModules(m.root,m.width,m.height); if len(r.args)>0 { child.kind=r.args[0] }; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
+   if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 { child.kind=r.args[0] }; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
    m.busy=true
    if r.interactive {
     return m,tea.ExecProcess(command(m.root,r),func(err error) tea.Msg { return exited{err} })
@@ -179,13 +192,15 @@ func fit(s string,w int) string {
 func (m model) View() string {
  if m.modules!=nil { return m.modules.view() }
  w:=max(1,m.width)
- title:=lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#fabd2f"))
- muted:=lipgloss.NewStyle().Foreground(lipgloss.Color("#a89984"))
- selected:=lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#fabd2f")).Background(lipgloss.Color("#3c3836"))
+ colors:=paletteFor(m.prefs.Theme)
+ title:=colors.title()
+ muted:=colors.muted()
+ selected:=colors.selected()
  var b strings.Builder
  b.WriteString(title.Render(fit("ϟ DarfinOS | Central de controle",w))+"\n")
- if m.height<5 { return b.String()+fit("Amplie o terminal · q sair",w) }
- b.WriteString(muted.Render(fit("Seu Arch, minhas regras.",w))+"\n\n")
+ if m.height<4 { return b.String()+fit("Amplie o terminal · q sair",w) }
+ compact:=m.prefs.compact(m.width,m.height)
+ if !compact { b.WriteString(muted.Render(fit("Seu Arch, minhas regras.",w))+"\n\n") }
  if m.viewing {
   lines:=m.lines()
   start:=min(m.offset,max(0,len(lines)-m.pageSize()))
@@ -196,23 +211,25 @@ func (m model) View() string {
    if i==m.cursor { b.WriteString(selected.Render(fit("› "+m.items[i].title,w))+"\n") } else { b.WriteString(fit("  "+m.items[i].title,w)+"\n") }
   }
  }
- b.WriteString("\n"+muted.Render(fit(m.notice,w))+"\n")
- b.WriteString(muted.Render(fit("↑↓ Navegar · Enter · Esc Voltar · Q Sair",w)))
+ if !compact { b.WriteString("\n") }; b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
+ footer:="↑↓ Enter · T tema · C layout · Q sair"; if m.viewing { footer="↑↓ rolar · Esc voltar · Q sair" }; if w<42 && !m.viewing { footer="↑↓ Enter T/C Q" }; b.WriteString(muted.Render(fit(footer,w)))
  return b.String()
 }
 
 func run(args []string) int {
  if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
-  fmt.Println("darfinos [doctor|suite|indie|control|recommended|update|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
   return 0
  }
  if os.Geteuid()==0 && !isMobile() { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
+ if len(args)>0 && args[0]=="ui" { return uiCLI(args[1:]) }
  root,err:=backendRoot()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
  if len(args)>0 {
   var r route
   switch args[0] {
+  case "performance": r=route{"","darfinos_profiles.py",args[1:],true}
   case "update": r=route{"","darfinos_update.py",args[1:],true}
   case "recommended": r=route{"","darfinos_recommended.py",args[1:],true}
   case "doctor": r=route{"","darfinos_suite.py",[]string{"doctor"},false}
@@ -249,7 +266,7 @@ func run(args []string) int {
    }
   }
  }
- _,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,notice:notice},tea.WithAltScreen()).Run()
+ _,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,notice:notice,prefs:loadPrefs()},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  return 0
 }

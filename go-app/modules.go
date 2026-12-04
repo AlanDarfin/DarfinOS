@@ -11,7 +11,6 @@ import (
  "unicode/utf8"
 
  tea "github.com/charmbracelet/bubbletea"
- "github.com/charmbracelet/lipgloss"
 )
 
 type moduleStep struct {
@@ -77,6 +76,7 @@ type moduleModel struct {
  statusFilter int
  editing,onlySelected,busy bool
  plan *modulePlan
+ prefs uiPrefs
 }
 func newModules(root string,w,h int) moduleModel {
  return moduleModel{root:root,width:w,height:h,selected:map[string]bool{},busy:true,notice:"Carregando módulos..."}
@@ -107,7 +107,7 @@ func (m moduleModel) ids() []string {
  sort.Strings(ids)
  return ids
 }
-func (m moduleModel) page() int { return max(1,m.height-7) }
+func (m moduleModel) page() int { if m.prefs.compact(m.width,m.height) { return max(1,m.height-5) }; return max(1,m.height-7) }
 func (m *moduleModel) clamp() {
  m.cursor=min(max(0,m.cursor),max(0,len(m.visible())-1))
  m.top=min(m.top,m.cursor)
@@ -117,6 +117,8 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
  switch v:=msg.(type) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
+ case tea.MouseMsg:
+  if m.busy || m.editing { return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
  case catalogMsg:
   m.busy=false
   if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." { m.notice="" } }
@@ -161,6 +163,8 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "esc","q","ctrl+c": return m,nil,true
    case "/": m.editing=true
    case "s": m.onlySelected=!m.onlySelected;m.cursor,m.top=0,0
+   case "home": m.cursor=0
+   case "end": m.cursor=len(rows)-1
    case "up","k": m.cursor--
    case "down","j": m.cursor++
    case "pgup": m.cursor-=m.page()
@@ -209,11 +213,12 @@ func statusLabel(s string) string {
 }
 func (m moduleModel) view() string {
  w:=max(1,m.width)
- title:=lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#fabd2f"))
- muted:=lipgloss.NewStyle().Foreground(lipgloss.Color("#a89984"))
+ colors:=paletteFor(m.prefs.Theme)
+ title:=colors.title()
+ muted:=colors.muted()
  var b strings.Builder
- heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit("ϟ DarfinOS | "+heading,w))+"\n")
- if m.height<6 { return b.String()+fit("Amplie o terminal",w) }
+ heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit("ϟ DarfinOS | "+heading,w))+"\n")
+ if m.height<5 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
  if m.plan!=nil || m.detail!="" {
   lines:=m.detailLines()
@@ -231,13 +236,13 @@ func (m moduleModel) view() string {
    if s.Blocked!="" { mark="[-]" }
    prefix:="  ";if i==m.cursor { prefix="› " }
    status:=""; if s.Status!="" { status=" · "+statusLabel(s.Status) }; line:=fit(prefix+mark+" "+safeText(s.Title)+status,w)
-   if i==m.cursor { line=title.Render(line) }
+   if i==m.cursor { line=colors.selected().Render(line) } else if s.Blocked!="" { line=muted.Render(line) }
    b.WriteString(line+"\n")
   }
  }
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
  if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
- b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab categoria · F estado · S seleção · R atualizar",w)))
+ if m.prefs.compact(m.width,m.height) { if m.plan!=nil { footer="Enter aplicar · Esc voltar"; if m.plan.Denied!="" { footer="Bloqueado · Esc" } } else if m.detail!="" { footer="↑↓ · Esc" } else { footer="Esp / I ↵ Tab F Esc" }; b.WriteString(muted.Render(fit(footer,w))) } else { b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab categoria · F estado · S seleção · R atualizar",w))) }
  return b.String()
 }
