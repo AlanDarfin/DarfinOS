@@ -1,27 +1,48 @@
 # Darsh — DarfinOS Shell. Opt-in Bash profile.
 # Adapted helper from psygreg/sloth-bash @ c8ff041033710298043e7c815a0292a1b6e79b99; see LICENSE.sloth-bash.
 [[ $- == *i* ]] || return 0
+[[ ${_DARSH_INITIALIZED:-} == 1 ]] && return 0
+_DARSH_INITIALIZED=1
 shopt -s autocd histappend
 HISTCONTROL=ignoreboth:erasedups
 HISTSIZE=10000
 HISTFILESIZE=20000
-HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/darfinos-darsh/history"
-mkdir -p -- "${HISTFILE%/*}" 2>/dev/null || HISTFILE="$HOME/.bash_history"
+# The Go launcher validates the state directory and history file.
+# Direct sourcing or --no-history must never write ~/.bash_history.
+if [[ -n ${DARSH_HISTORY:-} && -f $DARSH_HISTORY && ! -L $DARSH_HISTORY && -O $DARSH_HISTORY ]]; then
+  HISTFILE=$DARSH_HISTORY
+else
+  unset HISTFILE
+  set +o history
+fi
+DARSH_PROFILE=${DARSH_PROFILE:-gruvbox}
+[[ ${NO_COLOR+x} || ${TERM:-dumb} == dumb ]] && DARSH_PROFILE=plain
+if [[ $DARSH_PROFILE == plain ]]; then export NO_COLOR=1; fi
+export DARSH_ACTIVE=1
 alias ll='ls -alF'
 alias la='ls -A'
-alias ls='ls --color=auto'
-alias grep='grep --color=auto'
+if [[ $DARSH_PROFILE != plain ]]; then
+  alias ls='ls --color=auto'
+  alias grep='grep --color=auto'
+fi
 alias '..'='cd ..'
 alias '...'='cd ../..'
 alias dfn='darfinos'
 mkcd() { [[ $# == 1 ]] || return 2; mkdir -p -- "$1" && builtin cd -- "$1"; }
 take() { mkcd "$@"; }
-c() { builtin cd "$@" && command ls -F --color=auto; }
+c() { builtin cd "$@" && command ls -F; }
+dhelp() { printf "%s\n" "Darsh · mkcd/take DIR · c DIR · dopen APP [args] · dfn help · dtools · exit"; }
+dtools() { local tool; for tool in starship fzf zoxide eza bat fd rg yazi nvim glow lazygit obsidian flatpak chafa; do if command -v "$tool" >/dev/null 2>&1; then printf "%-12s %s\n" "$tool" "ok"; else printf "%-12s %s\n" "$tool" "optional"; fi; done; }
+if [[ $DARSH_PROFILE == gruvbox ]]; then
+  command -v eza >/dev/null 2>&1 && alias treeview="eza --tree --level=2"
+  command -v bat >/dev/null 2>&1 && alias preview="bat --paging=never"
+  command -v rg >/dev/null 2>&1 && alias findtext="rg"
+fi
 _darsh_run_quick_lookup() {
   if command -v timeout >/dev/null 2>&1; then
     timeout 0.5s "$@" 2>/dev/null
   else
-    "$@" 2>/dev/null
+    return 127
   fi
 }
 
@@ -29,6 +50,7 @@ _darsh_run_quick_lookup() {
 dopen() {
   [[ $# -ge 1 ]] || return 2
   local cmd="$1"; shift
+  [[ "$cmd" =~ ^[A-Za-z0-9_][A-Za-z0-9_.+-]*$ ]] || return 2
   if command -v "$cmd" >/dev/null 2>&1; then command "$cmd" "$@"; return; fi
   if command -v flatpak >/dev/null 2>&1 && [[ "$cmd" =~ ^[A-Za-z0-9_.-]+$ ]]; then
     local app found='' count=0
@@ -40,11 +62,19 @@ dopen() {
   printf 'Darsh: aplicativo não encontrado ou ambíguo: %s\n' "$cmd" >&2; return 127
 }
 bind 'TAB:menu-complete' 2>/dev/null
-if command -v fzf >/dev/null 2>&1; then source <(fzf --bash 2>/dev/null); fi
-if command -v zoxide >/dev/null 2>&1; then eval "$(zoxide init bash)"; fi
-if command -v starship >/dev/null 2>&1; then
-  if [[ -z ${STARSHIP_CONFIG:-} ]]; then export STARSHIP_CONFIG="${BASH_SOURCE[0]%/*}/darsh-starship.toml"; fi
-  eval "$(starship init bash)"
+# Built-in fallback is immediate and never needs a Nerd Font.
+if [[ $DARSH_PROFILE == plain ]]; then
+  PS1='Darsh \w > '
 else
-  PS1='\[\e[38;5;214m\]Darsh \[\e[38;5;220m\]\w \[\e[0m\]❯ '
+  PS1='\[\e[38;5;214m\]Darsh \[\e[38;5;220m\]\w \[\e[0m\]> '
+fi
+if [[ $DARSH_PROFILE == gruvbox ]] && command -v timeout >/dev/null 2>&1; then
+  # Only trusted local tools on PATH; no downloads or third-party recipes.
+  if command -v fzf >/dev/null 2>&1 && _darsh_init=$(timeout 1s fzf --bash 2>/dev/null); then eval "$_darsh_init"; fi
+  if command -v zoxide >/dev/null 2>&1 && _darsh_init=$(timeout 1s zoxide init bash 2>/dev/null); then eval "$_darsh_init"; fi
+  if command -v starship >/dev/null 2>&1 && _darsh_init=$(timeout 1s starship init bash 2>/dev/null); then
+    export STARSHIP_CONFIG="${BASH_SOURCE[0]%/*}/darsh-starship.toml"
+    eval "$_darsh_init"
+  fi
+  unset _darsh_init
 fi

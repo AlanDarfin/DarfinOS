@@ -181,3 +181,9 @@ O menu desktop Pacotes usa internal/packages em Go, com busca por origem e nome,
 ## Etapa 3: preparação transacional
 
 `darfinos packages readiness` informa o estado do mecanismo de execução; não solicita privilégégio nem modifica o sistema. O coordenador experimental está em `internal/transactions`, sem worker produtivo conectado. Veja [contrato e laboratório](transactions.md). Nenhuma execução de pacotes foi habilitada.
+
+## Darsh nativo — perfil opt-in
+
+O launcher agora pertence ao Go, sem Python na inicialização. `darfinos darsh` preserva o diretório atual e abre Bash explícito; `darfinos darsh start --minimal`, `--plain`, `--no-history` oferecem alternativas. `darfinos darsh status` e o painel Go mostram disponibilidade real. `darfinos darsh install --confirm` cria apenas ~/.local/bin/darsh se ausente, `uninstall --confirm` remove somente o launcher gerenciado, preservando histórico, Fish, .bashrc e shell de login. Histórico privado no XDG_STATE_HOME/darfinos-darsh; falha explícita se inseguro, nunca fallback para .bash_history. O menu é diagnóstico e instruções, não terminal embutido. Nenhum pacote instalado automaticamente. Mantido crédito Sloth-Bash. Ambiente Arch-based/Termux auxiliar, não homologação física.
+
+O atalho independente só é oferecido no host Arch-based (shebang /bin/sh); Termux usa `darfinos darsh` diretamente. O teste PTY dedicado verifica diretório atual, perfis, isolamento do histórico, instalação/remoção e preservação dos dotfiles. `--no-history` desliga o histórico da sessão. A remoção do launcher é permitida mesmo quando o ambiente deixa de ser elegível.

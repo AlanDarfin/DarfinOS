@@ -8,7 +8,6 @@ import (
 )
 func legacyCLIAllowed(a []string)bool{
  if len(a)==0{return false};if a[0]=="doctor"{return len(a)==1}
- if a[0]=="darsh"{return len(a)==1}
  if a[0]=="obsidian"{return len(a)==2&&a[1]=="help"}
  if len(a)<2{return false}
  if a[0]=="update"{return len(a)==2&&(a[1]=="check"||a[1]=="pause"||a[1]=="resume"||a[1]=="install"||a[1]=="rollback")}
