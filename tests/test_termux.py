@@ -42,3 +42,9 @@ class TermuxTests(unittest.TestCase):
             src.write_text('test')
             result = subprocess.run(['bash','-c',function+'\nHOME="$1"; put_config "$2" .termux/colors.properties','test',tmp,str(src)])
             self.assertNotEqual(result.returncode,0)
+
+    def test_mobile_palette_assets(self):
+        self.assertIn("starship preset gruvbox-rainbow", BACKEND)
+        self.assertIn("themes/fish/DarfinOS.theme", BACKEND)
+        self.assertTrue((ROOT / "themes/gruvbox-dark/gruvbox-starship.toml").is_file())
+        self.assertIn("Hook Fastfetch personalizado preservado", BACKEND)

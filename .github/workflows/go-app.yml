@@ -1,0 +1,31 @@
+name: DarfinOS · Go frontend
+on:
+  push:
+  pull_request:
+    paths: ['go-app/**', 'darfinos_go_bridge.py', 'darfinos_go_catalog.py', 'darfinos_recommended.py', 'darfinos_profiles.py', 'tests/test_profiles_go.py', 'darfinos_update.py', 'tests/test_go_update.py', 'tests/test_recommended.py', 'tests/test_go_bridge.py', 'tests/test_go_catalog.py', 'scripts/install-go-app.sh', '.github/workflows/go-app.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-app/go.mod
+          cache: false
+      - run: python3 -m unittest discover -s ../tests -p test_go_bridge.py
+      - run: python3 -m unittest discover -s ../tests -p test_go_catalog.py
+      - run: python3 -m unittest discover -s ../tests -p test_recommended.py
+      - run: python3 -m unittest discover -s ../tests -p test_go_update.py
+      - run: python3 -m unittest discover -s ../tests -p test_profiles_go.py
+      - run: go mod tidy -diff
+      - run: go mod verify
+      - run: go test -mod=readonly ./...
+      - run: go vet -mod=readonly ./...
+      - run: go build -mod=readonly -trimpath -o ../darfinos .
+      - run: ../darfinos --help
+      - run: bash -n ../scripts/install-go-app.sh

@@ -1,0 +1,167 @@
+"""Local catalog adapter. No index refresh or privileged query."""
+import hashlib
+import json
+import shlex
+import shutil
+import subprocess
+import sys
+
+import darfinos_indie as indie
+import darfinos_suite as suite
+
+KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles")
+
+
+def attach(sub):
+    for action in ("store-catalog", "store-plan", "store-apply"):
+        p = sub.add_parser(action)
+        p.add_argument("kind", choices=KINDS)
+        if action != "store-catalog":
+            p.add_argument("ids", nargs="+")
+        if action == "store-apply":
+            p.add_argument("--token", required=True)
+
+
+def local_packages(dist):
+    if dist == "termux":
+        result = indie.query(["dpkg-query", "-W", "-f=${Package}\\t${Status}\\n"])
+        if result is not None and result.returncode == 0:
+            return {x.split("\t", 1)[0] for x in result.stdout.splitlines()
+                    if x.endswith("\tinstall ok installed")}
+    elif dist in ("arch", "cachyos", "omarchy", "artix"):
+        result = indie.query(["pacman", "-Qq"])
+        if result is not None and result.returncode == 0:
+            return set(result.stdout.splitlines())
+    return None
+
+
+def profile_block(kind, entry, env):
+    dist = env["distribution"]
+    if env["guest"] or dist == "unsupported" or (kind == "mobile") != (dist == "termux"):
+        return "Perfil incompatível com o ambiente."
+    if kind == "desktop" and dist == "omarchy":
+        return "Omarchy: preserve Hyprland."
+    ident = entry["id"]
+    if kind == "setup" and ident.startswith("kernel-") and (dist != "arch" or env["init"] != "systemd"):
+        return "Kernel: apenas Arch com systemd."
+    if kind == "setup" and dist == "artix" and ident == "greeter-gdm":
+        return "Perfil não homologado para Artix."
+    return ""
+
+
+def catalog(kind):
+    if kind in ("performance", "styles"):
+        import darfinos_profiles as profiles
+        return profiles.catalog(kind)
+    if kind == "recommended":
+        import darfinos_recommended as rec
+        return rec.catalog()
+    rows = []
+    env = suite.environment()
+    dist = indie.distro() if kind == "indie" else env["distribution"]
+    local = local_packages(dist)
+    if kind == "indie":
+        for x in indie.catalog()["tools"]:
+            candidates = x["termux"] if dist == "termux" else x["arch"]
+            all_candidates = candidates + (x["aur"] if dist != "termux" else [])
+            blocked = ""
+            if dist not in x["distros"]:
+                blocked = "Distribuição não suportada por este item."
+            elif x["mode"] != "package":
+                blocked = "Guia ou recurso interno; use a interface clássica."
+            elif any(not shutil.which(r) for r in x["requires"]):
+                blocked = "Pré-requisitos: " + ", ".join(x["requires"])
+            elif not candidates and not (local is not None and any(p in local for p in all_candidates)):
+                blocked = "Sem candidato nativo; AUR não habilitado nesta interface."
+            present = local is not None and any(p in local for p in all_candidates)
+            complete = present and (dist == "termux" or all(p in local for p in x.get("extra_arch", [])))
+            status = "blocked" if blocked else "installed" if complete else "partial" if present else "unknown" if local is None else "not_detected"
+            rows.append({"id": x["id"], "title": x.get("display_title", x["title"]),
+                         "description": x["description"] + "\n" + x.get("example", "") + "\n" + x["upstream"],
+                         "group": x["group"], "packages": candidates + ([] if dist == "termux" else x.get("extra_arch", [])),
+                         "blocked": blocked, "warning": x["note"], "status": status})
+    else:
+        for x in suite.profiles(kind):
+            blocked = profile_block(kind, x, env)
+            # Groups may expand into many packages; don't claim full installation from a group name.
+            present = [] if local is None else [p for p in x["packages"] if p in local]
+            status = "blocked" if blocked else "installed" if len(present) == len(x["packages"]) else "partial" if present else "unknown" if local is None else "not_detected"
+            rows.append({"id": x["id"], "title": x["title"], "description": x["detail"],
+                         "group": {"desktop": "Desktop / WM", "setup": "Sistema", "mobile": "Termux"}[kind],
+                         "packages": x["packages"], "blocked": blocked, "status": status})
+    return {"schema": 1, "distribution": dist, "steps": rows}
+
+
+def plan(kind, ids):
+    if not ids or len(ids) != len(set(ids)):
+        raise ValueError("Seleção vazia ou duplicada.")
+    if kind in ("performance", "styles"):
+        import darfinos_profiles as profiles
+        return profiles.plan(kind, ids)
+    if kind == "recommended":
+        import darfinos_recommended as rec
+        return rec.plan(ids)
+    denied = ""
+    if kind == "indie":
+        report = indie.plan(ids, aur=False)
+        steps = [x["id"] for x in report["items"]]
+        packages = {x["id"]: [x["package"]] if x.get("package") else [] for x in report["items"]}
+        for x in report["items"]:
+            packages[x["id"]].extend(x.get("dependencies", []))
+        warnings = {x["id"]: x["status"] + " · " + x.get("reason", x["note"]) for x in report["items"]}
+        try:
+            cmds = indie.commands(report)
+        except ValueError as exc:
+            cmds, denied = [], str(exc)
+        dist = report["distribution"]
+    else:
+        report = suite.package_plan(kind, ids)
+        dist = report["environment"]["distribution"]
+        steps = report["profiles"]
+        packages = {"Pacotes a instalar": report["targets"], "Já instalados": report["installed"],
+                    "Indisponíveis": report["missing"]}
+        warnings = {}
+        if report["missing"] and kind != "mobile":
+            denied = "Perfil incompleto; revise os pacotes indisponíveis."
+        elif report["missing"]:
+            # No implicit partial installations; the classic CLI retains that option.
+            denied = "Perfil mobile parcial; ajuste a seleção ou use a CLI clássica."
+        cmds = [] if denied or not report["targets"] else [
+            (["pkg", "install"] if kind == "mobile" else ["sudo", "pacman", "-S", "--needed"]) + report["targets"]]
+    # Include the exact backend report and argv in the review digest.
+    payload = {"schema": 1, "distribution": dist, "requested": ids,
+               "steps": steps if kind == "indie" else steps + list(packages),
+               "added": [], "warnings": warnings, "packages": packages,
+               "note": report["note"], "commands": [shlex.join(c) for c in cmds],
+               "denied": denied}
+    payload["token"] = hashlib.sha256(json.dumps([kind, report, payload], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return payload, cmds
+
+
+def dispatch(args):
+    if args.action == "store-catalog":
+        print(json.dumps(catalog(args.kind), ensure_ascii=False))
+        return 0
+    payload, cmds = plan(args.kind, args.ids)
+    if args.action == "store-plan":
+        print(json.dumps(payload, ensure_ascii=False))
+        return 0
+    if payload["denied"] or payload["token"] != args.token:
+        raise ValueError("Plano bloqueado ou alterado. Revise novamente.")
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        raise ValueError("Instalação exige terminal interativo.")
+    if not cmds:
+        print("Nenhum pacote a instalar.")
+        return 0
+    for cmd in cmds:
+        print(shlex.join(cmd))
+    if not suite.confirm("INSTALAR"):
+        return 1
+    checked, checked_cmds = plan(args.kind, args.ids)
+    if checked["token"] != args.token or checked_cmds != cmds:
+        raise ValueError("Plano mudou após confirmação.")
+    for cmd in cmds:
+        result = subprocess.run(cmd, check=False)
+        if result.returncode:
+            return result.returncode
+    return 0

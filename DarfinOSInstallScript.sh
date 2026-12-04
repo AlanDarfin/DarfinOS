@@ -398,6 +398,7 @@ usage() {
   cat <<'HELP'
 DarfinOS · instalador modular de pós-instalação para Arch Linux
 Uso: bash DarfinOSInstallScript.sh [opções]
+  --recommended          Diagnóstico e ajustes recomendados (prévia; --apply para selecionar).
   --list                 Lista etapas disponíveis (somente leitura).
   --distribution         Detecta distribuição e compatibilidade (TSV, sem sudo).
   --labs                 Catálogo dos projetos Labs, sem sudo.
@@ -929,6 +930,7 @@ while [[ $# -gt 0 ]]; do
     --skip)    [[ -n "${2:-}" ]] || die "--skip exige uma lista"; SKIP="$2"; validate_steps "$SKIP"; shift ;;
     --all)     EXPLICIT_ALL=1 ;;
     --reinstall) FORCE_MODULES=1 ;;
+    --recommended) shift; command -v python3 >/dev/null || die "Python 3 necessário"; exec python3 "$(dirname -- "${BASH_SOURCE[0]}")/darfinos_recommended.py" "$@" ;;
     --check-modules) list_module_status; exit $? ;;
     --distribution|--compatibility) distribution_report; exit 0 ;;
     --list)    list_steps; exit 0 ;;

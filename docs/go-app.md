@@ -1,0 +1,143 @@
+# DarfinOS App — preview
+
+Frontend Bubble Tea e Lip Gloss, sem Qt ou servidor gráfico. A interface usa Gruvbox e delega os processos aos módulos Python/Bash existentes. Não substitui ainda o instalador clássico.
+
+## Testar a partir deste checkout
+
+Requer Go 1.24+, Python 3, Git, Bash e ferramentas básicas do sistema.
+
+```sh
+cd go-app
+go mod tidy
+go build -o ../darfinos .
+cd ..
+./darfinos
+```
+
+Instalação persistente, por usuário, a partir de um commit revisado:
+```sh
+bash scripts/install-go-app.sh
+darfinos
+```
+O instalador não usa sudo, mantém snapshots por commit e troca o link do executável após a compilação. No Termux usa PREFIX/bin; no Linux, ~/.local/bin por padrão. Não execute como root.
+
+## CLI
+```sh
+darfinos doctor
+darfinos suite desktop list
+darfinos indie list
+darfinos control status --json
+darfinos legacy
+```
+
+## Etapas
+- Preview: navegação, páginas de consulta, execução dos menus legados, instalação local persistente.
+- Seleção de módulos, catálogo Indie, desktops, perfis de sistema e Termux com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano).
+- Catálogo usa inventário local, distingue estado desconhecido, parcial e detectado; não atualiza índices nem ativa serviços. AUR e instalação parcial mobile permanecem na CLI clássica. Planos são revalidados antes da execução.
+- Migrar monitor de instalação e demais telas legadas para Go.
+- Empacotar releases por arquitetura (Linux e Termux), fixar go.sum e verificar builds.
+- Implementar verificação de atualização com metadados autenticados, rollback, modo offline e canais. Não baixar nem executar automaticamente a branch main.
+- Adicionar atalho de desktop opcional e autocompletar.
+- Testar terminais pequenos, Artix, CachyOS, Omarchy e Termux reais.
+
+Até que o atualizador autenticado exista, nenhuma atualização automática é executada. A interface original e o bootstrap atual continuam intactos.
+
+## Recomendações adaptativas
+
+Inspiradas na detecção inicial do [LinuxToys](https://github.com/psygreg/linuxtoys/blob/master/p3/app/tui/startup_recommendation.py) e em [CachyOS Settings](https://wiki.cachyos.org/features/cachyos_settings/). Implementação independente: inventário local, plano revisável e confirmação; nenhuma configuração de kernel copiada.
+
+```sh
+darfinos recommended
+bash DarfinOSInstallScript.sh --recommended
+bash DarfinOSInstallScript.sh --recommended --apply flathub maintenance
+```
+
+Sem argumentos, apenas relatório. No menu Go, selecione itens com Espaço e revise o plano. Instala pacotes nativos disponíveis e, quando selecionado, adiciona Flathub ao usuário sem substituir remotes. Não ativa firewall, zram, daemons, timers, schedulers nem altera sysctl, kernel ou bootloader. A única alteração de repositório oferecida é multilib no Arch nativo mediante confirmação separada. Multilib pode ser habilitado separadamente em Arch x86-64 nativo, apenas com seção oficial reconhecida, backup, validação e pacman -Syu completo; zram/zswap, I/O e energia têm orientações contextuais; não se presume que a configuração CachyOS sirva para todos. Em Artix, apenas repos nativos homologados pela Suite; em Omarchy e CachyOS preserva a política original; em Termux usa pkg; em PRoot não toca o host.
+
+## Atualizador autenticado (infraestrutura de release pendente)
+
+```sh
+darfinos update check
+darfinos update install
+darfinos update rollback
+darfinos update pause
+darfinos update resume
+```
+
+O updater só gerencia instalações persistentes do DarfinOS App. A chave pública Ed25519 confiável deve ser distribuída oficialmente, por canal independente, em `$XDG_CONFIG_HOME/darfinos-app/update-public.pem` (fallback ~/.config). Sem chave não há download nem atualização automática. Requer openssl. O startup consulta o manifesto assinado quando a chave estiver configurada; offline mantém a instalação atual. Após rollback, pausa a automação. DARFINOS_NO_UPDATE=1 desativa a consulta naquele processo.
+
+Contrato para a futura pipeline de release: assets `darfinos-update-{linux|android}-{amd64|arm64}.json` e `.json.sig` (assinatura Ed25519 binária de 64 bytes do JSON exato). JSON schema 1, sequence monotônica positiva, target, asset `darfinos-app-<sequence>-<target>.tar.gz`, sha256 e size. Arquivo tar.gz com executável e backend na raiz, sem links. A chave privada nunca deve ficar no repositório. Exemplo de assinatura local: `openssl pkeyutl -sign -inkey private.pem -rawin -in manifest.json -out manifest.json.sig`. Publicação e chave oficial ainda não provisionadas; não é uma atualização operacional da release estável. Os testes não executam atualizações reais.
+
+## Fase 5: aparência e perfis
+
+T alterna Gruvbox, DarfinOS, Breeze, Gruvbox Light e monocromático; C alterna layout. Preferências em `$XDG_CONFIG_HOME/darfinos-app/ui.json`. Auto reduz a interface em telas estreitas/baixas; mouse/toque quando o terminal envia eventos, scroll, Home/End e Page Up/Down. O menu mobile oferece configuração das teclas e login via Suite. Temas do sistema são separados da aparência da TUI, usam prévia do backend Control e exigem confirmação adicional; reversão via `darfinos control style-undo RUN --apply`.
+
+```sh
+darfinos ui theme breeze
+darfinos ui layout compact
+darfinos performance list
+darfinos performance plan gaming
+darfinos performance apply gaming
+darfinos performance game -- ./meu-jogo
+```
+
+Balanced/Gaming/Laptop/Workstation/Minimal são perfis de **ferramentas nativas**, não mudanças globais de desempenho. GameMode pode ser usado explicitamente por processo em hosts suportados. Termux recebe equivalentes de diagnóstico/produtividade; PRoot não recebe alterações no host. Nenhum perfil troca kernel, governador, scheduler, sysctl, serviços ou repositórios. Pacotes indisponíveis aparecem na prévia; a seleção restante exige consentimento. CachyOS e Omarchy preservam as políticas originais.
+
+Para uso temporário do gerenciador de energia existente (sem instalar daemon, sem trocar governador permanentemente):
+```sh
+darfinos performance energy performance -- make -j4
+darfinos performance energy power-saver -- sleep 300
+```
+O modo precisa ser oferecido por `powerprofilesctl list`. Em telas compactas, Plano/Info/Busca/Voltar são acionáveis por toque se o terminal transmitir eventos de mouse.
+
+## Fase 6: distribuição
+
+O workflow Binary packages gera quatro artefatos **não assinados**, Linux e Android (amd64/arm64). Android usa o NDK e API 24; é compilação cruzada, não teste físico. O executável não exige Go no dispositivo; o backend ainda exige Python 3, Bash e as ferramentas nativas necessárias.
+
+Instalação universal autenticada: obtenha e revise `darfinos_update.py` de uma revisão confiável e obtenha a chave pública oficial por canal independente. Quando os assets assinados existirem:
+```sh
+python3 darfinos_update.py bootstrap --key update-public.pem
+# offline, arquivos de release já baixados:
+python3 darfinos_update.py bootstrap --key update-public.pem --directory ./dist
+```
+Nenhum download ocorre sem chave fornecida. Não use a chave baixada junto dos assets como prova de autenticidade. O instalador recusa sobrescrever comandos existentes. Não há chave oficial nem publicação assinada nesta fase.
+
+Para empacotar e assinar offline, em checkout revisado:
+```sh
+bash scripts/package-go-app.sh 1 linux-amd64
+bash scripts/sign-go-release.sh /caminho/privado.pem dist/darfinos-update-linux-amd64.json
+```
+O workflow gera também PKGBUILD local para Linux; verifique o manifesto assinado antes de usar makepkg. Instalações por pacman devem ser atualizadas pelo pacman, não pelo updater do usuário. Não publicado no AUR. O go.sum está versionado e acompanha os artefatos; os builds usam dependências fixadas e modo readonly.
+
+Integração opcional:
+```sh
+darfinos completion fish
+darfinos integrate fish --apply
+darfinos integrate bash --apply
+darfinos integrate zsh --apply
+darfinos integrate desktop --apply
+```
+A integração não altera os arquivos de inicialização do shell e não sobrescreve arquivos existentes. Zsh pode precisar adicionar o diretório indicado ao fpath. O atalho usa Terminal=true e o terminal padrão da sessão.
+
+## Release gate
+
+The preview is not a stable release. Before publishing: verify the committed go.mod/go.sum, pass all Go/Python/Arch/package workflows on the same SHA, test a real Termux ARM64 device and desktop session, provision an independently distributed Ed25519 public key, sign and verify all four manifests, validate offline bootstrap and rollback, and publish a stable GitHub release containing the matching assets. Do not publish a private signing key or enable unsigned fallback. Source installations refuse to replace a signed installation.
+
+## Public development candidate
+
+The main-branch publisher requires matching Go tests, offline tests, Arch smoke and binary-package CI before publishing. The public prerelease includes the source archive, Linux/Android amd64/arm64 candidates and SHA256SUMS. Preview manifests use a different filename from signed updater manifests. Checksums are not authenticity signatures; the Ed25519 updater remains disabled without official trust material. The Go UI preserves the legacy interactive installer for sudo/password and arbitrary prompts; no credentials are captured by Go.
+
+## Authenticated preview channel (GitHub/Sigstore)
+
+The first public Go preview can use GitHub's keyless build attestations, independent of the offline Ed25519 stable channel. The attestation workflow runs only on a main-branch push after the four builds. Publication verifies each manifest against the exact commit, workflow and main ref. The local updater validates that same signer workflow and main ref, checks SHA256 and rejects downgrades. No automatic trust downgrade/fallback.
+
+From a reviewed main source checkout, install Python and GitHub CLI (on Arch, github-cli; on Termux, gh if available), authenticate gh if required, and opt into prereleases:
+```sh
+python3 darfinos_update.py bootstrap --preview
+darfinos
+```
+This path requires no Go compiler. It requires network access for attestation verification; offline startup continues with the installed version. The official offline Ed25519 stable channel is separate and remains unprovisioned. Do not install preview packages without verification. Existing installations are not silently migrated between trust models.
+
+## Monitoramento e integração de PRs antigos
+
+A tela Go "Progresso e histórico de instalação" lê apenas os registros locais estruturados, atualizando automaticamente a execução mais recente e permitindo consultar as anteriores. Não lê nem captura senhas. As instalações interativas continuam delegadas ao monitor PTY clássico para preservar prompts arbitrários, sudo e recuperação. O Termux reutiliza a paleta Fish e o preset Starship Gruvbox Rainbow, com fallback local e migração apenas do hook Fastfetch legado reconhecido. A rolagem clássica mantém a posição textual após redimensionar.

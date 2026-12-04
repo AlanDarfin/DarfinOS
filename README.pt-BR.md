@@ -22,6 +22,23 @@
 
 ---
 
+## DarfinOS App (prévia Go)
+
+O novo aplicativo permanente usa Go + Bubble Tea e o backend Python/Bash existente. Oferece módulos pesquisáveis, catálogo Indie, perfis de desktop, recomendações adaptativas, temas e navegação compacta para Termux. É uma **prévia de desenvolvimento**, não uma release estável.
+
+```bash
+git clone https://github.com/AlanDarfin/DarfinOS.git
+cd DarfinOS
+# Revise o código antes de executar:
+bash scripts/install-go-app.sh
+darfinos
+```
+
+O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. A CI compila binários Linux e Android amd64/arm64, com procedência GitHub/Sigstore na main; a chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
+
+Veja [comandos, recomendações, empacotamento e recuperação](docs/go-app.md) e [PR #30](https://github.com/AlanDarfin/DarfinOS/pull/30).
+
+
 Olá, meus caros amantes de Linux! Sejam bem-vindos ao **DarfinOS** — um projeto para quem acredita que um sistema operacional pode ser mais do que uma coleção de pacotes instalados por padrão.
 
 Inspirado por projetos opinativos como o [Omarchy](https://github.com/basecamp/omarchy), pela proposta inicial do [LinuxToys](https://github.com/psygreg/linux_toys) e por muitas horas personalizando o Arch Linux, o DarfinOS nasceu de uma pergunta simples: **e se eu reunisse todas as minhas preferências, ferramentas, configurações e pequenas obsessões com Linux em um único processo de pós-instalação?**

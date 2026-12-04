@@ -12,6 +12,7 @@ DarfinOS bootstrap (development source)
   ... | bash -s -- --suite mobile list
   ... | bash -s -- --indie list --group Terminal
   ... | bash -s -- --indie plan atuin zellij
+  ... | bash -s -- --bash --recommended
   ... | bash -s -- --bash --distribution
   ... | bash -s -- --bash --only fonts
   ... | bash -s -- --ref FULL_COMMIT_SHA --bash --preflight

@@ -1,0 +1,271 @@
+package main
+
+import (
+ "context"
+ "encoding/json"
+ "fmt"
+ "os/exec"
+ "sort"
+ "strings"
+ "time"
+ "unicode/utf8"
+
+ tea "github.com/charmbracelet/bubbletea"
+)
+
+type moduleStep struct {
+ ID, Title, Description, Group, Blocked, Warning, Status string
+ Dependencies, Packages []string
+}
+type moduleCatalog struct {
+ Schema int
+ Distribution string
+ Steps []moduleStep
+}
+type modulePlan struct {
+ Schema int
+ Distribution, Token, Note string
+ Requested, Steps, Added, Commands []string
+ Denied string
+ Warnings map[string]string
+ Packages map[string][]string
+}
+type catalogMsg struct { catalog moduleCatalog; err error }
+type planMsg struct { plan modulePlan; err error }
+type moduleExit struct { err error }
+
+func bridge(root string,args ...string) ([]byte,error) {
+ ctx,cancel:=context.WithTimeout(context.Background(),45*time.Second)
+ defer cancel()
+ cmd:=exec.CommandContext(ctx,"python3",append([]string{"darfinos_go_bridge.py"},args...)...)
+ cmd.Dir=root
+ raw,err:=cmd.Output()
+ if err!=nil {
+  if e,ok:=err.(*exec.ExitError);ok { return nil,fmt.Errorf("%w: %s",err,safeText(string(e.Stderr))) }
+  return nil,err
+ }
+ if len(raw)>4*1024*1024 { return nil,fmt.Errorf("resposta muito grande") }
+ return raw,nil
+}
+func loadModules(root string) tea.Cmd { return loadCatalog(root,"") }
+func loadCatalog(root,kind string) tea.Cmd {
+ return func() tea.Msg {
+  var c moduleCatalog
+  args:=[]string{"catalog"}; if kind!="" { args=[]string{"store-catalog",kind} }; raw,err:=bridge(root,args...)
+  if err==nil { err=json.Unmarshal(raw,&c) }
+  if err==nil && (c.Schema!=1 || len(c.Steps)==0) { err=fmt.Errorf("catálogo incompatível") }
+  return catalogMsg{c,err}
+ }
+}
+func requestPlan(root string,ids []string) tea.Cmd { return requestCatalogPlan(root,"",ids) }
+func requestCatalogPlan(root,kind string,ids []string) tea.Cmd {
+ return func() tea.Msg {
+  var p modulePlan
+  args:=[]string{"plan"}; if kind!="" { args=[]string{"store-plan",kind} }; raw,err:=bridge(root,append(args,ids...)...)
+  if err==nil { err=json.Unmarshal(raw,&p) }
+  if err==nil && (p.Schema!=1 || p.Token=="" || len(p.Steps)==0) { err=fmt.Errorf("plano incompatível") }
+  return planMsg{p,err}
+ }
+}
+type moduleModel struct {
+ root string
+ width,height,cursor,top,offset int
+ catalog moduleCatalog
+ selected map[string]bool
+ search, notice, detail, kind, group string
+ statusFilter int
+ editing,onlySelected,busy bool
+ plan *modulePlan
+ prefs uiPrefs
+}
+func newModules(root string,w,h int) moduleModel {
+ return moduleModel{root:root,width:w,height:h,selected:map[string]bool{},busy:true,notice:"Carregando módulos..."}
+}
+func (m moduleModel) visible() []moduleStep {
+ var out []moduleStep
+ q:=strings.ToLower(strings.TrimSpace(m.search))
+ for _,s:=range m.catalog.Steps {
+  if m.onlySelected && !m.selected[s.ID] { continue }
+  if m.group!="" && s.Group!=m.group { continue }
+  if m.statusFilter==1 && s.Status!="installed" { continue }
+  if m.statusFilter==2 && (s.Blocked!="" || s.Status=="installed") { continue }
+  if strings.Contains(strings.ToLower(s.ID+" "+s.Title+" "+s.Description+" "+s.Group+" "+strings.Join(s.Packages," ")),q) { out=append(out,s) }
+ }
+ return out
+}
+func (m moduleModel) groups() []string {
+ set:=map[string]bool{}
+ for _,s:=range m.catalog.Steps { if s.Group!="" { set[s.Group]=true } }
+ out:=[]string{}
+ for g:=range set { out=append(out,g) }
+ sort.Strings(out)
+ return append([]string{""},out...)
+}
+func (m moduleModel) ids() []string {
+ var ids []string
+ for id,yes:=range m.selected { if yes { ids=append(ids,id) } }
+ sort.Strings(ids)
+ return ids
+}
+func (m moduleModel) page() int { if m.prefs.compact(m.width,m.height) { return max(1,m.height-5) }; return max(1,m.height-7) }
+func (m *moduleModel) clamp() {
+ m.cursor=min(max(0,m.cursor),max(0,len(m.visible())-1))
+ m.top=min(m.top,m.cursor)
+ if m.cursor>=m.top+m.page() { m.top=m.cursor-m.page()+1 }
+}
+func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
+ switch v:=msg.(type) {
+ case tea.WindowSizeMsg:
+  m.width,m.height=v.Width,v.Height
+ case tea.MouseMsg:
+  if m.busy || m.editing || m.height<5 || m.width<16 { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
+ case catalogMsg:
+  m.busy=false
+  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." { m.notice="" } }
+ case planMsg:
+  m.busy=false; m.notice=""
+  if v.err!=nil { m.notice=v.err.Error() } else { m.plan=&v.plan; m.offset=0 }
+ case moduleExit:
+  m.busy=false; m.plan=nil; m.offset=0
+  if v.err!=nil { m.notice=v.err.Error() } else { m.notice="Processo encerrado; revise o inventário atualizado." }
+  if m.kind!="" { m.busy=true; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false }
+ case tea.KeyMsg:
+  k:=v.String()
+  if k=="ctrl+c" { return m,tea.Quit,false }
+  if m.busy { return m,nil,false }
+  if m.height<5 || m.width<16 { if k=="esc" || k=="q" { return m,nil,true }; return m,nil,false }
+  if m.editing {
+   switch k {
+   case "esc","enter": m.editing=false
+   case " ": if len(m.search)<200 { m.search+=" " }
+   case "backspace": if len(m.search)>0 { _,n:=utf8.DecodeLastRuneInString(m.search);m.search=m.search[:len(m.search)-n] }
+   default: if v.Type==tea.KeyRunes && len(m.search)<200 { m.search+=string(v.Runes) }
+   }
+   m.cursor,m.top=0,0
+  } else if m.plan!=nil || m.detail!="" {
+   switch k {
+   case "esc","backspace": m.plan=nil; m.detail=""; m.offset=0
+   case "up","k": m.offset=max(0,m.offset-1)
+   case "down","j": m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+1)
+   case "pgup": m.offset=max(0,m.offset-m.page())
+   case "pgdown": m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+m.page())
+   case "enter":
+    if m.plan!=nil {
+     if m.plan.Denied!="" { m.notice=m.plan.Denied; return m,nil,false }
+     prefix:=[]string{"darfinos_go_bridge.py","apply"}; if m.kind!="" { prefix=[]string{"darfinos_go_bridge.py","store-apply",m.kind} }; args:=append(append(prefix,"--token",m.plan.Token),m.plan.Requested...)
+     cmd:=exec.Command("python3",args...);cmd.Dir=m.root
+     m.busy=true
+     return m,tea.ExecProcess(cmd,func(err error) tea.Msg{return moduleExit{err}}),false
+    }
+   }
+  } else {
+   rows:=m.visible()
+   switch k {
+   case "esc","q","ctrl+c": return m,nil,true
+   case "/": m.editing=true
+   case "s": m.onlySelected=!m.onlySelected;m.cursor,m.top=0,0
+   case "home": m.cursor=0
+   case "end": m.cursor=len(rows)-1
+   case "up","k": m.cursor--
+   case "down","j": m.cursor++
+   case "pgup": m.cursor-=m.page()
+   case "pgdown": m.cursor+=m.page()
+   case "r": m.busy=true; m.notice="Atualizando inventário..."; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false
+   case "tab": groups:=m.groups(); for i,g:=range groups { if g==m.group { m.group=groups[(i+1)%len(groups)]; break } }; m.cursor,m.top=0,0
+   case "f": if m.kind!="" { m.statusFilter=(m.statusFilter+1)%3; m.cursor,m.top=0,0 }
+   case " ":
+    if len(rows)>0 {
+     step:=rows[m.cursor]
+     if step.Blocked!="" { m.notice=step.Blocked } else { was:=m.selected[step.ID]; if m.kind=="performance" || m.kind=="styles" { m.selected=map[string]bool{} }; m.selected[step.ID]=!was;m.notice="" }
+    }
+   case "i":
+    if len(rows)>0 {
+     s:=rows[m.cursor]
+     m.detail=s.Title+" ["+s.ID+"]\n"+s.Description+"\nEstado: "+statusLabel(s.Status)+"\nGrupo: "+s.Group+"\nDependências: "+strings.Join(s.Dependencies,", ")+"\nBloqueio: "+s.Blocked+"\nAviso: "+s.Warning+"\nPacotes (prévia parcial):\n"+strings.Join(s.Packages,"\n")
+     m.offset=0
+    }
+   case "enter","p":
+    ids:=m.ids()
+    if len(ids)==0 { m.notice="Selecione ao menos um módulo com Espaço." } else { m.busy=true;m.notice="Calculando plano...";return m,requestCatalogPlan(m.root,m.kind,ids),false }
+   }
+  }
+ }
+ m.clamp()
+ return m,nil,false
+}
+func (m moduleModel) detailLines() []string {
+ s:=m.detail
+ if m.plan!=nil {
+  p:=m.plan
+  var b strings.Builder
+  fmt.Fprintf(&b,"Plano · %s\n%s\nDependências adicionadas: %s\n",p.Distribution,p.Note,strings.Join(p.Added,", "))
+  for _,id:=range p.Steps {
+   fmt.Fprintf(&b,"\n• %s\n",id)
+   if warning:=p.Warnings[id];warning!="" { fmt.Fprintf(&b,"  Aviso: %s\n",warning) }
+   for _,pkg:=range p.Packages[id] { fmt.Fprintf(&b,"  %s\n",pkg) }
+  }
+  if p.Denied!="" { fmt.Fprintf(&b,"\nBloqueado: %s\n",p.Denied) }; for _,cmd:=range p.Commands { fmt.Fprintf(&b,"\n> %s\n",cmd) }; s=b.String()
+ }
+ return model{width:m.width,output:safeText(s)}.lines()
+}
+func statusLabel(s string) string {
+ if label:=map[string]string{"installed":"instalado","partial":"parcial","unknown":"desconhecido","not_detected":"não detectado","blocked":"bloqueado"}[s]; label!="" { return label }
+ return s
+}
+func (m moduleModel) view() string {
+ w:=max(1,m.width)
+ colors:=paletteFor(m.prefs.Theme)
+ title:=colors.title()
+ muted:=colors.muted()
+ var b strings.Builder
+ heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit("ϟ DarfinOS | "+heading,w))+"\n")
+ if m.height<5 { return b.String()+fit("Amplie o terminal",w) }
+ b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
+ if m.plan!=nil || m.detail!="" {
+  lines:=m.detailLines()
+  start:=min(m.offset,max(0,len(lines)-m.page()))
+  for _,line:=range lines[start:min(len(lines),start+m.page())] { b.WriteString(fit(line,w)+"\n") }
+ } else {
+  search:=m.search
+  if m.editing { search+="▏" }
+  group:=m.group; if group=="" { group="Todos" }; status:=[]string{"Todos","Instalados","Selecionáveis"}[m.statusFilter]; b.WriteString(fit("Busca: "+safeText(search)+" | "+group+" / "+status,w)+"\n")
+  rows:=m.visible()
+  start:=min(m.top,len(rows))
+  for i:=start;i<min(len(rows),start+m.page());i++ {
+   s:=rows[i]; mark:="[ ]"
+   if m.selected[s.ID] { mark="[x]" }
+   if s.Blocked!="" { mark="[-]" }
+   prefix:="  ";if i==m.cursor { prefix="› " }
+   status:=""; if s.Status!="" { status=" · "+statusLabel(s.Status) }; line:=fit(prefix+mark+" "+safeText(s.Title)+status,w)
+   if i==m.cursor { line=colors.selected().Render(line) } else if s.Blocked!="" { line=muted.Render(line) }
+   b.WriteString(line+"\n")
+  }
+ }
+ b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
+ footer:="Espaço marcar · / busca · I info · Enter plano"
+ if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
+ if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit("Tab categoria · F estado · S seleção · R atualizar",w))) }
+ return b.String()
+}
+
+type touchAction struct { label string; key tea.KeyMsg }
+func (m moduleModel) touchActions() []touchAction {
+ enter:=tea.KeyMsg{Type:tea.KeyEnter}
+ back:=touchAction{"Voltar",tea.KeyMsg{Type:tea.KeyEsc}}
+ runeKey:=func(r rune) tea.KeyMsg { return tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{r}} }
+ if m.plan!=nil { if m.plan.Denied!="" { return []touchAction{back} };return []touchAction{{"Aplicar",enter},back} }
+ if m.detail!="" { return []touchAction{back} }
+ if m.width<32 { return []touchAction{{"Plano",enter},{"Busca",runeKey('/')},back} }
+ return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},back}
+}
+func (m moduleModel) touchBar() string {
+ actions:=m.touchActions()
+ var b strings.Builder
+ for i,a:=range actions { width:=(i+1)*m.width/len(actions)-i*m.width/len(actions); b.WriteString(fit(a.label,width)); for j:=len(fit(a.label,width));j<width;j++ { b.WriteByte(' ') } }
+ return b.String()
+}
+func (m moduleModel) touchKey(x int) (tea.KeyMsg,bool) {
+ actions:=m.touchActions()
+ for i,a:=range actions { if x>=i*m.width/len(actions) && x<(i+1)*m.width/len(actions) { return a.key,true } }
+ return tea.KeyMsg{},false
+}

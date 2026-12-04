@@ -4,6 +4,13 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## DarfinOS App · Go preview (December 2026)
+
+- Persistent Bubble Tea frontend, searchable module and Indie catalogs, native desktop and Termux profiles.
+- Adaptive recommendations inspired by LinuxToys and CachyOS, five UI themes, compact navigation and reviewed performance profiles.
+- Signed-update infrastructure, rollback, four cross-compiled binaries, local PKGBUILD and shell completion.
+- Official signing key, signed publication and real Android testing remain pending. Classic frontend remains available.
+
 ## In development · Local customization and multidistro integration (December 2026)
 
 - Merge the local TUI V5.3 organization, usage audit, discovery commands and Gruvbox Dark workshop with distribution policies for Arch, CachyOS, Omarchy and Termux.

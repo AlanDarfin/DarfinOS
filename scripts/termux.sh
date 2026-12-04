@@ -6,7 +6,7 @@ declare -Ar TERMUX_PACKAGES=(
   [fonts]="curl python coreutils"
   [cli_tools]="git curl wget jq ripgrep fd bat eza fzf zoxide tmux fastfetch btop nano less openssh file tree unzip zip tar xz"
   [dev_tools]="python nodejs clang make cmake pkg-config rust golang neovim"
-  [shells]="fish starship zoxide"
+  [shells]="fish starship zoxide fzf"
   [terminal_extras]=""
 )
 
@@ -137,9 +137,29 @@ PY
 
 termux_shells() {
   packages ${TERMUX_PACKAGES[shells]} || return 1
+  local palette
+  palette="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/themes/fish/DarfinOS.theme"
+  [[ -f "$palette" && ! -L "$palette" ]] || return 1
+  put_config "$palette" .config/fish/themes/DarfinOS.theme || return 1
   cat > "$work/darfinos.fish" <<'FISH'
 # DarfinOS terminal helpers; original config.fish remains intact.
 if status is-interactive
+    if test -r "$HOME/.config/fish/themes/DarfinOS.theme"
+        source "$HOME/.config/fish/themes/DarfinOS.theme"
+    end
+    for dir in "$HOME/.cargo/bin" "$HOME/.local/bin" "$HOME/go/bin"
+        if test -d "$dir"
+            fish_add_path "$dir"
+        end
+    end
+    if type -q fzf
+        fzf --fish | source
+    end
+    if type -q pyroclear; and not functions -q clear
+        function clear
+            command pyroclear $argv
+        end
+    end
     if type -q starship
         set -q STARSHIP_CONFIG; or set -gx STARSHIP_CONFIG "$HOME/.config/darfinos/termux-starship.toml"
         if test -r "$STARSHIP_CONFIG"
@@ -178,19 +198,14 @@ color13=#d6a4e8
 color14=#83d1d9
 color15=#ffffff
 COLORS
-  cat > "$work/starship.toml" <<'TOML'
-add_newline = false
-format = "$directory$git_branch$git_status$character"
-[directory]
-style = "bold #ffcb2e"
-truncation_length = 3
-[git_branch]
-symbol = "git:"
-style = "#98c379"
-[character]
-success_symbol = "[❯](bold #ffcb2e)"
-error_symbol = "[❯](bold red)"
-TOML
+  local bundled
+  bundled="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/themes/gruvbox-dark/gruvbox-starship.toml"
+  if command -v starship >/dev/null && starship preset gruvbox-rainbow -o "$work/starship.toml"; then
+    :
+  else
+    [[ -f "$bundled" && ! -L "$bundled" ]] || return 1
+    cp -- "$bundled" "$work/starship.toml" || return 1
+  fi
 
   # Termux checks this marker before it launches the selected shell.
   if [[ -L "$HOME/.hushlogin" || ( -e "$HOME/.hushlogin" && ! -f "$HOME/.hushlogin" ) ]]; then
@@ -239,7 +254,16 @@ function arch-list --description 'Listar ambientes PRoot'
 end
 FISH
   put_config "$work/termux-fastfetch.jsonc" .config/darfinos/termux-fastfetch.jsonc || return 1
-  put_config "$work/98-darfinos-mobile.fish" .config/fish/conf.d/98-darfinos-mobile.fish || return 1
+  local hook="$HOME/.config/fish/conf.d/99-fastfetch.fish"
+  if [[ -f "$hook" && ! -L "$hook" ]] && [[ "$(cat "$hook")" == "status is-interactive; and fastfetch" ]]; then
+    printf "%s\n" "# Startup is now managed by 98-darfinos-mobile.fish." > "$work/legacy-hook"
+    put_config "$work/legacy-hook" .config/fish/conf.d/99-fastfetch.fish || return 1
+  fi
+  if [[ ! -e "$hook" && ! -L "$hook" ]] || [[ -f "$hook" && ! -L "$hook" && "$(cat "$hook")" == "# Startup is now managed by 98-darfinos-mobile.fish." ]]; then
+    put_config "$work/98-darfinos-mobile.fish" .config/fish/conf.d/98-darfinos-mobile.fish || return 1
+  else
+    echo "Hook Fastfetch personalizado preservado; revise eventual saudação duplicada."
+  fi
   put_config "$work/colors.properties" .termux/colors.properties || return 1
   put_config "$work/starship.toml" .config/darfinos/termux-starship.toml || return 1
   reload_termux
