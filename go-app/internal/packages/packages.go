@@ -51,7 +51,8 @@ func(b *capBuffer)Write(p []byte)(int,error){n:=len(p);left:=b.cap-b.buf.Len();i
 func query(ctx context.Context,name string,args ...string)(Output,error){
  // Fixed executables/argv originate only in this package. No shell or stdin.
  ctx,cancel:=context.WithTimeout(ctx,45*time.Second);defer cancel()
- c:=exec.CommandContext(ctx,name,args...)
+ if name!="pacman"&&name!="pacman-conf"{return Output{},fmt.Errorf("executável não permitido")}
+ c:=exec.CommandContext(ctx,"/usr/bin/"+name,args...)
  c.Env=[]string{"PATH=/usr/bin:/bin","LC_ALL=C","LANG=C","TERM=dumb"}
  out,errout:=&capBuffer{cap:maxOutput},&capBuffer{cap:64*1024}
  c.Stdout,c.Stderr=out,errout

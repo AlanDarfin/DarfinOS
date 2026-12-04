@@ -213,3 +213,7 @@ Detectar → Planejar (sem escrita persistente) → Revisar → Revalidar → Ex
 ## Evidência de execução intermediária
 
 SHA 33aa0c0a1aba4e5697a181e44e7020f727816fb6: Go 47407822950, Python/empacotamento 47407823093, quatro binários 47407823021 e integração Arch descartável 47407823026 aprovados. O job 145302983299 executou como native-test: prévia manteve `# original fixture`, apply confirmou `gaps inner 4`, undo restaurou `# original fixture`, eventos chegaram a 100%. Não confundir contêiner com VM. Na revisão anterior, o job Arch falhou na coleta do estado VCS do Go (corrigido com -buildvcs=false); o teste inicial do bridge falhou por requisito chezmoi ausente (corrigido). Android físico e VM CachyOS/Arch indisponíveis neste ambiente.
+
+## Etapa 2 — planejador de pacotes
+
+Base PR #35 SHA 78a588de982f8af8eefa7f025d17fb010e1e5d60: todos os checks passaram (Go 47408226185, Python 47408225836, binários 47408225740, integração Arch 47408225832, smoke 47408225690). Nenhuma validação em VM. Novo pacote Go internal/packages: catálogo e plano de instalação/atualização integral/remoção exata, leitura exclusiva de índices locais, metadados de dependências/conflitos/substituições, rejeição de drift e lock, UI e CLI comuns. Estado N para consulta/prévia, B para execução. Referência pacman(8): https://man.archlinux.org/man/pacman.8. Não confundir --print com a preparação final de uma transação libalpm. Não mesclar/publicar. 

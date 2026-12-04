@@ -1,0 +1,48 @@
+name: DarfinOS · native package preview on Arch
+on:
+  pull_request:
+    paths: ['go-app/**', '.github/workflows/native-packages.yml']
+  push:
+    branches: ['feat/go-native-package-planner']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed go git python tree util-linux
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cd go-app
+          go build -buildvcs=false -mod=readonly -trimpath -o /tmp/darfinos-packages .
+      - name: Test previews without changing package database
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m preview-test
+          pacman -Q > /tmp/before
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/db-before
+          runuser -u preview-test -- /tmp/darfinos-packages packages search htop > /tmp/search.json
+          target=$(python -c 'import json;print(next(x["ID"] for x in json.load(open("/tmp/search.json"))["Entries"] if x["Name"]=="htop"))')
+          runuser -u preview-test -- /tmp/darfinos-packages packages plan install "$target" > /tmp/install.json
+          runuser -u preview-test -- /tmp/darfinos-packages packages plan upgrade > /tmp/upgrade.json
+          runuser -u preview-test -- /tmp/darfinos-packages packages plan remove tree > /tmp/remove.json
+          python - <<'PY'
+          import json
+          for name in ("install","upgrade","remove"):
+              p=json.load(open("/tmp/"+name+".json"))
+              assert p["Schema"]==1 and p["Mode"]==name and not p["Executable"] and p["Token"],p
+          assert any(x["Name"]=="htop" for x in json.load(open("/tmp/install.json"))["Changes"])
+          assert [x["Name"] for x in json.load(open("/tmp/remove.json"))["Changes"]]==["tree"]
+          PY
+          if runuser -u preview-test -- /tmp/darfinos-packages packages apply; then exit 1; fi
+          pacman -Q > /tmp/after
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/db-after
+          cmp /tmp/before /tmp/after
+          cmp /tmp/db-before /tmp/db-after
+          test ! -e /var/lib/pacman/db.lck
