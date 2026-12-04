@@ -4,6 +4,13 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## DarfinOS Suite · prévia integrada (dezembro 2026)
+
+- Suíte Go/Bubble Tea com Darsh opt-in, workspace com navegação/busca, Git somente leitura e descoberta do Obsidian.
+- Preset i3 compacto nativo; diagnóstico X11 com geometria e cursor estritos.
+- Prévia pacman, laboratório DF4 com fixture assinada, diagnósticos tipados e helper experimental 0.2.0 com ações Polkit separadas de capacidades e revisão.
+- Sem commit produtivo, canal estável ou instalação automática do helper. Homologação física e VM pendente.
+
 ## DarfinOS App · prévia Go (dezembro de 2026)
 
 - Frontend Bubble Tea permanente, catálogos pesquisáveis, perfis de desktop e Termux.

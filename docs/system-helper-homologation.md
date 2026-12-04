@@ -5,7 +5,7 @@ o objetivo é validar a fronteira de autorização e revisão, não aprovar comm
 Não instale a regra de autorização automática do CI no notebook.
 
 ## Preparação
-- Registrar SHA da branch feat/go-native-system-review, distribuição, kernel,
+- Registrar SHA da commit da prévia integrada, distribuição, kernel,
   versão de pacman/libalpm, polkit e agente gráfico. Usar checkout limpo.
 - Instalar pré-requisitos normais de compilação (Go, base-devel, polkit) usando
   o gerenciador da distribuição; não fazer atualização parcial.

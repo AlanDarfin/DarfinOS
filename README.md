@@ -33,7 +33,7 @@ darfinos
 
 The source installer requires Go 1.24+, Git, Bash, tar and Python 3. CI builds Linux and Android amd64/arm64 binaries, with GitHub/Sigstore provenance on main; the separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
 
-See [app commands, recommendations, packaging and recovery](docs/go-app.md) and [development PR #30](https://github.com/AlanDarfin/DarfinOS/pull/30).
+See [app commands, recommendations, packaging and recovery](docs/go-app.md), [native parity](docs/native-parity.md) and [experimental system helper homologation](docs/system-helper-homologation.md). Darsh and workspace now run natively; package operations on the host remain preview-only. The optional helper is not installed by the normal installer.
 
 ## What is DarfinOS?
 

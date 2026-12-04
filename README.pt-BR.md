@@ -36,7 +36,7 @@ darfinos
 
 O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. A CI compila binários Linux e Android amd64/arm64, com procedência GitHub/Sigstore na main; a chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
 
-Veja [comandos, recomendações, empacotamento e recuperação](docs/go-app.md) e [PR #30](https://github.com/AlanDarfin/DarfinOS/pull/30).
+Veja [comandos e recuperação](docs/go-app.md), [paridade nativa](docs/native-parity.md) e [homologação do helper experimental](docs/system-helper-homologation.md). Darsh e workspace são nativos; operações de pacotes no host permanecem somente prévia. O helper opcional não é instalado automaticamente.
 
 
 Olá, meus caros amantes de Linux! Sejam bem-vindos ao **DarfinOS** — um projeto para quem acredita que um sistema operacional pode ser mais do que uma coleção de pacotes instalados por padrão.
