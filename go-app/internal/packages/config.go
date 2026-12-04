@@ -24,6 +24,7 @@ type RepositoryPolicy struct {
 type section struct{values map[string][]string; keys []string}
 func parseConfig(raw string)(map[string]*section,[]string,error){
  if len(raw)>maxOutput{return nil,nil,fmt.Errorf("configuração acima do limite")}
+ if strings.ContainsRune(raw, 0){return nil,nil,fmt.Errorf("configuração contém caractere inválido")}
  out:=map[string]*section{};var order []string;var current *section
  for _,line:=range strings.Split(raw,"\n"){
   l:=strings.TrimSpace(line);if l==""||strings.HasPrefix(l,"#"){continue}
@@ -41,18 +42,19 @@ func parseConfig(raw string)(map[string]*section,[]string,error){
  return out,order,nil
 }
 func words(values []string)[]string{var out []string;for _,v:=range values{out=append(out,strings.Fields(v)...)};return out}
-func signature(values []string)([]string,bool){
- // Expose only documented tokens, never arbitrary values. Require explicit
- // package signatures and trusted keys before considering a future worker.
- known:=map[string]bool{}
- for _,prefix:=range []string{"","Package","Database"}{for _,kind:=range []string{"Never","Optional","Required","TrustedOnly","TrustAll"}{known[prefix+kind]=true}}
- fields:=words(values);safe:=len(fields)>0;required,trusted:=false,true
- var result []string
- for _,v:=range fields{
-  if !known[v]{safe=false;continue};result=append(result,v)
-  switch v{case "Required","PackageRequired":required=true;case "Never","Optional","PackageNever","PackageOptional":required=false;case "TrustAll","PackageTrustAll":trusted=false;case "TrustedOnly","PackageTrustedOnly":trusted=true}
- }
- return result,safe&&required&&trusted
+func signature(values []string) ([]string, bool) {
+	// Expose only documented tokens. A future worker requires trusted signatures.
+	var policy signaturePolicy
+	valid := true
+	var result []string
+	for _, directive := range words(values) {
+		if !policy.applySignatureDirective(directive) {
+			valid = false
+			continue
+		}
+		result = append(result, directive)
+	}
+	return result, valid && policy.Package.requiredAndTrusted()
 }
 func inspectConfig(raw string,repos []string)(ConfigReport,error){
  var r ConfigReport;r.Schema=Schema;r.ConfigDigest=hash(raw)

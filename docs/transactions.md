@@ -34,3 +34,11 @@ Base PR #39 4f833d22: todos os checks aprovados (worker 47418303158, Go 47418302
 O CI dedicado instala temporariamente apenas o probe e a política experimental em contêiner descartável, testa recusa sem regra e autorização de um usuário sintético por regra restrita à ação de leitura. Compara a configuração e os hashes das bases antes/depois. A regra de teste não faz parte da distribuição. Ainda não testa diálogo real ou worker de escrita.
 
 Laboratório adicional de resolução: DB sync sintético com dependência obrigatória e dois provedores virtuais. A primeira preparação registra a necessidade de escolha e descarta a sessão; a segunda seleciona explicitamente um provedor e exige a lista final exata. Nenhum commit/download. Política de assinatura de pacote obrigatória, assinatura de DB opcional apenas na fixture. Não é o resolvedor de produção.
+
+## Etapa 7 — preparação libalpm com a configuração efetiva
+
+Base PR #40, `11f09ae`. Em Arch descartável, o laboratório compila a saída de `pacman-conf` com includes e variáveis de mirror resolvidos. A libalpm recebe a arquitetura, os caminhos privados, as políticas de assinatura, as opções de pacotes e os repositórios na ordem e no `Usage` configurados. O compilador recusa diretivas fora do escopo, como `XferCommand`. A camada de laboratório aceita apenas mirrors `file://` dentro da fixture e executa como usuário comum, com lock na base privada.
+
+A preparação retorna as adições e remoções finais ou as escolhas de provedores pendentes. Uma nova preparação verifica a escolha explícita contra os candidatos da libalpm. Os hashes da base privada são conferidos ao adquirir o lock e antes de liberá-lo. O teste usa repositórios sintéticos e verifica arquitetura, `Usage`, recusa de índice sem assinatura quando exigida, preservação de lock existente e hashes das bases privadas e do contêiner. A integração roda no CI com a tag Go `alpm_lab`.
+
+O binário distribuído continua em modo de prévia. Download, commit, resolução com repositórios reais, autenticação humana e homologação em VM seguem pendentes.
