@@ -26,14 +26,14 @@ func legacyCLIAllowed(a []string)bool{
 func nativeCLI(root string,s suite.Engine,args []string)int{
  printJSON:=func(v any){_ = json.NewEncoder(os.Stdout).Encode(v)}
  fail:=func(e error)int{fmt.Fprintln(os.Stderr,e);return 1}
- if len(args)==0||args[0]=="help"{fmt.Println("darfinos native list|platform|plan i3-compacto|apply i3-compacto TOKEN|history|undo-plan ID|undo ID TOKEN|portable-list|export PERFIL [ARQUIVO]|review-profile ARQUIVO|apply-profile ARQUIVO TOKEN");return 0}
+ if len(args)==0||args[0]=="help"{fmt.Println("darfinos native list|platform|plan PERFIL|apply PERFIL TOKEN|history|undo-plan ID|undo ID TOKEN|portable-list|export PERFIL [ARQUIVO]|review-profile ARQUIVO|apply-profile ARQUIVO TOKEN");return 0}
  ctx:=context.Background()
  switch args[0]{
  case "portable-list":if len(args)==1{printJSON(suite.PortableIDs());return 0}
  case "export":
   if len(args)!=2&&len(args)!=3{break};p,e:=suite.Portable(args[1]);if e!=nil{return fail(e)};if len(args)==3{if e=suite.WritePortable(args[2],p);e!=nil{return fail(e)};fmt.Println(args[2]);return 0};b,e:=suite.EncodePortable(p);if e!=nil{return fail(e)};if _,e=os.Stdout.Write(b);e!=nil{return fail(e)};return 0
  case "review-profile","apply-profile":
-  apply:=args[0]=="apply-profile";if (!apply&&len(args)!=2)||(apply&&len(args)!=3){break};profile,e:=suite.ReadPortable(args[1]);if e!=nil{return fail(e)};if profile.Profile!=suite.ProfileID{
+  apply:=args[0]=="apply-profile";if (!apply&&len(args)!=2)||(apply&&len(args)!=3){break};profile,e:=suite.ReadPortable(args[1]);if e!=nil{return fail(e)};if _,native:=suite.Profile(profile.Profile);!native{
    if apply{return fail(fmt.Errorf("este perfil oferece somente revisão; não há executor nativo habilitado"))}
    raw,e:=bridge(root,"portable-preview",profile.Profile);if e!=nil{return fail(e)};fmt.Println(string(raw));return 0
   };p,e:=suite.ReviewPortable(ctx,s,profile);if e!=nil{return fail(e)};if !apply{printJSON(struct{suite.Plan;Preview string}{p,string(p.Content)});return 0};if p.Token!=args[2]{return fail(fmt.Errorf("token divergente; revise novamente"))};if e=s.Run(ctx,p,func(e suite.Event){printJSON(e)});e!=nil{return 1};return 0

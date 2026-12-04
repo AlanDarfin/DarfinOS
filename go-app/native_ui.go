@@ -84,9 +84,12 @@ func (p nativePanel) update(msg tea.Msg)(nativePanel,tea.Cmd,bool){
   case "pgdown":p.offset+=p.page()
   case "enter":
    switch p.screen {
-   case "select":p.busy=true;p.notice="Detectando e validando sem alterar arquivos...";return p,p.planCmd(suite.ProfileID,false),false
+   case "select":
+    id:=suite.PortableIDs()[p.portableIndex];p.busy=true;p.notice="Detectando e validando sem alterar arquivos..."
+    if _,native:=suite.Profile(id);native{return p,p.planCmd(id,false),false}
+    return p,p.catalogPreviewCmd(id),false
    case "history":if len(p.records)>0{p.busy=true;p.notice="Preparando recuperação sem alterar arquivos...";return p,p.planCmd(p.records[p.index].ID,true),false}
-   case "review":if p.imported&&p.offset<max(0,len(model{width:p.width,output:safeText(p.reviewBody())}.lines())-p.page()){p.notice="Leia a revisão até o final (End).";return p,nil,false};p.running=true;p.screen="running";p.events=nil;p.offset=0;p.notice="Execução iniciada.";return p,p.start(),false
+   case "review":if (p.imported||p.plan.Profile==suite.StarshipProfileID)&&p.offset<max(0,len(model{width:p.width,output:safeText(p.reviewBody())}.lines())-p.page()){p.notice="Leia a revisão até o final (End).";return p,nil,false};p.running=true;p.screen="running";p.events=nil;p.offset=0;p.notice="Execução iniciada.";return p,p.start(),false
    }
   }
  }
@@ -100,8 +103,11 @@ func (p nativePanel) view()string{
  if p.portableMode!=""{body="PERFIL PORTÁTIL · JSON\nCaminho: "+safeText(p.portablePath)+"▏\nEnter confirma · Esc cancela";if p.portableMode=="e"{body="EXPORTAR "+suite.PortableIDs()[p.portableIndex]+" · JSON\nCaminho: "+safeText(p.portablePath)+"▏\nEnter salva sem sobrescrever · Esc cancela"};if p.busy{body+="\nConsultando..."};lines:=model{width:w,output:body}.lines();for _,line:=range lines[:min(len(lines),p.page())]{b.WriteString(fit(line,w)+"\n")};return b.String()+fit(safeText(p.notice),w)}
  switch p.screen{
  case "select":
-  body="> i3-compacto\nPreset de desktop existente\nAplica um arquivo do usuário; sem sudo, pacotes ou reinício.\nOutros presets: ainda indisponíveis neste motor."
-  if w>=80 {left:=lipgloss.NewStyle().Width(28).Render("> i3-compacto");right:=lipgloss.NewStyle().Width(w-30).Render("DESKTOP / CONFIGURAÇÃO\n"+suite.Catalog()[0].DescriptionPT+"\nRisco: substitui um arquivo i3. Recuperação revisada.\nEnter: detectar e preparar prévia.");body=lipgloss.JoinHorizontal(lipgloss.Top,left,right)}
+  id:=suite.PortableIDs()[p.portableIndex]
+  description:="Exportação e revisão local; execução ainda não disponível."
+  if actions,native:=suite.Profile(id);native{for _,a:=range suite.Catalog(){if a.ID==actions[0]{description=a.DescriptionPT+"\nUm arquivo do usuário, sem sudo e com recuperação.";break}}}
+  body="> "+id+"\n"+description
+  if w>=80 {left:=lipgloss.NewStyle().Width(28).Render("> "+id);right:=lipgloss.NewStyle().Width(w-30).Render(description);body=lipgloss.JoinHorizontal(lipgloss.Top,left,right)}
  case "portable-readonly":
   body=p.portableReport
  case "review":
@@ -111,7 +117,7 @@ func (p nativePanel) view()string{
  case "running","result":
   var lines []string;for _,e:=range p.events{lines=append(lines,fmt.Sprintf("%3d%% %s · %s",e.Progress,e.Kind,e.Message));if e.RunID!=""&&e.Final{lines=append(lines,"Registro: "+e.RunID)}};body=strings.Join(lines,"\n")
  }
- if p.screen=="select"{body+="\nPerfil para exportar (←/→): "+suite.PortableIDs()[p.portableIndex]}
+ if p.screen=="select"{body+="\n←/→ escolher perfil · Enter revisar"}
  lines:=model{width:w,output:safeText(body)}.lines();start:=min(p.offset,max(0,len(lines)-p.page()));if p.screen=="history"{start=0};for _,line:=range lines[start:min(len(lines),start+p.page())]{b.WriteString(fit(line,w)+"\n")}
  b.WriteString(col.muted().Render(fit(safeText(strings.ReplaceAll(p.notice,"\n"," ")),w))+"\n")
  footer:="Enter prévia · E exportar · I importar · H histórico · Esc";switch p.screen{case "review":footer="End · Enter aplicar · ↑↓ ler · Esc";case "running":footer="C cancelar · Esc painel";case "result":footer="H histórico · Esc voltar";case "history":footer="Enter recuperar · ↑↓ · Esc"}
@@ -125,9 +131,13 @@ func(p nativePanel)reviewBody()string{
 }
 func(p nativePanel)portableCmd()tea.Cmd{return func()tea.Msg{
  if p.portableMode=="e"{profile,e:=suite.Portable(suite.PortableIDs()[p.portableIndex]);if e==nil{e=suite.WritePortable(p.portablePath,profile)};if e!=nil{return portableResult{err:e}};return portableResult{exported:p.portablePath}}
- profile,e:=suite.ReadPortable(p.portablePath);if e!=nil{return portableResult{err:e}};if profile.Profile!=suite.ProfileID {raw,e:=bridge(p.root,"portable-preview",profile.Profile);return portablePreviewMsg{prettyPortablePreview(raw),e}};plan,e:=suite.ReviewPortable(context.Background(),p.engine,profile);return portableResult{plan:plan,err:e}
+ profile,e:=suite.ReadPortable(p.portablePath);if e!=nil{return portableResult{err:e}};if _,native:=suite.Profile(profile.Profile);!native{return p.catalogPreviewCmd(profile.Profile)()};plan,e:=suite.ReviewPortable(context.Background(),p.engine,profile);return portableResult{plan:plan,err:e}
 }}
 
+func (p nativePanel) catalogPreviewCmd(id string) tea.Cmd {return func() tea.Msg {
+ raw,e:=bridge(p.root,"portable-preview",id)
+ return portablePreviewMsg{prettyPortablePreview(raw),e}
+}}
 func prettyPortablePreview(raw []byte) string {
  var b bytes.Buffer
  if json.Indent(&b,raw,"","  ")!=nil{return "Prévia indisponível."}

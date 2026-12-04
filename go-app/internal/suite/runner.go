@@ -14,11 +14,12 @@ func (s Service) UndoPlan(ctx context.Context,id string)(Plan,error){
  r,e:=s.readRecord(id);if e!=nil{return Plan{},e}
  if r.Status!="success"&&r.Status!="committing"&&r.Status!="error"{return Plan{},fmt.Errorf("registro não permite recuperação")}
  platform:=s.Detect(ctx);if e=platform.HostEligible();e!=nil{return Plan{},e}
- target,e:=s.target();if e!=nil||target!=r.Target{return Plan{},fmt.Errorf("alvo de recuperação incompatível")}
+ actions,ok:=Profile(r.Profile);if !ok{return Plan{},fmt.Errorf("perfil de recuperação desconhecido")}
+ target,e:=s.profileTarget(r.Profile);if e!=nil||target!=r.Target{return Plan{},fmt.Errorf("alvo de recuperação incompatível")}
  current,exists,_,e:=readConfig(target);if e!=nil{return Plan{},e}
  if fingerprint(current,exists)!=r.After{return Plan{},fmt.Errorf("arquivo divergiu; não será sobrescrito")}
  var body []byte;if r.Before!="absent"{var present bool;body,present,_,e=readConfig(filepath.Join(s.State,id,"backup"));if e!=nil||!present||hash(body)!=r.Before{return Plan{},fmt.Errorf("backup ausente ou alterado")}}
- p:=Plan{Schema:1,Profile:ProfileID,Action:ActionID,Target:target,Origin:"backup privado "+id,Risk:"restaurar configuração anterior; não recarrega sessão",Recovery:"esta restauração também mantém backup",Before:r.After,After:r.Before,Platform:platform,Mode:r.Mode,Content:body,UndoID:id}
+ p:=Plan{Schema:1,Profile:r.Profile,Action:actions[0],Target:target,Origin:"backup privado "+id,Risk:"restaurar configuração anterior; não recarrega sessão",Recovery:"esta restauração também mantém backup",Before:r.After,After:r.Before,Platform:platform,Mode:r.Mode,Content:body,UndoID:id}
  p.Token=seal(p);return p,nil
 }
 func (s Service) Run(ctx context.Context,p Plan,emit func(Event))(err error){

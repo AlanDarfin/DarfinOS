@@ -48,12 +48,20 @@ func validateI3(ctx context.Context,body []byte)error{
  ctx,cancel:=context.WithTimeout(ctx,10*time.Second);defer cancel()
  _,e=command(ctx,8192,"i3","-C","-c",path);if e!=nil{return fmt.Errorf("i3 rejeitou a configuração: %w",e)};return nil
 }
-func (s Service) target()(string,error){
+func (s Service) target()(string,error){return s.profileTarget(ProfileID)}
+func (s Service) profileTarget(id string)(string,error){
  if !filepath.IsAbs(s.Home){return "",fmt.Errorf("HOME inválido")}
  // Deliberately preserve the existing legacy preset's target. Do not silently
  // write a different XDG config or overwrite a symlink/dotfile manager.
  if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&filepath.Clean(x)!=filepath.Join(s.Home,".config"){return "",fmt.Errorf("XDG_CONFIG_HOME não padrão: perfil legado não homologado")}
- return filepath.Join(s.Home,".config","i3","config"),nil
+ switch id {
+ case ProfileID:return filepath.Join(s.Home,".config","i3","config"),nil
+ case StarshipProfileID:
+  target:=filepath.Join(s.Home,".config","starship.toml")
+  if x:=os.Getenv("STARSHIP_CONFIG");x!=""&&filepath.Clean(x)!=target{return "",fmt.Errorf("STARSHIP_CONFIG personalizado; nenhuma configuração será substituída")}
+  return target,nil
+ default:return "",fmt.Errorf("perfil sem alvo conhecido")
+ }
 }
 func safePath(path string)error{
  for p:=path;;p=filepath.Dir(p){st,e:=os.Lstat(p);if e==nil&&st.Mode()&os.ModeSymlink!=0{return fmt.Errorf("link simbólico recusado: %s",p)};if e!=nil&&!os.IsNotExist(e){return e};if filepath.Dir(p)==p{break}}
@@ -65,12 +73,15 @@ func readConfig(path string)([]byte,bool,uint32,error){
 }
 func seal(p Plan)string{p.Token="";raw,_:=json.Marshal(p);return hash(raw)}
 func (s Service) Plan(ctx context.Context,id string)(Plan,error){
- if _,ok:=Profile(id);!ok{return Plan{},fmt.Errorf("perfil ainda indisponível")}
- platform:=s.Detect(ctx);if e:=platform.Eligible();e!=nil{return Plan{},e}
- target,e:=s.target();if e!=nil{return Plan{},e}
+ actions,ok:=Profile(id);if !ok{return Plan{},fmt.Errorf("perfil ainda indisponível")}
+ platform:=s.Detect(ctx);if e:=platform.eligibleFor(id);e!=nil{return Plan{},e}
+ target,e:=s.profileTarget(id);if e!=nil{return Plan{},e}
  old,exists,mode,e:=readConfig(target);if e!=nil{return Plan{},e}
- body,e:=s.Template(ctx);if e!=nil{return Plan{},e}
- if e=s.Validate(ctx,body);e!=nil{return Plan{},e}
- p:=Plan{Schema:1,Profile:id,Action:ActionID,Target:target,Origin:"preset i3-compacto do repositório local",Risk:"substitui configuração i3; não recarrega sessão",Recovery:"backup privado; restauração revisada se o arquivo não divergir",Before:fingerprint(old,exists),After:hash(body),Platform:platform,Mode:mode,Content:body}
+ load,validate:=s.Template,s.Validate
+ risk:="substitui configuração i3; não recarrega sessão"
+ if id==StarshipProfileID{load=s.starshipTemplate;validate=validateStarship;risk="altera somente starship.toml; não edita a inicialização do shell"}
+ body,e:=load(ctx);if e!=nil{return Plan{},e}
+ if e=validate(ctx,body);e!=nil{return Plan{},e}
+ p:=Plan{Schema:1,Profile:id,Action:actions[0],Target:target,Origin:"preset "+id+" do repositório local",Risk:risk,Recovery:"backup privado; restauração revisada se o arquivo não divergir",Before:fingerprint(old,exists),After:hash(body),Platform:platform,Mode:mode,Content:body}
  p.Token=seal(p);return p,nil
 }
