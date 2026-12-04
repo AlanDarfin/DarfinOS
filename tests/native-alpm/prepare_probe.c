@@ -28,7 +28,9 @@ int main(int argc,char **argv){
  if(access(lock,F_OK)!=0){fprintf(stderr,"no native lock\n");goto end;}
  alpm_pkg_t *p=alpm_db_get_pkg(alpm_get_localdb(h),"tree");
  if(!p||alpm_remove_pkg(h,p)!=0)goto end;
- if(alpm_trans_prepare(h,NULL)!=0){fprintf(stderr,"prepare: %s\n",alpm_strerror(alpm_errno(h)));goto end;}
+ alpm_list_t *details=NULL;
+ if(alpm_trans_prepare(h,&details)!=0){fprintf(stderr,"prepare: %s\n",alpm_strerror(alpm_errno(h)));alpm_list_free(details);goto end;}
+ alpm_list_free(details);
  if(alpm_list_count(alpm_trans_get_remove(h))!=1||alpm_list_count(alpm_trans_get_add(h))!=0)goto end;
  p=alpm_trans_get_remove(h)->data;
  if(strcmp(alpm_pkg_get_name(p),"tree")!=0)goto end;
