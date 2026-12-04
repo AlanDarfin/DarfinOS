@@ -192,10 +192,10 @@ O atalho independente só é oferecido no host Arch-based (shebang /bin/sh); Ter
 
 `darfinos workspace list [DIR]`, `search QUERY [DIR]`, `git [DIR]` e `obsidian` consultam o motor Go compartilhado com a interface. O catálogo de ferramentas permanece separado. O helper de sistema experimental 0.2.0 é opcional; `darfinos packages authorize-capabilities` consulta capacidades; `darfinos packages review-authorized TOKEN MODE [PACOTES...]` revalida uma prévia. Na interface: leia até o final e pressione H. Nenhuma dessas ações inicia commit. Veja [homologação](system-helper-homologation.md).
 
-## Instalação paralela em um comando
+## Instalação e migração em um comando
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install-suite.sh | bash
 ```
 
-Instala somente a release regular 0.1.0, verificando o tamanho e SHA-256 fixados no instalador. Dados em ~/.local/share/darfinos-suite, comando separado darfinos-suite em ~/.local/bin (Termux: PREFIX/bin). Atualização automática desativada; nenhuma alteração em PATH ou shell. Recusa instalações existentes. Não é sandbox: presets e outras ações explícitas podem alterar o host.
+Instala somente a release regular 0.1.0, verificando o tamanho e SHA-256 fixados no instalador. Dados em ~/.local/share/darfinos-suite, comando darfinos em ~/.local/bin (Termux: PREFIX/bin), launcher anterior preservado como darfinos.before-suite. Reutiliza a instalação paralela se corresponder à release oficial e remove apenas seu link darfinos-suite gerenciado. --parallel mantém os comandos separados; --rollback restaura o launcher anterior ou remove somente o link novo se não havia launcher local. Atualização automática desativada; nenhuma alteração em PATH, shell, pacotes ou personalizações. Comandos globais permanecem no sistema. Não é sandbox: presets e outras ações explícitas podem alterar o host.

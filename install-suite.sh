@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-# Install the published Suite alongside any existing DarfinOS. Never use sudo.
+# Install or promote the published Suite with reversible user-local launchers. Never use sudo.
 # Asset names, sizes and SHA-256 are pinned to the attested v0.1.0 release.
 set -euo pipefail
 umask 077
 die(){ printf 'DarfinOS Suite: %s\n' "$*" >&2; exit 1; }
-if [[ ${1:-} == --help ]]; then
-  printf '%s\n' 'Instala DarfinOS Suite 0.1.0 em paralelo, sem sudo ou compilador.' 'Requer Bash, curl e Python 3; não modifica o DarfinOS existente.'
-  exit 0
-fi
-[[ $# == 0 ]] || die 'Argumentos desconhecidos.'
+mode=replace
+case "${1:-}" in
+  "") ;;
+  --replace) mode=replace ;;
+  --parallel) mode=parallel ;;
+  --rollback) mode=rollback ;;
+  --help|-h)
+    printf '%s\n' 'DarfinOS Suite 0.1.0 — instala como darfinos, com backup do comando anterior.' '  --parallel  mantém darfinos e instala darfinos-suite' '  --rollback  restaura o comando anterior sem remover dados' 'Sem sudo, sem alteração dos pacotes, temas ou shell.'
+    exit 0 ;;
+  *) die 'Argumento desconhecido.' ;;
+esac
+[[ $# -le 1 ]] || die 'Argumentos desconhecidos.'
 [[ $EUID != 0 ]] || die 'Execute como usuário comum, sem sudo.'
 for tool in curl python3 uname mktemp readlink mv ln; do
   command -v "$tool" >/dev/null || die "Dependência ausente: $tool"
@@ -35,9 +42,88 @@ case "$os-$arch" in
 esac
 parent="$HOME/.local/share"
 dest="$parent/darfinos-suite"
-launcher="$bin/darfinos-suite"
-[[ ! -e "$dest" && ! -L "$dest" ]] || die "Diretório existente: $dest. Nada sobrescrito."
-[[ ! -e "$launcher" && ! -L "$launcher" ]] || die "Comando existente: $launcher. Nada sobrescrito."
+# Only manage user-local launchers. Never delete a system package or follow
+# an existing launcher to its target. Backups remain beside the original link,
+# so even relative symlinks resolve to the same target.
+activate() {
+  python3 - "$mode" "$dest" "$bin" <<'PY'
+import fcntl, os, pathlib, shutil, stat, sys, tempfile
+mode, root, bindir = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
+primary, parallel, backup = (bindir / n for n in ("darfinos", "darfinos-suite", "darfinos.before-suite"))
+target = str(root / "run-suite")
+def fail(message):
+    sys.exit("DarfinOS Suite: " + message)
+def exists(path):
+    return os.path.lexists(path)
+def managed(path):
+    return path.is_symlink() and os.readlink(path) == target
+def owned_launcher(path):
+    st = path.lstat()
+    if st.st_uid != os.getuid() or not (stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode)):
+        fail("Comando não gerenciado pelo usuário: " + str(path))
+    return st
+def signature(st):
+    return (st.st_dev, st.st_ino, st.st_mode, st.st_uid, st.st_mtime_ns, st.st_size)
+if root.is_symlink() or not root.is_dir() or root.stat().st_uid != os.getuid():
+    fail("Diretório da suíte inválido.")
+if not (root / "run-suite").is_file() or (root / "run-suite").is_symlink():
+    fail("Launcher da suíte inválido.")
+lock = os.open(root / ".launcher.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+with os.fdopen(lock, "w") as handle:
+    fcntl.flock(handle, fcntl.LOCK_EX)
+    if mode == "rollback":
+        if not managed(primary):
+            fail("O comando darfinos atual não pertence a esta instalação; nada alterado.")
+        if exists(backup):
+            owned_launcher(backup)
+            os.replace(backup, primary)
+            print("Comando anterior restaurado:", primary)
+        else:
+            primary.unlink()
+            print("Launcher da suíte removido; comandos anteriores no PATH foram preservados.")
+        print("Dados e personalizações preservados:", root)
+        sys.exit(0)
+    if mode == "parallel":
+        if not managed(parallel):
+            if exists(parallel):
+                fail("Comando existente: " + str(parallel))
+            parallel.symlink_to(target)
+        command = parallel
+    else:
+        if not managed(primary):
+            if exists(backup):
+                fail("Backup existente; não será sobrescrito: " + str(backup))
+            if exists(primary):
+                before = owned_launcher(primary)
+                os.link(primary, backup, follow_symlinks=False)
+                # The original stays in place until the new launcher is ready.
+                if signature(primary.lstat()) != signature(before):
+                    fail("Comando mudou durante a migração; backup preservado.")
+                with tempfile.TemporaryDirectory(dir=bindir) as tmp:
+                    link = pathlib.Path(tmp) / "darfinos"
+                    link.symlink_to(target)
+                    if signature(primary.lstat()) != signature(before):
+                        fail("Comando mudou durante a migração; backup preservado.")
+                    os.replace(link, primary)
+                print("Backup do comando anterior:", backup)
+            else:
+                primary.symlink_to(target)
+        if managed(parallel):
+            parallel.unlink()
+        command = primary
+    print("Instalado:", root)
+    print("Comando:", command.name)
+    if shutil.which(command.name) != str(command):
+        print("PATH não prioriza o novo comando. Use o caminho direto:", command)
+    print("Nenhum pacote, tema ou configuração do shell foi alterado.")
+    print("A suíte não é uma sandbox; ações explícitas podem alterar o host.")
+PY
+}
+[[ ! -L "$dest" ]] || die "Diretório da suíte é um link; nada alterado."
+if [[ "$mode" == rollback ]]; then
+  activate
+  exit 0
+fi
 mkdir -p -- "$parent" "$bin"
 work=$(mktemp -d "$parent/.darfinos-suite.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
@@ -91,10 +177,28 @@ export DARFINOS_BIN_DIR="$base/bin"
 exec "$base/app/darfinos" "$@"
 LAUNCHER
 chmod 700 "$work/install/run-suite"
-# No clobber even if another invocation created the destination while downloading.
-mv -T -n -- "$work/install" "$dest"
-[[ ! -e "$work/install" ]] || die "Diretório existente: $dest. Nada sobrescrito."
-ln -sT -- "$dest/run-suite" "$launcher" || die "Não foi possível criar $launcher; instalação isolada preservada em $dest."
-printf '\nInstalado: %s\nComando: darfinos-suite\n' "$dest"
-printf 'Caminho direto (se não estiver no PATH): %s\n' "$launcher"
-printf '%s\n' 'O DarfinOS original não foi substituído. Nenhuma configuração de shell ou pacote do sistema foi alterado.' 'A suíte não é uma sandbox: ações explícitas de configuração do sistema ainda afetam o host.'
+# A previous parallel installation is reused only if its release files and
+# launcher match the freshly checked official archive. Its data is untouched.
+if [[ -e "$dest" ]]; then
+  python3 - "$work/install" "$dest" <<'PY'
+import filecmp, os, pathlib, sys
+fresh, current = map(pathlib.Path, sys.argv[1:])
+if current.is_symlink() or not current.is_dir() or current.stat().st_uid != os.getuid():
+    sys.exit("Diretório existente não gerenciado.")
+for src in [fresh / "run-suite", *(fresh / "app").rglob("*")]:
+    rel = src.relative_to(fresh)
+    dst = current / rel
+    if any((current / pathlib.Path(*rel.parts[:i])).is_symlink() for i in range(1, len(rel.parts)+1)):
+        sys.exit("Instalação existente contém link inesperado: " + str(rel))
+    if src.is_dir():
+        if not dst.is_dir():
+            sys.exit("Instalação existente incompleta: " + str(rel))
+    elif not dst.is_file() or not filecmp.cmp(src, dst, shallow=False):
+        sys.exit("Arquivo da versão existente diverge; nada sobrescrito: " + str(rel))
+print("Reutilizando a instalação oficial existente; dados preservados.")
+PY
+else
+  mv -T -n -- "$work/install" "$dest"
+  [[ ! -e "$work/install" ]] || die "Diretório existente: $dest. Nada sobrescrito."
+fi
+activate
