@@ -1,0 +1,125 @@
+name: DarfinOS · read-only privilege boundary
+on:
+  push:
+    branches: ['feat/go-native-privilege-boundary']
+  pull_request:
+    paths: ['go-app/**', 'packaging/experimental/**', '.github/workflows/native-privilege.yml']
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed go git python polkit dbus util-linux
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build diagnostic probe and test binary
+        run: |
+          cd go-app
+          go build -buildvcs=false -mod=readonly -o /tmp/darfinos-config .
+          go build -buildvcs=false -mod=readonly -o /tmp/darfinos-probe ./cmd/privilege-probe
+          go test -mod=readonly -c -o /tmp/darfinos-privilege-test ./internal/transactions
+      - name: Verify fixed policy boundary in disposable container
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m probe-test
+          install -d -m 755 /usr/lib/darfinos
+          install -m 755 /tmp/darfinos-probe /usr/lib/darfinos/privilege-probe
+          install -m 644 packaging/experimental/org.darfinos.inspect.policy /usr/share/polkit-1/actions/
+          mkdir -p /run/dbus
+          dbus-daemon --system --fork
+          # Containers lack the normal systemd service activation.
+          # Start the same daemon under its dedicated service account.
+          runuser -u polkitd -- /usr/lib/polkit-1/polkitd --no-debug > /tmp/polkit.log 2>&1 &
+          ready=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if pkaction --action-id org.darfinos.inspect --verbose; then ready=1; break; fi
+            sleep 1
+          done
+          if test "$ready" != 1; then cat /tmp/polkit.log; exit 1; fi
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/db-before
+          runuser -u probe-test -- /tmp/darfinos-config packages config > /tmp/plain.json
+          if runuser -u probe-test -- /usr/lib/darfinos/privilege-probe --inspect; then exit 1; fi
+          if runuser -u probe-test -- pkexec --disable-internal-agent /usr/lib/darfinos/privilege-probe --inspect; then exit 1; fi
+          # ONLY this read-only action is granted to this disposable test account.
+          # Never install this rule on a real system or package it.
+          cat > /etc/polkit-1/rules.d/49-darfinos-lab.rules <<'RULE'
+          polkit.addRule(function(action, subject) {
+              if (action.id == "org.darfinos.inspect" && subject.user == "probe-test") {
+                  return polkit.Result.YES;
+              }
+          });
+          RULE
+          # Wait for rule reload; never pass a password or start a text agent.
+          success=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if runuser -u probe-test -- pkexec --disable-internal-agent /usr/lib/darfinos/privilege-probe --inspect > /tmp/authorized.json; then success=1; break; fi
+            sleep 1
+          done
+          test "$success" = 1
+          runuser -u probe-test -- env DARFINOS_TEST_POLKIT=1 /tmp/darfinos-privilege-test -test.run TestNativeAuthorizationLab -test.v
+          if runuser -u probe-test -- pkexec --disable-internal-agent /usr/lib/darfinos/privilege-probe --inspect --extra; then exit 1; fi
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/db-after
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a=json.load(open("/tmp/plain.json"))
+          b=json.load(open("/tmp/authorized.json"))
+          assert a["Snapshot"]==b["Snapshot"] and a["ConfigDigest"]==b["ConfigDigest"]
+          assert a["Repositories"]==b["Repositories"] and not b["ExecutionEnabled"]
+          assert Path("/tmp/db-before").read_bytes()==Path("/tmp/db-after").read_bytes()
+          print("Polkit denial and scoped authorization tested; package databases unchanged")
+          PY
+  resolver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed gcc glibc git python util-linux
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: gcc -std=c11 -Wall -Wextra -Werror tests/native-alpm/resolver_probe.c -lalpm -o /tmp/darfinos-resolver
+      - name: Resolve synthetic dependency and explicit provider in private DB
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m resolve-test
+          lab=$(mktemp -d /tmp/darfinos-resolve-XXXXXX)
+          mkdir -m 700 "$lab/root" "$lab/db"
+          mkdir -p "$lab/db/local" "$lab/db/sync"
+          cp /var/lib/pacman/local/ALPM_DB_VERSION "$lab/db/local/"
+          python - "$lab/db/sync/fixture.db" <<'PY'
+          import io, sys, tarfile
+          packages = {
+              "darfinos-app-fixture": {"DEPENDS": ["darfinos-dependency", "darfinos-virtual"]},
+              "darfinos-dependency": {},
+              "darfinos-provider-a": {"PROVIDES": ["darfinos-virtual"]},
+              "darfinos-provider-b": {"PROVIDES": ["darfinos-virtual"]},
+          }
+          with tarfile.open(sys.argv[1], "w:gz") as archive:
+              for name, meta in packages.items():
+                  fields = {"NAME": [name], "VERSION": ["1-1"], "DESC": [name],
+                            "ARCH": ["any"], "FILENAME": [name+"-1-1-any.pkg.tar.zst"],
+                            "CSIZE": ["128"], "ISIZE": ["128"], **meta}
+                  data = "".join("%"+k+"%\n"+"\n".join(v)+"\n\n" for k,v in fields.items()).encode()
+                  entry = tarfile.TarInfo(name+"-1-1/desc")
+                  entry.size = len(data)
+                  archive.addfile(entry, io.BytesIO(data))
+          PY
+          chown -R resolve-test:resolve-test "$lab"
+          find "$lab/db" -type f -exec sha256sum {} + | sort > /tmp/resolve-before
+          runuser -u resolve-test -- /tmp/darfinos-resolver "$lab"
+          test ! -e "$lab/db/db.lck"
+          find "$lab/db" -type f -exec sha256sum {} + | sort > /tmp/resolve-after
+          python - <<'PY'
+          from pathlib import Path
+          assert Path("/tmp/resolve-before").read_bytes()==Path("/tmp/resolve-after").read_bytes()
+          print("Resolver database unchanged.")
+          PY
