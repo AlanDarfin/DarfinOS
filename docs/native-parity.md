@@ -217,3 +217,7 @@ SHA 33aa0c0a1aba4e5697a181e44e7020f727816fb6: Go 47407822950, Python/empacotamen
 ## Etapa 2 — planejador de pacotes
 
 Base PR #35 SHA 78a588de982f8af8eefa7f025d17fb010e1e5d60: todos os checks passaram (Go 47408226185, Python 47408225836, binários 47408225740, integração Arch 47408225832, smoke 47408225690). Nenhuma validação em VM. Novo pacote Go internal/packages: catálogo e plano de instalação/atualização integral/remoção exata, leitura exclusiva de índices locais, metadados de dependências/conflitos/substituições, rejeição de drift e lock, UI e CLI comuns. Estado N para consulta/prévia, B para execução. Referência pacman(8): https://man.archlinux.org/man/pacman.8. Não confundir --print com a preparação final de uma transação libalpm. Não mesclar/publicar. 
+
+## Etapa 3 — transações
+
+Todos os checks do PR #36 f36d2c8 passaram, inclusive o teste de hashes e lock. Coordenador Go com sessão exclusiva, revisão expirada, eventos, commit não cancelável e verificação: implementado/testes falsos. Laboratório libalpm de preparação de remoção sem commit em DB copiado. Autenticação polkit proposta, preflight somente leitura; worker produtivo e integração TUI de execução permanecem B. Consulte [transactions.md](transactions.md). VM Arch/CachyOS ainda pendente. Não publicar.
