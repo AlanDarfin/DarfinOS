@@ -33,7 +33,7 @@ func (p uiPrefs) selectionMark(selected,blocked bool) string {
  if blocked{return uiIcons["lock"].nerd};if selected{return uiIcons["checked"].nerd};return uiIcons["unchecked"].nerd
 }
 func kindIcon(kind string) string {
- if strings.HasPrefix(kind,"section:"){return strings.TrimPrefix(kind,"section:")};switch kind {case "native-packages","native-removal":return "package";case "workspace-native","darsh-status":return "terminal";case "workspace-obsidian":return "clipboard";case "labs":return "tools";case "services":return "settings";case "indie":return "package";case "desktop":return "desktop";case "setup":return "settings";case "mobile":return "mobile";case "recommended":return "check";case "performance":return "performance";case "styles":return "palette";case "runs":return "history";case "repository":return "search";case "workspace":return "terminal";default:return "download"}
+ if strings.HasPrefix(kind,"section:"){return strings.TrimPrefix(kind,"section:")};switch kind {case "native-packages","native-removal":return "package";case "workspace-native","darsh-status","darsh-launcher":return "terminal";case "workspace-obsidian":return "clipboard";case "labs":return "tools";case "services":return "settings";case "indie":return "package";case "desktop":return "desktop";case "setup":return "settings";case "mobile":return "mobile";case "recommended":return "check";case "performance":return "performance";case "styles":return "palette";case "runs":return "history";case "repository":return "search";case "workspace":return "terminal";default:return "download"}
 }
 func routeIcon(r route) string {
  if r.file=="" { if len(r.args)>0{return kindIcon(r.args[0])};return "download" }

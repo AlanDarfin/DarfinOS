@@ -22,4 +22,4 @@ jobs:
       - name: Dashboard layouts, profile safety and real Chafa
         run: |
           cd go-app
-          DARFINOS_TEST_CHAFA=1 go test -mod=readonly -run 'TestSuiteDashboardNavigation|TestPresetBlockedAndComparison|TestThemeReviewRequiresConfirmation|TestSavedSelectionsPreserveLegacy|TestChafaReal' -v .
+          DARFINOS_TEST_CHAFA=1 go test -mod=readonly -run 'TestSuiteDashboardNavigation|TestPresetBlockedAndComparison|TestThemeReviewRequiresConfirmation|TestSavedSelectionsPreserveLegacy|TestChafaReal|TestActionPalette|TestModuleInspectionPane|TestDarshLauncherReview|TestBannerWithoutChafa|TestWorkspaceFilePreview' -v .

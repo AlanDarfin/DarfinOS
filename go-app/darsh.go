@@ -2,6 +2,8 @@ package main
 
 import(
  "context"
+ "crypto/sha256"
+ "encoding/hex"
  "encoding/json"
  "fmt"
  "os"
@@ -81,4 +83,41 @@ func darshCLI(root string,args []string)int{
  cmd.Env=darshEnv(os.Environ(),profile,history);cmd.Stdin,cmd.Stdout,cmd.Stderr=os.Stdin,os.Stdout,os.Stderr
  // Preserve current directory and foreground terminal; never use chsh.
  if e=cmd.Run();e!=nil{if x,ok:=e.(*exec.ExitError);ok&&x.ExitCode()>=0{return x.ExitCode()};return fail(e)};return 0
+}
+
+func darshLauncherCatalog(root string)moduleCatalog{
+ report:=inspectDarsh(root,suite.Detect(context.Background()))
+ return launcherCatalogFrom(report)
+}
+func launcherCatalogFrom(r darshReport)moduleCatalog{
+ c:=moduleCatalog{Schema:1,Distribution:r.Distribution,Note:"Launcher opcional; não modifica Fish, Bash de login ou histórico."}
+ for _,action:=range []string{"install","uninstall"}{
+  title:="Instalar launcher Darsh";expected:="ausente";if action=="uninstall"{title="Remover launcher Darsh";expected="gerenciado"}
+  blocked:="";if !r.Eligible||r.Mobile{blocked="Requer host Arch-based compatível."}else if r.Launcher!=expected{blocked="Estado atual: "+r.Launcher+"; operação não necessária ou não gerenciada."}
+  status:="unknown";if blocked!=""{status="blocked"}
+  c.Steps=append(c.Steps,moduleStep{ID:action,Title:title,Description:c.Note,Group:"Integração",Status:status,Blocked:blocked})
+ }
+ return c
+}
+func darshLauncherPlan(root string,ids []string)(modulePlan,error){
+ return launcherPlanFrom(root,ids,inspectDarsh(root,suite.Detect(context.Background())))
+}
+func launcherPlanFrom(root string,ids []string,r darshReport)(modulePlan,error){
+ if len(ids)!=1{return modulePlan{},fmt.Errorf("selecione uma ação")}
+ for _,s:=range launcherCatalogFrom(r).Steps{if ids[0]==s.ID{
+  if s.Blocked!=""{return modulePlan{},fmt.Errorf("%s",s.Blocked)}
+  home,e:=os.UserHomeDir();if e!=nil{return modulePlan{},e}
+  target:=filepath.Join(home,".local/bin/darsh")
+  p:=modulePlan{Schema:1,Distribution:r.Distribution,Requested:ids,Steps:[]string{s.Title},Warnings:map[string]string{s.Title:"Estado atual: "+r.Launcher},Packages:map[string][]string{s.Title:{target}},Note:"Somente o launcher gerenciado. Histórico, shell padrão e configurações existentes permanecem intactos."}
+  raw,e:=json.Marshal([]any{root,r.Launcher,p});if e!=nil{return modulePlan{},e};h:=sha256.Sum256(raw);p.Token=hex.EncodeToString(h[:]);return p,nil
+ }}
+ return modulePlan{},fmt.Errorf("ação inválida")
+}
+func applyDarshLauncher(root string,p modulePlan)(string,error){
+ if os.Geteuid()==0{return "",fmt.Errorf("execute sem sudo")}
+ checked,e:=darshLauncherPlan(root,p.Requested);if e!=nil{return "",e}
+ if checked.Token!=p.Token{return "",fmt.Errorf("estado mudou; revise novamente")}
+ home,e:=os.UserHomeDir();if e!=nil{return "",e}
+ if e=suite.DarshManageLauncher(home,p.Requested[0]=="install");e!=nil{return "",e}
+ return "Launcher atualizado. Nenhuma configuração do shell ou histórico foi alterada.",nil
 }

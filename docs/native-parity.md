@@ -298,3 +298,9 @@ Base 164f769: todos os 12 workflows main aprovados. Auditoria confirma que catá
 | Distribuição | binário regular 0.1.0 não alterado | instalador com atualização autenticada em lugar, release nova e documentação/site após CI |
 
 PR #20: reflow/inspeção antiga já reconciliados; #25: funções de Termux ainda requerem análise por delta, sem cherry-pick indiscriminado. PRs antigos #34–49 já integram main via #50; não reaplicar. A homologação anterior reportada pelo mantenedor não cobre novos fluxos. Nenhum commit de pacotes no host é habilitado nesta entrega.
+
+## Refinamento de UX — referências e dependências
+
+Referências consultadas: https://aashish-k.medium.com/8-beautiful-tui-apps-that-made-me-forget-guis-exist-28e22568464b (Lazygit: painéis e atalhos; Btop: dashboard; Yazi: prévias; K9s: filtros; Glow: leitura), https://github.com/rothgar/awesome-tuis (organização por categoria), https://www.reddit.com/r/linux/comments/1j3mgsx/what_are_folks_favorite_tui_apps/ (navegação e prévias em gerenciadores). Implementação original; não copia código ou ativos dessas ferramentas.
+
+Chezmoi deixou de ser obrigatório para renderizar os templates internos de cor e para i3-compacto. Chafa recebe PNG gerado do banner PPM, saída SGR validada e fallback interno; teste real Chafa passou em cc26a79. Busca global de ações, contexto/inspeção em painel lateral, prévia explícita de texto no workspace (16 KiB, recusa binários e links finais), gerenciamento revisado do launcher Darsh. Próximos lotes: backup ZIP/importação/restauração geral, seleção por arquivo e cor dos temas, ações Termux e configuração de sistema, executor legado estruturado sem TUI externa, homologação do helper produtivo. Nenhuma mutação privilegiada liberada.
