@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="org.darfinos.worker-capabilities">
+    <description>Inspect DarfinOS system worker capabilities (read only)</description>
+    <description xml:lang="pt_BR">Inspecionar capacidades do executor DarfinOS (somente leitura)</description>
+    <message>Authentication is required to inspect the DarfinOS system worker</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/darfinos/transaction-worker</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--capabilities</annotate>
+  </action>
+</policyconfig>

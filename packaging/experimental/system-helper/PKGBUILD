@@ -1,0 +1,14 @@
+# Experimental local package recipe. No automatic install from DarfinOS.
+# Build only from a reviewed source checkout using scripts/build-system-helper.sh.
+pkgname=darfinos-system-helper-preview
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='DarfinOS system worker capability boundary (read only; experimental)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/AlanDarfin/DarfinOS'
+license=('custom')
+depends=('polkit')
+package() {
+  install -Dm755 "$startdir/transaction-worker" "$pkgdir/usr/lib/darfinos/transaction-worker"
+  install -Dm644 "$startdir/org.darfinos.worker-capabilities.policy" "$pkgdir/usr/share/polkit-1/actions/org.darfinos.worker-capabilities.policy"
+}

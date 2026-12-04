@@ -37,11 +37,12 @@ func nativePackagePlan(kind string,ids []string)planMsg{
  return planMsg{plan:out}
 }
 func packagesCLI(args []string)int{
- if len(args)==0||args[0]=="help"{fmt.Println("darfinos packages readiness | config | search [texto] | installed [texto] | plan install REPO/PACOTE... | plan upgrade | plan remove PACOTE...");return 0}
+ if len(args)==0||args[0]=="help"{fmt.Println("darfinos packages readiness | authorize-capabilities | config | search [texto] | installed [texto] | plan install REPO/PACOTE... | plan upgrade | plan remove PACOTE...");return 0}
  s:=packages.New();ctx,cancel:=context.WithTimeout(context.Background(),3*time.Minute);defer cancel()
  var v any;var e error
  switch args[0]{
  case "readiness":if len(args)!=1{return 2};v=transactions.Inspect()
+ case "authorize-capabilities":if len(args)!=1{return 2};v,e=transactions.AuthorizeCapabilities(ctx)
  case "config":if len(args)!=1{return 2};v,e=s.Config(ctx)
  case "search","installed":
   mode:=packages.Install;if args[0]=="installed"{mode=packages.Remove};v,e=s.Search(ctx,mode,strings.Join(args[1:]," "))

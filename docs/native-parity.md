@@ -251,3 +251,7 @@ PR #43 885bbf42 aprovado integralmente. DF4 e sessão libalpm retida para revis�
 ## Etapa 11 — diagnóstico DF4
 
 Implementado nesta branch separada da #45, a partir de #44 2e1b703a. Diagnóstico estruturado e testes da sessão retida em laboratório; CI novo pendente, VM pendente, não publicado. Nenhuma mutação produtiva. X11 separado. Darsh/workspace não reaplicado.
+
+## Etapa 13 — helper de sistema
+
+Base #46 2ea87e1f, branch independente de X11 e Darsh. Implementado: executável compilado separado, receita de pacote experimental, ação Polkit de capacidades e cliente explícito somente leitura. CI pendente; homologação VM pendente; não publicado. Execução de pacotes continua B (somente prévia no host). Consulte transactions.md.
