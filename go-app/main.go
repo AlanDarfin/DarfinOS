@@ -118,12 +118,14 @@ type model struct {
  viewing,busy bool
  modules *moduleModel
  monitor *runMonitor
+ art string
  prefs uiPrefs
 }
 type recommendationsMsg struct { count int }
-func (m model) Init() tea.Cmd { if m.modules!=nil {return loadCatalog(m.root,m.modules.kind)}; if m.root=="" { return nil }; return func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} } }
+func (m model) Init() tea.Cmd { if m.modules!=nil {return loadCatalog(m.root,m.modules.kind)}; if m.root=="" { return nil }; return tea.Batch(loadArt(m.root),func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} }) }
 func (m model) pageSize() int { if m.prefs.compact(m.width,m.height) { return max(1,m.height-4) }; return max(1,m.height-6) }
 func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
+ if a,ok:=msg.(artMsg);ok {m.art=a.text;return m,nil}
  if m.monitor!=nil {
   next,cmd,closed:=m.monitor.update(msg); if closed { m.width,m.height=next.width,next.height; m.monitor=nil } else { m.monitor=&next }; return m,cmd
  }
@@ -138,7 +140,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
  case tea.MouseMsg:
-  if m.busy || m.height<4 || m.width<16 { return m,nil }; switch v.Button { case tea.MouseButtonWheelUp: if m.viewing { m.offset=max(0,m.offset-3) } else { m.cursor=max(0,m.cursor-3) }; case tea.MouseButtonWheelDown: if m.viewing { m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+3) } else { m.cursor=min(len(m.items)-1,m.cursor+3) }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && !m.viewing { start:=3; if m.prefs.compact(m.width,m.height) { start=1 }; index:=m.top+v.Y-start; if v.Y>=start && index<len(m.items) && index<m.top+m.pageSize() { m.cursor=index; return m.Update(tea.KeyMsg{Type:tea.KeyEnter}) } } }
+  if m.busy || m.height<4 || m.width<16 { return m,nil }; switch v.Button { case tea.MouseButtonWheelUp: if m.viewing { m.offset=max(0,m.offset-3) } else { m.cursor=max(0,m.cursor-3) }; case tea.MouseButtonWheelDown: if m.viewing { m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+3) } else { m.cursor=min(len(m.items)-1,m.cursor+3) }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && !m.viewing { start:=3; if m.prefs.compact(m.width,m.height) { start=1 }; index:=m.top+v.Y-start; if (!m.showArt() || v.X<m.width-30) && v.Y>=start && index<len(m.items) && index<m.top+m.pageSize() { m.cursor=index; return m.Update(tea.KeyMsg{Type:tea.KeyEnter}) } } }
  case result:
   m.busy=false
   m.output=v.text
@@ -225,10 +227,13 @@ func (m model) View() string {
   for _,line:=range lines[start:min(len(lines),start+m.pageSize())] { b.WriteString(fit(line,w)+"\n") }
  } else {
   start:=min(m.top,max(0,len(m.items)-1))
+  var menu strings.Builder
+  menuWidth:=w; if m.showArt(){menuWidth=w-30}
   for i:=start;i<min(len(m.items),start+m.pageSize());i++ {
    label:=m.prefs.iconPrefix(routeIcon(m.items[i]))+m.items[i].title
-   if i==m.cursor { b.WriteString(selected.Render(fit(m.prefs.cursorPrefix(true)+label,w))+"\n") } else { b.WriteString(fit(m.prefs.cursorPrefix(false)+label,w)+"\n") }
+   if i==m.cursor { menu.WriteString(selected.Render(fit(m.prefs.cursorPrefix(true)+label,menuWidth))+"\n") } else { menu.WriteString(fit(m.prefs.cursorPrefix(false)+label,menuWidth)+"\n") }
   }
+  if m.showArt(){b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top,lipgloss.NewStyle().Width(menuWidth).Render(strings.TrimSuffix(menu.String(),"\n")),m.art)+"\n")}else{b.WriteString(menu.String())}
  }
  if !compact { b.WriteString("\n") }; b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="↑↓ Enter · T tema · C layout · I ícones · Q sair"; if m.viewing { footer="↑↓ rolar · Esc voltar · Q sair" }; if w<42 && !m.viewing { footer="↑↓ Enter T/C/I Q" }; b.WriteString(muted.Render(fit(footer,w)))

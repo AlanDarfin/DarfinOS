@@ -161,3 +161,7 @@ A primeira opção abre diretamente o seletor Bubble Tea; `darfinos tui` também
 ### Darsh — DarfinOS Shell
 
 `darfinos darsh` inicia Bash com perfil separado, histórico próprio, Starship Gruvbox, FZF, Zoxide e busca explícita de apps Flatpak. Não altera o shell de login nem comandos de arquivos destrutivos. Helper adaptado de https://github.com/psygreg/sloth-bash/tree/c8ff041033710298043e7c815a0292a1b6e79b99, com licença original em shell/LICENSE.sloth-bash. Não é um fork GitHub independente. Terminal Workspace e explorador pesquisam os candidatos nativos do índice local, sem AUR ou alteração de repositórios. Obsidian CLI requer desktop em execução e registro em Configurações > Geral; `darfinos obsidian help` encaminha ao binário registrado. A Suite ganhou cinco perfis de desktop adicionais, sujeitos à disponibilidade. Archinstall (GPL-3.0) serve de inspiração; a Suite MIT não incorpora seu código. Um fork separado precisará preservar a licença original.
+
+### Arte no terminal
+
+Chafa, quando instalado, renderiza o banner Darsh incluído no projeto em modo símbolos ANSI (sem Kitty/Sixel obrigatório). A arte aparece ao lado do menu em terminais largos (92×18 ou maiores); telas compactas e tema monocromático mantêm o layout simples. O app aceita somente sequências de cor SGR e limita dimensões/tempo de geração. Não há wallpaper sobrepondo texto. Fundos e imagens configuráveis ficam para uma segunda etapa.
