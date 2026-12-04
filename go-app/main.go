@@ -1,0 +1,220 @@
+package main
+
+import (
+ "context"
+ "fmt"
+ "os"
+ "os/exec"
+ "path/filepath"
+ "strings"
+ "time"
+ "unicode"
+
+ tea "github.com/charmbracelet/bubbletea"
+ "github.com/charmbracelet/lipgloss"
+)
+
+type route struct {
+ title, file string
+ args []string
+ interactive bool
+}
+
+func routes(mobile bool) []route {
+ common := []route{
+  {"Visão geral", "darfinos_suite.py", []string{"doctor"}, false},
+  {"Diagnóstico", "darfinos_control.py", []string{"status", "--json"}, false},
+  {"Aplicativos e ferramentas", "darfinos_indie.py", []string{"list"}, false},
+  {"Módulos e instalação (TUI clássica)", "DarfinOSInstallScript-TUI.py", []string{"--local"}, true},
+ }
+ if mobile {
+  return append(common, route{"Catálogo mobile", "darfinos_suite.py", []string{"mobile", "list"}, false},
+   route{"Recursos do Termux", "darfinos_suite.py", []string{"mobile-features"}, false},
+   route{"Mobile Home", "darfinos_suite.py", []string{"mobile-home"}, true},
+   route{"Termux:X11 e Proot", "darfinos_suite.py", []string{"x11", "menu"}, true})
+ }
+ return append(common, route{"Ambientes desktop", "darfinos_suite.py", []string{"desktop", "list"}, false},
+  route{"Configuração e serviços", "darfinos_suite.py", []string{"menu"}, true},
+  route{"Manutenção", "darfinos_control.py", []string{"maintenance", "--json"}, false})
+}
+
+func isMobile() bool {
+ return strings.Contains(os.Getenv("PREFIX"), "/com.termux/") || os.Getenv("TERMUX_VERSION") != ""
+}
+
+func backendRoot() (string, error) {
+ candidates := []string{}
+ if explicit := os.Getenv("DARFINOS_ROOT"); explicit != "" {
+  candidates = append(candidates, explicit)
+ } else if exe, err := os.Executable(); err == nil {
+  if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+   candidates = append(candidates, filepath.Dir(resolved), filepath.Dir(filepath.Dir(resolved)))
+  }
+ }
+ for _, root := range candidates {
+  root, err := filepath.Abs(root)
+  if err != nil { continue }
+  valid := true
+  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py"} {
+   st, err := os.Stat(filepath.Join(root,file))
+   if err != nil || !st.Mode().IsRegular() { valid = false; break }
+  }
+  if valid { return root,nil }
+ }
+ return "", fmt.Errorf("backend não encontrado; configure DARFINOS_ROOT")
+}
+
+func command(root string, r route) *exec.Cmd {
+ args := append([]string{filepath.Join(root,r.file)},r.args...)
+ cmd := exec.Command("python3",args...)
+ cmd.Dir = root
+ return cmd
+}
+
+type result struct { text string; err error }
+type exited struct { err error }
+
+func safeText(s string) string {
+ return strings.Map(func(r rune) rune {
+  if r == '\n' || r == '\t' || !unicode.IsControl(r) { return r }
+  return -1
+ },s)
+}
+
+func query(root string,r route) tea.Cmd {
+ return func() tea.Msg {
+  ctx,cancel := context.WithTimeout(context.Background(),30*time.Second)
+  defer cancel()
+  args := append([]string{filepath.Join(root,r.file)},r.args...)
+  cmd := exec.CommandContext(ctx,"python3",args...)
+  cmd.Dir = root
+  raw,err := cmd.CombinedOutput()
+  if len(raw)>256*1024 { raw=append(raw[:256*1024], []byte("\n[Saída truncada]")...) }
+  if ctx.Err()!=nil { err=ctx.Err() }
+  return result{safeText(string(raw)),err}
+ }
+}
+
+type model struct {
+ root string
+ items []route
+ cursor, top, offset, width, height int
+ output, notice string
+ viewing,busy bool
+}
+func (m model) Init() tea.Cmd { return nil }
+func (m model) pageSize() int { return max(1,m.height-6) }
+func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
+ switch v:=msg.(type) {
+ case tea.WindowSizeMsg:
+  m.width,m.height=v.Width,v.Height
+ case result:
+  m.busy=false
+  m.output=v.text
+  if v.err!=nil { m.output+="\nErro: "+safeText(v.err.Error()) }
+ case exited:
+  m.busy=false
+  if v.err!=nil { m.notice="Processo encerrado: "+safeText(v.err.Error()) } else { m.notice="Processo concluído." }
+ case tea.KeyMsg:
+  key:=v.String()
+  if key=="ctrl+c" || key=="q" { return m,tea.Quit }
+  if m.busy { return m,nil }
+  if m.viewing {
+   switch key {
+   case "esc","backspace": m.viewing=false; m.output=""
+   case "up","k": m.offset=max(0,m.offset-1)
+   case "down","j": m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+1)
+   case "pgup": m.offset=max(0,m.offset-m.pageSize())
+   case "pgdown": m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+m.pageSize())
+   }
+   return m,nil
+  }
+  switch key {
+  case "up","k": m.cursor=max(0,m.cursor-1)
+  case "down","j": m.cursor=min(len(m.items)-1,m.cursor+1)
+  case "enter":
+   r:=m.items[m.cursor]
+   m.notice=""
+   m.busy=true
+   if r.interactive {
+    return m,tea.ExecProcess(command(m.root,r),func(err error) tea.Msg { return exited{err} })
+   }
+   m.viewing=true; m.offset=0; m.output="Consultando..."
+   return m,query(m.root,r)
+  }
+ }
+ if m.cursor<m.top { m.top=m.cursor }
+ if m.cursor>=m.top+m.pageSize() { m.top=m.cursor-m.pageSize()+1 }
+ return m,nil
+}
+
+func (m model) lines() []string {
+ var out []string
+ width:=max(1,m.width-2)
+ for _,line:=range strings.Split(strings.ReplaceAll(m.output,"\t","  "),"\n") {
+  // Lip Gloss measures terminal cells, including wide Unicode.
+  out=append(out,strings.Split(lipgloss.NewStyle().Width(width).Render(line),"\n")...)
+ }
+ return out
+}
+
+func fit(s string,w int) string {
+ if w<=0 { return "" }
+ return lipgloss.NewStyle().MaxWidth(w).Render(s)
+}
+
+func (m model) View() string {
+ w:=max(1,m.width)
+ title:=lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#fabd2f"))
+ muted:=lipgloss.NewStyle().Foreground(lipgloss.Color("#a89984"))
+ selected:=lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#fabd2f")).Background(lipgloss.Color("#3c3836"))
+ var b strings.Builder
+ b.WriteString(title.Render(fit("ϟ DarfinOS | Central de controle",w))+"\n")
+ if m.height<5 { return b.String()+fit("Amplie o terminal · q sair",w) }
+ b.WriteString(muted.Render(fit("Seu Arch, minhas regras.",w))+"\n\n")
+ if m.viewing {
+  lines:=m.lines()
+  start:=min(m.offset,max(0,len(lines)-m.pageSize()))
+  for _,line:=range lines[start:min(len(lines),start+m.pageSize())] { b.WriteString(fit(line,w)+"\n") }
+ } else {
+  start:=min(m.top,max(0,len(m.items)-1))
+  for i:=start;i<min(len(m.items),start+m.pageSize());i++ {
+   if i==m.cursor { b.WriteString(selected.Render(fit("› "+m.items[i].title,w))+"\n") } else { b.WriteString(fit("  "+m.items[i].title,w)+"\n") }
+  }
+ }
+ b.WriteString("\n"+muted.Render(fit(m.notice,w))+"\n")
+ b.WriteString(muted.Render(fit("↑↓ Navegar · Enter · Esc Voltar · Q Sair",w)))
+ return b.String()
+}
+
+func run(args []string) int {
+ if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
+  fmt.Println("darfinos [doctor|suite|indie|control|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  return 0
+ }
+ if os.Geteuid()==0 && !isMobile() { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
+ root,err:=backendRoot()
+ if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
+ if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
+ if len(args)>0 {
+  var r route
+  switch args[0] {
+  case "doctor": r=route{"","darfinos_suite.py",[]string{"doctor"},false}
+  case "suite": r=route{"","darfinos_suite.py",args[1:],true}
+  case "indie": r=route{"","darfinos_indie.py",args[1:],true}
+  case "control": r=route{"","darfinos_control.py",args[1:],true}
+  case "legacy": r=route{"","DarfinOSInstallScript-TUI.py",append([]string{"--local"},args[1:]...),true}
+  default: fmt.Fprintln(os.Stderr,"Comando desconhecido. Use darfinos --help.");return 2
+  }
+  if args[0]=="doctor" && len(args)>1 { fmt.Fprintln(os.Stderr,"doctor não recebe argumentos");return 2 }
+  cmd:=command(root,r)
+  cmd.Stdin,cmd.Stdout,cmd.Stderr=os.Stdin,os.Stdout,os.Stderr
+  if err:=cmd.Run();err!=nil { if e,ok:=err.(*exec.ExitError);ok && e.ExitCode()>=0 { return e.ExitCode() };fmt.Fprintln(os.Stderr,err);return 1 }
+  return 0
+ }
+ _,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24},tea.WithAltScreen()).Run()
+ if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
+ return 0
+}
+
+func main(){ os.Exit(run(os.Args[1:])) }
