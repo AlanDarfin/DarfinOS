@@ -1,7 +1,7 @@
 name: DarfinOS · read-only privilege boundary
 on:
   push:
-    branches: ['feat/go-native-privilege-boundary']
+    branches: [main, 'release/suite-preview', 'feat/go-native-privilege-boundary']
   pull_request:
     paths: ['go-app/**', 'packaging/experimental/**', '.github/workflows/native-privilege.yml']
 permissions:

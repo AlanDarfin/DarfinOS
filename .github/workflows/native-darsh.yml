@@ -1,7 +1,7 @@
 name: DarfinOS · native Darsh profile
 on:
   push:
-    branches: ['feat/darsh-native-profile']
+    branches: [main, 'release/suite-preview', 'feat/darsh-native-profile']
   pull_request:
     paths: ['go-app/**', 'shell/**', 'tests/darsh_pty_lab.py', '.github/workflows/native-darsh.yml']
 permissions:

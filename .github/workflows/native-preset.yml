@@ -2,7 +2,7 @@ name: DarfinOS · native preset on disposable Arch
 on:
   pull_request:
   push:
-    branches: ['feat/go-native-vertical-slice']
+    branches: [main, 'release/suite-preview', 'feat/go-native-vertical-slice']
 permissions:
   contents: read
 jobs:

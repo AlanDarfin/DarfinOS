@@ -1,7 +1,7 @@
 name: DarfinOS · experimental system helper package
 on:
   push:
-    branches: [feat/go-native-production-helper, feat/go-native-system-review]
+    branches: [main, 'release/suite-preview', feat/go-native-production-helper, feat/go-native-system-review]
   pull_request:
     paths: ['go-app/cmd/transaction-worker/**', 'go-app/internal/transactions/**', 'packaging/experimental/**', 'scripts/build-system-helper.sh', '.github/workflows/native-system-helper.yml']
 permissions:

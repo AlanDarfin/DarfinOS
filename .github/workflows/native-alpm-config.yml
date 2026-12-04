@@ -2,7 +2,7 @@ name: DarfinOS · Configured libalpm preparation
 
 on:
   push:
-    branches: [feat/go-native-alpm-config, feat/go-native-provider-review, feat/go-native-resolver-ipc, feat/go-native-held-session, feat/go-native-df4-diagnostics]
+    branches: [main, 'release/suite-preview', feat/go-native-alpm-config, feat/go-native-provider-review, feat/go-native-resolver-ipc, feat/go-native-held-session, feat/go-native-df4-diagnostics]
   pull_request:
     paths: ['go-app/internal/packages/**', 'go-app/internal/transactions/**', 'go-app/cmd/alpm-prepare-lab/**', 'go-app/cmd/alpm-held-lab/**', '.github/workflows/native-alpm-config.yml']
 

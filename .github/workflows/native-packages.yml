@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['go-app/**', '.github/workflows/native-packages.yml']
   push:
-    branches: ['feat/go-native-package-planner']
+    branches: [main, 'release/suite-preview', 'feat/go-native-package-planner']
 permissions:
   contents: read
 jobs:

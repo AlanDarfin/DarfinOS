@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['go-app/**', 'tests/native-alpm/**', '.github/workflows/native-transactions.yml']
   push:
-    branches: ['feat/go-native-transaction-runner']
+    branches: [main, 'release/suite-preview', 'feat/go-native-transaction-runner']
 permissions:
   contents: read
 jobs:

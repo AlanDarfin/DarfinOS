@@ -3,7 +3,7 @@ name: DarfinOS · Smoke real de ambiente Arch
 on:
   pull_request:
   push:
-    branches: [main, feat/x11-smoke-readiness]
+    branches: [main, feat/x11-smoke-readiness, release/suite-preview]
   workflow_dispatch:
 
 permissions:

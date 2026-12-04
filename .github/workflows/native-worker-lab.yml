@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['go-app/**', 'tests/native-alpm/**', '.github/workflows/native-worker-lab.yml']
   push:
-    branches: ['feat/go-native-worker-lab', 'feat/go-native-transaction-review']
+    branches: [main, 'release/suite-preview', 'feat/go-native-worker-lab', 'feat/go-native-transaction-review']
 permissions:
   contents: read
 jobs:
