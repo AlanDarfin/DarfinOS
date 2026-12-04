@@ -29,3 +29,24 @@ class UpdateTests(unittest.TestCase):
             for name in u.REQUIRED: (v/name).touch()
             self.assertEqual(u.snapshot(v,d),v)
             with self.assertRaises(ValueError): u.snapshot(d,d)
+
+    def test_signature_roundtrip(self):
+        import shutil,subprocess
+        if not shutil.which("openssl"): self.skipTest("openssl unavailable")
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp);key=d/"private.pem";pub=d/"public.pem";msg=d/"manifest";sig=d/"signature"
+            subprocess.run(["openssl","genpkey","-algorithm","ED25519","-out",str(key)],check=True,capture_output=True)
+            subprocess.run(["openssl","pkey","-in",str(key),"-pubout","-out",str(pub)],check=True,capture_output=True)
+            raw=json.dumps({"schema":1,"sequence":1,"target":"linux-amd64","asset":"darfinos-app-1-linux-amd64.tar.gz","sha256":"a"*64,"size":123}).encode()
+            msg.write_bytes(raw)
+            subprocess.run(["openssl","pkeyutl","-sign","-inkey",str(key),"-rawin","-in",str(msg),"-out",str(sig)],check=True,capture_output=True)
+            self.assertEqual(u.verify_manifest(raw,sig.read_bytes(),pub,"linux-amd64")["sequence"],1)
+            with self.assertRaises(ValueError): u.verify_manifest(raw+b" ",sig.read_bytes(),pub,"linux-amd64")
+    def test_bootstrap_preserves_existing_command(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp);key=d/"key";key.write_text("test key")
+            link=d/"bin/darfinos";link.parent.mkdir();link.write_text("existing")
+            with patch.object(u,"target",return_value="linux-amd64"),patch.object(u.shutil,"which",return_value="/bin/test"):
+                with self.assertRaises(ValueError): u.bootstrap(d/"data",d/"config",link,key)
+            self.assertEqual(link.read_text(),"existing")

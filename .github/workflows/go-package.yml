@@ -27,6 +27,7 @@ jobs:
           tar -xzf "dist/darfinos-app-${GITHUB_RUN_ID}-linux-amd64.tar.gz" -C /tmp/darfinos-preview
           /tmp/darfinos-preview/darfinos --help
           /tmp/darfinos-preview/darfinos completion bash | bash -n
+      - run: python3 -m unittest discover -s tests -p test_go_update.py
       - run: python3 packaging/verify-package.py dist "${{ matrix.target }}"
       - if: startsWith(matrix.target, 'linux-')
         run: python3 packaging/make-pkgbuild.py dist "${{ matrix.target }}"
