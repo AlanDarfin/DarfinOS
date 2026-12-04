@@ -2,7 +2,7 @@ name: DarfinOS · Configured libalpm preparation
 
 on:
   push:
-    branches: [feat/go-native-alpm-config]
+    branches: [feat/go-native-alpm-config, feat/go-native-provider-review]
   pull_request:
     paths: ['go-app/internal/packages/**', '.github/workflows/native-alpm-config.yml']
 
@@ -34,6 +34,9 @@ jobs:
             find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | LC_ALL=C sort
           }
           inventory_hashes > /tmp/darfinos-db-before
-          runuser -u alpm-test -- env TMPDIR=/tmp /tmp/darfinos-alpm-config-test -test.run '^TestConfiguredALPMPreparation$' -test.v
+          runuser -u alpm-test -- env TMPDIR=/tmp /tmp/darfinos-alpm-config-test -test.run '^(TestConfiguredALPMPreparation|TestTypedProviderChoices) -test.v
+          inventory_hashes > /tmp/darfinos-db-after
+          diff -u /tmp/darfinos-db-before /tmp/darfinos-db-after
+ -test.v
           inventory_hashes > /tmp/darfinos-db-after
           diff -u /tmp/darfinos-db-before /tmp/darfinos-db-after

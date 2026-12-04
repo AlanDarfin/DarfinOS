@@ -34,14 +34,8 @@ import (
 	"unsafe"
 )
 
-type labPackage struct {
-	Name, Version, Repository string
-}
-
-type labProviderRequirement struct {
-	Dependency string
-	Candidates []labPackage
-}
+type labPackage = ProviderCandidate
+type labProviderRequirement = ProviderRequirement
 
 type labPreparation struct {
 	Add, Remove          []labPackage

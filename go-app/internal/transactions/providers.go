@@ -14,9 +14,9 @@ import (
 // ProviderRequired is a worker response, not a prepared transaction. The
 // worker must release its native lock before returning it. On retry the
 // worker must recompute the snapshot and validate each exact version/origin.
-type ProviderCandidate struct {Repository, Name, Version string}
-type ProviderRequirement struct {Dependency string; Candidates []ProviderCandidate}
-type ProviderSelection struct {Dependency, Repository, Name, Version string}
+type ProviderCandidate = packages.ProviderCandidate
+type ProviderRequirement = packages.ProviderRequirement
+type ProviderSelection = packages.ProviderSelection
 type ProviderRequired struct {Snapshot string; Requirements []ProviderRequirement}
 func (*ProviderRequired) Error()string{return "escolha explícita de provedor necessária"}
 
