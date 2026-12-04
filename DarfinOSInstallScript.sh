@@ -2864,7 +2864,9 @@ step_gaming() {
   if ! has_pkg lib32-mesa; then
     warn "Instale drivers 32 bits para Steam/Wine pelas ferramentas nativas da distribuição."
   fi
-  install_pkgs steam retroarch wine winetricks wine-mono wine-gecko gamemode lib32-gamemode mangohud
+  install_pkgs steam retroarch wine winetricks wine-mono wine-gecko gamemode lib32-gamemode mangohud || return 1
+  info "Extras de jogos (LSFG-VK Qt6, Gamescope, GOverlay, ProtonUp-Qt): TUI E > Gaming."
+  info "LSFG-VK exige Lossless Scaling no Steam (branch lsfg-vk). Nenhuma camada é ativada automaticamente."
 }
 
 step_browser() {

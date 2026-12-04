@@ -11,7 +11,7 @@ import darfinos_indie as indie
 class IndieTests(unittest.TestCase):
     def test_catalog(self):
         data=indie.catalog()
-        self.assertEqual(len(data["groups"]),8)
+        self.assertEqual(len(data["groups"]),9)
         self.assertGreaterEqual(len(data["tools"]),60)
         self.assertEqual(len({x["id"] for x in data["tools"]}),len(data["tools"]))
 
@@ -91,3 +91,20 @@ class IndieTests(unittest.TestCase):
         with mock.patch.object(indie,"distro",return_value="termux"), mock.patch.object(indie,"query") as query:
             with self.assertRaises(ValueError): extras.diagnose("services")
         query.assert_not_called()
+
+    def test_lsfg_installs_gui_dependencies(self):
+        with mock.patch.object(indie,"installed",return_value=set()), mock.patch.object(indie,"available",return_value=True):
+            report=indie.plan(["lsfg-vk"],platform="arch")
+        self.assertEqual(indie.commands(report),[["sudo","pacman","-S","--needed","qt6-base","qt6-declarative","lsfg-vk"]])
+
+    def test_lsfg_installed_aur_without_optin_still_gets_gui(self):
+        with mock.patch.object(indie,"installed",return_value={"lsfg-vk-bin","qt6-base"}), mock.patch.object(indie,"available",return_value=True):
+            report=indie.plan(["lsfg-vk"],platform="arch")
+        self.assertEqual(report["items"][0]["status"],"installed")
+        self.assertEqual(indie.commands(report),[["sudo","pacman","-S","--needed","qt6-declarative"]])
+
+    def test_lsfg_never_termux(self):
+        with mock.patch.object(indie,"installed",return_value=set()), mock.patch.object(indie,"available") as check:
+            report=indie.plan(["lsfg-vk"],platform="termux")
+        self.assertEqual(report["items"][0]["status"],"blocked")
+        check.assert_not_called()

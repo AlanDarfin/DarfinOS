@@ -17,7 +17,7 @@ import darfinos_indie as core
 import indie_extras as extras
 
 SERVICES={"syncthing.service","ollama.service","docker.service","podman.service"}
-LAUNCH={"atuin":["atuin","search","--interactive"],"television":["tv"],"zellij":["zellij"],
+LAUNCH={"lsfg-vk":["lsfg-vk-ui"],"goverlay":["goverlay"],"protonup-qt":["protonup-qt"],"lutris":["lutris"],"heroic":["heroic"],"atuin":["atuin","search","--interactive"],"television":["tv"],"zellij":["zellij"],
         "superfile":["spf"],"nushell":["nu"],"glow":["glow"],"wishlist":["wishlist"],
         "impala":["impala"],"bluetui":["bluetui"],"wiremix":["wiremix"],
         "systemctl-tui":["systemctl-tui"],"dua":["dua","interactive"],"lazyjournal":["lazyjournal"],
@@ -353,12 +353,13 @@ def hub():
         print("\nDARFINOS / INDIE WORKSTATION")
         for i,item in enumerate(items,1):
             print(f"{i:2}. {item['title']:<20} {item['group']}")
-        print("0. Sair\nD. Diagnóstico de serviços\nA. Automações\nC. Catálogo")
+        print("0. Sair\nD. Diagnóstico de serviços\nA. Automações\nC. Catálogo\nG. Diagnóstico de jogos")
         try:
             key=input("> ").strip().lower()
             if key in ("0","q",""): return 0
             if key=="d": print(json.dumps(extras.diagnose("services"),ensure_ascii=False,indent=2))
             elif key=="a": print(json.dumps(core.task_list(),ensure_ascii=False,indent=2))
+            elif key=="g": print(json.dumps(gaming_health(),ensure_ascii=False,indent=2))
             elif key=="c":
                 for item in core.catalog()["tools"]:
                     print(item["id"],"·",item["description"])
@@ -385,10 +386,28 @@ def compatibility(group=None):
         rows.append({"id":item["id"],"status":status,"packages":names,"requires":item["requires"],"aur_candidates":item["aur"] if platform in ("arch","cachyos") else []})
     return {"distribution":platform,"items":rows,"note":"Índice local em lote, sem atualizar repositórios. Candidato não garante instalação."}
 
-COMMANDS={"hub","launch","compatibility","desktop","dotfiles-review","dotfiles-sync","game","theme-select","theme-restore","theme-current","theme-fish","theme-hook"}
+
+def gaming_health():
+    platform=core.distro()
+    if platform not in ("arch","cachyos","omarchy"):
+        raise ValueError("Gaming Vulkan não suportado neste ambiente")
+    checks=[]
+    for argv in (["vulkaninfo","--summary"],["lsfg-vk-cli","healthcheck"],["lsfg-vk-cli","validate"]):
+        if not shutil.which(argv[0]):
+            checks.append({"command":shlex.join(argv),"status":"missing"})
+            continue
+        result=core.query(argv,30)
+        checks.append({"command":shlex.join(argv),"status":"ok" if result and not result.returncode else "review",
+                       "output":result.stdout[:6000] if result else "",
+                       "stderr":result.stderr[:2000] if result else ""})
+    return {"distribution":platform,"gui":bool(shutil.which("lsfg-vk-ui")),"checks":checks,
+            "note":"Instale Lossless Scaling pelo Steam, selecione branch lsfg-vk, configure perfis na GUI. Não muda drivers nem configura a camada. Steam Flatpak requer instalação separada da camada no runtime."}
+
+COMMANDS={"gaming-health","hub","launch","compatibility","desktop","dotfiles-review","dotfiles-sync","game","theme-select","theme-restore","theme-current","theme-fish","theme-hook"}
 
 def attach(sub):
     sub.add_parser("hub")
+    sub.add_parser("gaming-health")
     p=sub.add_parser("launch")
     p.add_argument("id",choices=sorted(LAUNCH))
     p.add_argument("--apply",action="store_true")
@@ -424,6 +443,8 @@ def attach(sub):
 def dispatch(args):
     cmd=args.cmd
     if cmd=="hub": return hub()
+    if cmd=="gaming-health":
+        print(json.dumps(gaming_health(),ensure_ascii=False,indent=2)); return 0
     if cmd=="launch": return launch(args.id,args.apply)
     if cmd=="desktop": return desktop_install(args.apply)
     if cmd=="game":

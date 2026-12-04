@@ -62,3 +62,10 @@ class IndieWorkflowTests(unittest.TestCase):
 
     def test_fish_quote_rejects_multiline(self):
         with self.assertRaises(ValueError): flow.fish_quote("a\nb")
+
+    def test_gaming_health_is_inspection_only(self):
+        result=mock.Mock(returncode=0,stdout="ok",stderr="")
+        with mock.patch.object(core,"distro",return_value="arch"), mock.patch.object(flow.shutil,"which",return_value="/usr/bin/tool"), mock.patch.object(core,"query",return_value=result) as query:
+            report=flow.gaming_health()
+        self.assertTrue(report["gui"])
+        self.assertEqual([x.args[0] for x in query.call_args_list],[["vulkaninfo","--summary"],["lsfg-vk-cli","healthcheck"],["lsfg-vk-cli","validate"]])

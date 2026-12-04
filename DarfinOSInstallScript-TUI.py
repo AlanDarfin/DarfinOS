@@ -1179,8 +1179,11 @@ def indie_screen(win, st, allow_changes=True):
     group = cursor = top = 0
     search = ""
     selected = set()
+    use_aur = False
+    catalog_items = indie.catalog()["tools"]
     while True:
-        items = indie.filtered(None if group == 0 else groups[group], search)
+        query = search.casefold()
+        items = [x for x in catalog_items if (group == 0 or x["group"] == groups[group]) and query in " ".join((x["id"],x["title"],x["description"],x["group"])).casefold()]
         h, w = win.getmaxyx()
         win.erase()
         if h < 14 or w < 44:
@@ -1195,7 +1198,7 @@ def indie_screen(win, st, allow_changes=True):
         if cursor >= top+height: top = cursor-height+1
         put(win,0,2,"◆ DARFINOS V6 / INDIE WORKSTATION",curses.A_BOLD | colors("pink"))
         line(win,1)
-        put(win,2,2,f"{groups[group]} · {len(items)} itens · {len(selected)} marcados · {st.distribution}",colors("yellow"))
+        put(win,2,2,f"{groups[group]} · {len(items)} itens · {len(selected)} marcados · {st.distribution} · AUR: {'ON' if use_aur else 'OFF'}",colors("yellow"))
         put(win,3,2,"Busca: "+(search or "(todos)"))
         for pos in range(top,min(len(items),top+height)):
             item = items[pos]
@@ -1204,12 +1207,17 @@ def indie_screen(win, st, allow_changes=True):
             put(win,4+pos-top,2,f"{marker} {item['title']} · {item['group']}",curses.A_REVERSE if pos == cursor else 0)
         if items: put(win,h-4,2,items[cursor]["description"],colors("muted"))
         line(win,h-3)
-        put(win,h-2,2,"↑↓ navegar · Tab categoria · / buscar · Espaço marcar",colors("muted"))
+        put(win,h-2,2,"↑↓ navegar · Tab grupo · / buscar · Espaço · A AUR",colors("muted"))
         put(win,h-1,2,"Enter detalhes · R plano · X instalar · H hub · Esc",colors("yellow"))
         win.refresh()
         key=win.getch()
         if key in (27,ord("q"),ord("Q")): return
-        if key == 9: group=(group+1)%len(groups); cursor=top=0
+        if key in (ord("a"),ord("A")):
+            if st.distribution not in ("arch","cachyos"):
+                scroll_screen(win,"AUR","Desabilitado nesta distribuição.")
+            elif use_aur: use_aur=False
+            else: use_aur=prompt(win,"AUR pode executar PKGBUILDs. Digite AUR para autorizar:")=="AUR"
+        elif key == 9: group=(group+1)%len(groups); cursor=top=0
         elif key in (curses.KEY_DOWN,ord("j")): cursor+=1
         elif key in (curses.KEY_UP,ord("k")): cursor-=1
         elif key in (curses.KEY_NPAGE,curses.KEY_PPAGE): cursor+=height if key==curses.KEY_NPAGE else -height
@@ -1222,7 +1230,7 @@ def indie_screen(win, st, allow_changes=True):
             elif item["mode"]=="package" and st.distribution in item["distros"]: selected.add(item["id"])
         elif key in (10,13) and items:
             item=items[cursor]
-            scroll_screen(win,item["title"],"\n".join([item["description"],"Modo: "+item["mode"],"Distribuições: "+", ".join(item["distros"]),"Arch: "+", ".join(item["arch"]),"Termux: "+", ".join(item["termux"]),item["note"],item["upstream"]]))
+            scroll_screen(win,item["title"],"\n".join([item["description"],"Modo: "+item["mode"],"Distribuições: "+", ".join(item["distros"]),"Arch: "+", ".join(item["arch"]),"AUR: "+", ".join(item["aur"]),"Dependências: "+", ".join(item.get("extra_arch",[])),"Termux: "+", ".join(item["termux"]),item["note"],item["upstream"]]))
         elif key in (ord("h"),ord("H")):
             if not allow_changes:
                 scroll_screen(win,"INDIE · DRY-RUN","Hub bloqueado em dry-run.")
@@ -1243,6 +1251,7 @@ def indie_screen(win, st, allow_changes=True):
             curses.endwin()
             try:
                 argv=[sys.executable,str(LOCAL.parent/"darfinos_indie.py"),action,*sorted(selected)]
+                if use_aur: argv.append("--aur")
                 if action=="install": argv.append("--apply")
                 result=subprocess.run(argv,check=False)
                 print("\nCódigo:",result.returncode)

@@ -8,6 +8,7 @@
     "Indie",
     "Ricing",
     "Tweaks",
+    "Gaming",
     "MCP"
   ],
   "tools": [
@@ -1700,6 +1701,180 @@
       ],
       "requires": [],
       "note": "CLI mcp; somente leitura e planos."
+    },
+    {
+      "id": "lsfg-vk",
+      "title": "LSFG-VK + interface Qt6",
+      "description": "Geração de quadros Vulkan com perfis por jogo",
+      "group": "Gaming",
+      "arch": [
+        "lsfg-vk",
+        "lsfg-vk-bin"
+      ],
+      "termux": [],
+      "aur": [
+        "lsfg-vk-bin",
+        "lsfg-vk"
+      ],
+      "upstream": "https://lsfg-vk.dev/docs/installation/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Necessita Lossless Scaling adquirido no Steam e branch lsfg-vk. Não instala DLL proprietária nem ativa a camada globalmente.",
+      "extra_arch": [
+        "qt6-base",
+        "qt6-declarative"
+      ]
+    },
+    {
+      "id": "gamescope",
+      "title": "Gamescope",
+      "description": "Microcompositor para jogos",
+      "group": "Gaming",
+      "arch": [
+        "gamescope"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/ValveSoftware/gamescope",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Sessão por jogo; não substituir compositor global."
+    },
+    {
+      "id": "mangohud",
+      "title": "MangoHud",
+      "description": "Overlay de FPS e métricas",
+      "group": "Gaming",
+      "arch": [
+        "mangohud"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/flightlessmango/MangoHud",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Já faz parte de gaming; instalação idempotente."
+    },
+    {
+      "id": "goverlay",
+      "title": "GOverlay",
+      "description": "Interface para MangoHud e ajustes de jogos",
+      "group": "Gaming",
+      "arch": [
+        "goverlay"
+      ],
+      "termux": [],
+      "aur": [
+        "goverlay"
+      ],
+      "upstream": "https://github.com/benjamimgois/goverlay",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Evite ativar duas integrações de frame generation no mesmo jogo."
+    },
+    {
+      "id": "protonup-qt",
+      "title": "ProtonUp-Qt",
+      "description": "Gerenciador gráfico de versões de Proton",
+      "group": "Gaming",
+      "arch": [
+        "protonup-qt"
+      ],
+      "termux": [],
+      "aur": [
+        "protonup-qt"
+      ],
+      "upstream": "https://github.com/DavidoTek/ProtonUp-Qt",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Escolha versões manualmente; não altera Steam automaticamente."
+    },
+    {
+      "id": "lutris",
+      "title": "Lutris",
+      "description": "Biblioteca de jogos e runners",
+      "group": "Gaming",
+      "arch": [
+        "lutris"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://lutris.net/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Não instala jogos nem executa scripts de terceiros por padrão."
+    },
+    {
+      "id": "heroic",
+      "title": "Heroic Games Launcher",
+      "description": "Launcher alternativo de lojas",
+      "group": "Gaming",
+      "arch": [
+        "heroic-games-launcher"
+      ],
+      "termux": [],
+      "aur": [
+        "heroic-games-launcher-bin"
+      ],
+      "upstream": "https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Login e instalação dos jogos ficam no aplicativo."
+    },
+    {
+      "id": "vulkan-tools",
+      "title": "Vulkan Tools",
+      "description": "Diagnóstico de suporte Vulkan",
+      "group": "Gaming",
+      "arch": [
+        "vulkan-tools"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/KhronosGroup/Vulkan-Tools",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Não troca drivers; vulkaninfo --summary para inspeção."
     }
   ]
 }

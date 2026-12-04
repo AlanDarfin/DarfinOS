@@ -19,9 +19,9 @@ SUPPORTED = {"arch", "cachyos", "omarchy", "termux"}
 TOKEN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.+@-]{0,99}$")
 TASKS = {"system-report": "daily", "updates": "daily", "storage": "weekly", "backup": "weekly"}
 GUIDES = {
-    "dotfiles-sync": "Revisar git status e diff; sincronização remota exige autorização.",
-    "game-pause": "Selecionar serviços e implementar restauração antes de ativar.",
-    "theme-switch": "Usar Oficina de Temas; troca agendada ainda experimental.",
+    "dotfiles-sync": "dotfiles-sync REPO pull|push --apply; confirmação local.",
+    "game-pause": "game run --service SERVICO --apply -- JOGO; game recover --apply.",
+    "theme-switch": "theme-select TEMA --night TEMA --apply; theme-hook enable --apply."
 }
 
 
@@ -49,8 +49,9 @@ def catalog(path=None):
                 or item["mode"] not in ("package", "guide", "builtin") or not set(item["distros"]) <= SUPPORTED):
             raise ValueError("Entrada inválida")
         seen.add(item["id"])
-        for key in ("arch", "termux", "aur", "requires"):
-            if not isinstance(item[key], list) or any(not TOKEN.fullmatch(x) for x in item[key]):
+        for key in ("arch", "termux", "aur", "requires", "extra_arch"):
+            values = item.get(key, [])
+            if not isinstance(values, list) or any(not isinstance(x,str) or not TOKEN.fullmatch(x) for x in values):
                 raise ValueError("Identificador inválido")
     return data
 
@@ -104,7 +105,9 @@ def plan(ids, platform=None, aur=False):
             candidates = [(native, x) for x in item["termux" if platform == "termux" else "arch"]]
             if helper:
                 candidates += [(helper, x) for x in item["aur"]]
-            found = next(((m,p) for m,p in candidates if p in local), None)
+            # Detect an installed AUR variant even without granting AUR network access.
+            installed_candidates = candidates + ([(native,p) for p in item["aur"]] if platform != "termux" else [])
+            found = next(((m,p) for m,p in installed_candidates if p in local), None)
             if found:
                 row.update(status="installed", manager=found[0], package=found[1])
             else:
@@ -117,6 +120,18 @@ def plan(ids, platform=None, aur=False):
                         break
                 if row["status"] == "unavailable":
                     row["reason"] = "Candidato não encontrado nas fontes consultadas."
+        if row["status"] in ("ready","installed") and platform != "termux":
+            dependencies = []
+            for dependency in item.get("extra_arch", []):
+                if dependency in local:
+                    continue
+                key=("pacman",dependency)
+                if key not in cache: cache[key]=available(*key)
+                if not cache[key]:
+                    row.update(status="unavailable",reason="Dependência gráfica indisponível: "+dependency)
+                    break
+                dependencies.append(dependency)
+            row["dependencies"]=dependencies
         rows.append(row)
     return {"distribution": platform, "aur_opt_in": bool(helper), "items": rows,
             "note": "Plano local; não atualizar índices, instalar ou ativar serviços automaticamente."}
@@ -128,6 +143,10 @@ def commands(report):
         raise ValueError("Plano contém itens manuais, bloqueados ou indisponíveis.")
     groups = {}
     for x in report["items"]:
+        for dependency in x.get("dependencies",[]):
+            if platform=="termux" or not TOKEN.fullmatch(dependency):
+                raise ValueError("Dependência inválida")
+            groups.setdefault("pacman",[]).append(dependency)
         if x["status"] != "ready":
             continue
         m,p = x["manager"],x["package"]
