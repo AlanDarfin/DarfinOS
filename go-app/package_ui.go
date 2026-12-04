@@ -37,12 +37,14 @@ func nativePackagePlan(kind string,ids []string)planMsg{
  return planMsg{plan:out}
 }
 func packagesCLI(args []string)int{
- if len(args)==0||args[0]=="help"{fmt.Println("darfinos packages readiness | authorize-capabilities | config | search [texto] | installed [texto] | plan install REPO/PACOTE... | plan upgrade | plan remove PACOTE...");return 0}
+ if len(args)==0||args[0]=="help"{fmt.Println("darfinos packages readiness | authorize-capabilities | review-authorized TOKEN MODE [PACOTES...] | config | search [texto] | installed [texto] | plan install REPO/PACOTE... | plan upgrade | plan remove PACOTE...");return 0}
  s:=packages.New();ctx,cancel:=context.WithTimeout(context.Background(),3*time.Minute);defer cancel()
  var v any;var e error
  switch args[0]{
  case "readiness":if len(args)!=1{return 2};v=transactions.Inspect()
  case "authorize-capabilities":if len(args)!=1{return 2};v,e=transactions.AuthorizeCapabilities(ctx)
+ case "review-authorized":
+  if len(args)<3{return 2};p,err:=s.Preview(ctx,packages.Mode(args[2]),args[3:]);if err!=nil{e=err;break};if args[1]!=p.Token{e=transactions.ErrReview;break};v,e=transactions.AuthorizeSystemReview(ctx,p)
  case "config":if len(args)!=1{return 2};v,e=s.Config(ctx)
  case "search","installed":
   mode:=packages.Install;if args[0]=="installed"{mode=packages.Remove};v,e=s.Search(ctx,mode,strings.Join(args[1:]," "))
@@ -50,6 +52,6 @@ func packagesCLI(args []string)int{
   if len(args)<2{return 2};v,e=s.Preview(ctx,packages.Mode(args[1]),args[2:])
  default:fmt.Fprintln(os.Stderr,"Somente consulta e prévia; execução não homologada.");return 2
  }
- if e!=nil{fmt.Fprintln(os.Stderr,safeText(e.Error()));return 1}
+ if e!=nil{if args[0]=="review-authorized"||args[0]=="authorize-capabilities"{fmt.Fprintln(os.Stderr,transactions.SafeDiagnostic(e))}else{fmt.Fprintln(os.Stderr,safeText(e.Error()))};return 1}
  if e=json.NewEncoder(os.Stdout).Encode(v);e!=nil{return 1};return 0
 }
