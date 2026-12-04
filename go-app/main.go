@@ -126,7 +126,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
  case tea.MouseMsg:
-  if m.busy { return m,nil }; switch v.Button { case tea.MouseButtonWheelUp: if m.viewing { m.offset=max(0,m.offset-3) } else { m.cursor=max(0,m.cursor-3) }; case tea.MouseButtonWheelDown: if m.viewing { m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+3) } else { m.cursor=min(len(m.items)-1,m.cursor+3) }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && !m.viewing { start:=3; if m.prefs.compact(m.width,m.height) { start=1 }; index:=m.top+v.Y-start; if v.Y>=start && index<len(m.items) && index<m.top+m.pageSize() { m.cursor=index; return m.Update(tea.KeyMsg{Type:tea.KeyEnter}) } } }
+  if m.busy || m.height<4 || m.width<16 { return m,nil }; switch v.Button { case tea.MouseButtonWheelUp: if m.viewing { m.offset=max(0,m.offset-3) } else { m.cursor=max(0,m.cursor-3) }; case tea.MouseButtonWheelDown: if m.viewing { m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+3) } else { m.cursor=min(len(m.items)-1,m.cursor+3) }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && !m.viewing { start:=3; if m.prefs.compact(m.width,m.height) { start=1 }; index:=m.top+v.Y-start; if v.Y>=start && index<len(m.items) && index<m.top+m.pageSize() { m.cursor=index; return m.Update(tea.KeyMsg{Type:tea.KeyEnter}) } } }
  case result:
   m.busy=false
   m.output=v.text
@@ -138,6 +138,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
   key:=v.String()
   if key=="ctrl+c" || key=="q" { return m,tea.Quit }
   if m.busy { return m,nil }
+  if m.height<4 || m.width<16 { return m,nil }
   if m.viewing {
    switch key {
    case "esc","backspace": m.viewing=false; m.output=""
