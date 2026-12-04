@@ -8,6 +8,7 @@ import (
  "strings"
  "time"
  "github.com/AlanDarfin/DarfinOS/go-app/internal/packages"
+ "github.com/AlanDarfin/DarfinOS/go-app/internal/transactions"
 )
 func isPackageKind(k string)bool{return k=="native-packages"||k=="native-removal"}
 func packageMode(k string)packages.Mode{if k=="native-removal"{return packages.Remove};return packages.Install}
@@ -25,7 +26,7 @@ func nativePackagePlan(kind string,ids []string)planMsg{
  ctx,cancel:=context.WithTimeout(context.Background(),3*time.Minute);defer cancel()
  mode:=packageMode(kind);if kind=="native-packages"&&len(ids)==1&&ids[0]=="@upgrade"{mode=packages.Upgrade;ids=nil}
  p,e:=packages.New().Preview(ctx,mode,ids);if e!=nil{return planMsg{err:e}}
- out:=modulePlan{Schema:p.Schema,Distribution:p.Distribution,Requested:p.Targets,Token:p.Token,Denied:p.Denied,Packages:map[string][]string{},Warnings:map[string]string{},Note:"Modo: "+string(p.Mode)+"\n"+p.Privilege+"\nRisco: "+p.Risk+"\nRecuperação: "+p.Recovery+"\n"+strings.Join(p.Warnings,"\n")}
+ out:=modulePlan{Schema:p.Schema,Distribution:p.Distribution,Requested:p.Targets,Token:p.Token,Denied:p.Denied,Packages:map[string][]string{},Warnings:map[string]string{},Note:"Execução: "+transactions.Inspect().Reason+"\nModo: "+string(p.Mode)+"\n"+p.Privilege+"\nRisco: "+p.Risk+"\nRecuperação: "+p.Recovery+"\n"+strings.Join(p.Warnings,"\n")}
  for _,r:=range p.Changes{
   id:=r.Repository+"/"+r.Name;out.Steps=append(out.Steps,id);reason:="dependência ou atualização";if r.Requested{reason="selecionado"}
   old,newv:=r.Before,r.After;if old==""{old="não instalado"};if newv==""{newv="remover"}
@@ -36,10 +37,11 @@ func nativePackagePlan(kind string,ids []string)planMsg{
  return planMsg{plan:out}
 }
 func packagesCLI(args []string)int{
- if len(args)==0||args[0]=="help"{fmt.Println("darfinos packages search [texto] | installed [texto] | plan install REPO/PACOTE... | plan upgrade | plan remove PACOTE...");return 0}
+ if len(args)==0||args[0]=="help"{fmt.Println("darfinos packages readiness | search [texto] | installed [texto] | plan install REPO/PACOTE... | plan upgrade | plan remove PACOTE...");return 0}
  s:=packages.New();ctx,cancel:=context.WithTimeout(context.Background(),3*time.Minute);defer cancel()
  var v any;var e error
  switch args[0]{
+ case "readiness":if len(args)!=1{return 2};v=transactions.Inspect()
  case "search","installed":
   mode:=packages.Install;if args[0]=="installed"{mode=packages.Remove};v,e=s.Search(ctx,mode,strings.Join(args[1:]," "))
  case "plan":

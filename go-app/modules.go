@@ -164,7 +164,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "enter":
     if m.plan!=nil {
      if m.plan.Denied!="" { m.notice=m.plan.Denied; return m,nil,false }
-     m.notice="Indisponível nesta fatia: plano legado somente leitura. Use Instalador / presets nativos."
+     if isPackageKind(m.kind){m.notice="Executor de pacotes não homologado; nenhuma alteração executada."}else{m.notice="Indisponível nesta fatia: plano legado somente leitura. Use Instalador / presets nativos."}
      return m,nil,false
     }
    }
