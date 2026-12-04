@@ -275,3 +275,7 @@ Base #46 2ea87e1f. Falha histórica de XFixes: [job 145363873388](https://github
 ## Integração da suíte · dezembro 2026
 
 PRs #34–49 reunidos preservando os commits originais. CI integrado e da main exigido antes da publicação. Homologação física/VM ainda não comprovada. Helper experimental somente revalidação; nenhuma operação de commit no host. A release de desenvolvimento não implica canal estável.
+
+## Homologação e release 0.1.0
+
+Em 04/12/2026 o mantenedor informou que a homologação foi concluída com sucesso e autorizou release regular. Evidência reportada pelo mantenedor, sem logs independentes anexados. A publicação exige CI completo no SHA da main. O helper continua somente leitura; canal Ed25519 independente não provisionado. Não há backend produtivo de commit.

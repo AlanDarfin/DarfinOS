@@ -108,3 +108,13 @@ class UpdateTests(unittest.TestCase):
             d=Path(temp)
             with patch.object(u.shutil,"which",return_value="/bin/test"):
                 with self.assertRaises(ValueError): u.bootstrap(d/"data",d/"config",d/"bin/darfinos")
+
+    def test_attested_channel_includes_regular_suite_release(self):
+        from unittest.mock import patch
+        assets=[{"name":"darfinos-preview-linux-amd64.json"}]
+        releases=[{"tag_name":"v0.1.1","draft":False,"prerelease":False,"assets":assets},
+                  {"tag_name":"v0.1.0","draft":True,"prerelease":False,"assets":assets},
+                  {"tag_name":"v0.1.0","draft":False,"prerelease":False,"assets":assets}]
+        with patch.object(u.urllib.request,"urlopen",return_value=io.BytesIO(json.dumps(releases).encode())):
+            self.assertEqual(u.preview_base("linux-amd64"),"https://github.com/AlanDarfin/DarfinOS/releases/download/v0.1.0/")
+        # Discovery does not relax the attestation verification in verified_preview.

@@ -22,9 +22,9 @@
 
 ---
 
-## DarfinOS App (prévia Go)
+## DarfinOS Suite (Go)
 
-O novo aplicativo permanente usa Go + Bubble Tea e o backend Python/Bash existente. Oferece módulos pesquisáveis, catálogo Indie, perfis de desktop, recomendações adaptativas, temas e navegação compacta para Termux. É uma **prévia de desenvolvimento**, não uma release estável.
+O novo aplicativo permanente usa Go + Bubble Tea e o backend Python/Bash existente. Oferece módulos pesquisáveis, catálogo Indie, perfis de desktop, recomendações adaptativas, temas e navegação compacta para Termux. A primeira release regular é 0.1.0. Operações de pacotes no host permanecem somente prévia.
 
 ```bash
 git clone https://github.com/AlanDarfin/DarfinOS.git

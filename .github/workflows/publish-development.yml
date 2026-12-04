@@ -1,4 +1,4 @@
-name: DarfinOS · Development preview
+name: DarfinOS · Tested release
 
 on:
   workflow_run:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Tested prerelease (never stable)
+    name: Tested distribution release
     if: >-
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
@@ -90,6 +90,11 @@ jobs:
         run: |
           set -euo pipefail
           version="0.1.0-rc${GITHUB_RUN_NUMBER}"
+          if ! gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # One initial normal release, explicitly approved by the maintainer.
+            # Subsequent builds remain prereleases; do not overwrite v0.1.0.
+            version="0.1.0"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           bash scripts/package_release.sh "$version"
           (cd dist && sha256sum -c "darfinos-$version.tar.gz.sha256")
@@ -111,18 +116,30 @@ jobs:
           done
           (cd dist && sha256sum darfinos-app-*.tar.gz darfinos-preview-*.json > SHA256SUMS)
 
-      - name: Publish clearly labeled GitHub prerelease
+      - name: Publish tested GitHub release
         env:
           VERSION: ${{ steps.package.outputs.version }}
         run: |
           set -euo pipefail
           tag="v$VERSION"
           test "$(git rev-parse HEAD)" = "$COMMIT_SHA"
+          # Never publish a superseded main revision as the first normal release.
+          flags=(--prerelease --latest=false)
+          title="DarfinOS $VERSION · Development preview"
+          notes="Development candidate at commit $COMMIT_SHA."
+          if [[ "$VERSION" == "0.1.0" ]]; then
+            current="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+            test "$current" = "$COMMIT_SHA"
+            flags=(--latest)
+            title="DarfinOS 0.1.0 · Suite"
+            notes="First regular DarfinOS Suite release at commit $COMMIT_SHA. Manual homologation reported successful by the maintainer on 2026-12-04; independent VM logs were not supplied."
+          fi
+          notes="$notes Offline suite, Go tests, Arch X11 smoke, native laboratories and four binary builds passed for the same commit. Linux and Android amd64/arm64 binaries use verified GitHub/Sigstore provenance. Opt-in attested updates still use the preview-channel mechanism; the separate Ed25519 stable update key is not provisioned. Darsh and Workspace native; native package planning and experimental Polkit review are read-only. Privileged host package commit is not implemented. The experimental helper is not automatically installed. No ISO is provided."
           gh release create "$tag" \
             "dist/darfinos-$VERSION.tar.gz" \
             "dist/darfinos-$VERSION.tar.gz.sha256" \
             dist/darfinos-app-*.tar.gz dist/darfinos-preview-*.json dist/PKGBUILD-* dist/SHA256SUMS \
             --target "$COMMIT_SHA" \
-            --title "DarfinOS $VERSION · Development preview" \
-            --notes "Tested development candidate at commit $COMMIT_SHA. NOT a stable release. The offline suite, Go tests, Arch container smoke and all four binary builds passed on the same commit. Linux and Android amd64/arm64 are development binaries with verified GitHub/Sigstore provenance. Opt-in preview updates require GitHub CLI attestation verification; the independent Ed25519 stable channel is not provisioned. Real Termux and graphical VM/recovery testing are pending. Verify SHA256; checksums are not signatures. Darsh and Workspace native, package preview and experimental Polkit review. No privileged package commit on the host. Experimental helper is not automatically installed; physical VM homologation remains pending. No ISO is provided." \
-            --prerelease
+            --title "$title" \
+            --notes "$notes" \
+            "${flags[@]}"

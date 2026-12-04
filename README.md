@@ -19,9 +19,9 @@
 
 ---
 
-## DarfinOS App (Go preview)
+## DarfinOS Suite (Go)
 
-The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. This is a **development preview**, not a stable release.
+The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. The first regular release is 0.1.0. Native package execution on the host remains preview-only.
 
 ```bash
 git clone https://github.com/AlanDarfin/DarfinOS.git
@@ -41,7 +41,7 @@ DarfinOS is my opinionated **Arch Linux post-installation and customization tool
 
 Think of it as a very personal collection of Linux preferences. My Arch, my ideas, my rules. The installer asks which modules to run instead of assuming you want everything installed. The original technologies are independent projects, and each deserves proper credit.
 
-DarfinOS is still in development. Automated tests cover Python/Bash behavior and a safe Arch container, but **full graphical installation, reboot and recovery remain unverified in a disposable VM**. There is no stable release yet.
+DarfinOS is still in development. Automated tests cover Python/Bash behavior and a safe Arch container, but **full graphical installation, reboot and recovery remain unverified in a disposable VM**. Manual homologation was reported successful by the maintainer on December 4, 2026. Independent VM logs were not provided. The Ed25519 update channel remains unprovisioned.
 
 ## Language / Idioma
 

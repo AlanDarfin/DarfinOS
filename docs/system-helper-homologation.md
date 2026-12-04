@@ -59,7 +59,8 @@ O Enter/A não pode iniciar commit. Nenhum resultado é autorização para muta�
 ## Evidência e portão de lançamento
 Salvar SHA, saída de readiness, resultados dos casos, códigos de saída e hashes
 antes/depois (não publicar senhas, chaves, caminhos privados ou configuração).
-A aprovação desta matriz permite lançar **somente a versão de prévia**, após
-integração e CI final; não libera o commit. Homologação de operações reais,
+O mantenedor relatou homologação bem-sucedida em 04/12/2026 e autorizou
+release regular 0.1.0. Os logs independentes das VMs não foram fornecidos.
+A release regular inclui operações de pacotes somente em prévia; não libera o commit. Homologação de operações reais,
 incluindo assinaturas, provedores, lock, cancelamento e recuperação, requer
 um backend produtivo separado e teste de mutação em snapshot descartável.
