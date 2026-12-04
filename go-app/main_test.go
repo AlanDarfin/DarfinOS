@@ -9,7 +9,7 @@ import (
 func TestRoutes(t *testing.T) {
  for _,mobile:=range []bool{false,true} {
   found:=false
-  for _,r:=range routes(mobile) { if r.args[0]=="mobile-home" { found=true } }
+  for _,r:=range routes(mobile) { if len(r.args)>0 && r.args[0]=="mobile-home" { found=true } }
   if found!=mobile { t.Fatal("mobile route mismatch") }
  }
 }
