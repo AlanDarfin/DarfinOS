@@ -72,3 +72,11 @@ Base #46 2ea87e1f; X11 #47 e Darsh #45 separados. Novo executável compilado cmd
 ## Etapa 14 — sessão de revalidação privilegiada
 
 Base #48 fb74eb6. Protocolo DF-PROD-REVIEW-1: nonce aleatório, UID autenticado, modo/alvos, digest da prévia estruturada, snapshot da configuração e inventário, prazo e binding da sessão. Helper recalcula a prévia com as consultas fixas existentes, verifica a confirmação da mesma sessão e recalcula antes da resposta verified-preview. Nenhum commit ou lock retido; confirmação não é uma autorização reutilizável. Ação Polkit separada da consulta de capacidades, auth_admin sem cache, sem agente textual; CLI exige token da prévia local, TUI exige leitura até o final e H. Cancelamento seguro somente porque não há mutação. Pacote experimental 0.2.0. CI novo pendente, VM pendente, não publicado. Não equivale a homologar commit produtivo; esse exige backend libalpm de produção e política completa, revisão retida, assinaturas, dependências, lock, verificação, recuperação e auditoria em VMs. Consulte system-helper-homologation.md.
+
+## Limite da etapa Darsh / workspace
+
+Base DF4 #44 `2e1b703ad69277f8e608257359e4015624465164`: [job 145378105690](https://github.com/AlanDarfin/DarfinOS/actions/runs/47429315636/job/145378105690) executou TestHeldTransactionLab e TestHeldIPCRealLab (PASS, sem skip). Evidência histórica de CI, não homologação em VM. Nesta fatia somente workspace; sem alteração no protocolo, coordenador, worker ou X11. Diagnóstico tipado, EOF antes/depois do commit, lock próprio e estado incerto serão tratados em alteração independente. O helper produtivo compilado e gerenciado pelo sistema com Polkit real continua bloqueado até testes em VMs Arch/CachyOS; host somente prévia. Estado: DF4 implementado na branch e aprovado no CI histórico; VM pendente; não publicado.
+
+## Integração da suíte · dezembro 2026
+
+PRs #34–49 reunidos preservando os commits originais. CI integrado e da main exigido antes da publicação. Homologação física/VM ainda não comprovada. Helper experimental somente revalidação; nenhuma operação de commit no host. A release de desenvolvimento não implica canal estável.

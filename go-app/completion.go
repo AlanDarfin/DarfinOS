@@ -6,12 +6,14 @@ import (
 const bashCompletion = `_darfinos_complete() {
   local cur="${COMP_WORDS[COMP_CWORD]}" words=""
   case "${COMP_WORDS[1]}" in
+    darsh) words="start status install uninstall help --minimal --plain --no-history --confirm" ;;
+    workspace) words="list search git obsidian help" ;;
     update) words="check install rollback pause resume" ;;
     ui) words="theme layout icons" ;;
     performance) words="list plan apply game energy" ;;
     integrate) words="desktop bash fish zsh" ;;
     completion) words="bash fish zsh" ;;
-    *) words="doctor suite indie control recommended performance ui update completion integrate darsh obsidian tui legacy" ;;
+    *) words="doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian tui legacy" ;;
   esac
   if (( COMP_CWORD == 3 )); then
     case "${COMP_WORDS[1]} ${COMP_WORDS[2]}" in
@@ -26,7 +28,9 @@ const bashCompletion = `_darfinos_complete() {
 }
 complete -F _darfinos_complete darfinos
 `
-const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate darsh obsidian tui legacy'
+const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian tui legacy'
+complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
+complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons'
 complete -c darfinos -f -n '__fish_seen_subcommand_from icons' -a 'nerd ascii off'
@@ -36,9 +40,11 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from completion integrate' -a
 const zshCompletion = `#compdef darfinos
 _darfinos() {
   if (( CURRENT == 2 )); then
-    _values 'command' doctor suite indie control recommended performance ui update completion integrate darsh obsidian tui legacy
+    _values 'command' doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian tui legacy
   else
     case "$words[2]" in
+      darsh) _values 'Darsh' start status install uninstall help --minimal --plain --no-history --confirm ;;
+      workspace) _values 'Workspace' list search git obsidian help ;;
       update) _values 'action' check install rollback pause resume ;;
       ui) _values 'preference' theme layout icons nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
       performance) _values 'profile' list plan apply game energy balanced gaming laptop workstation minimal performance power-saver ;;

@@ -259,3 +259,19 @@ Base #46 2ea87e1f, branch independente de X11 e Darsh. Implementado: executável
 ## Etapa 14 — sessão privilegiada de revisão
 
 Implementado na branch independente de X11, base #48 fb74eb6: sessão de revalidação somente leitura, autorização Polkit específica, vínculo à prévia e à identidade, CLI/TUI, pacote experimental e matriz de homologação. CI novo pendente; VM pendente; não publicado. Sem commit produtivo; não confundir verified-preview com transação verificada.
+
+## Darsh — etapa independente
+
+Base #44 2e1b703a integralmente aprovada; motor transacional congelado, execução de host ainda bloqueada. Darsh: lançamento nativo Go, status e perfis, launcher opt-in e remoção protegida, histórico privado. Workspace e PTY embutido ainda pendentes. Não mesclar/publicar.
+
+## Darsh / workspace — fatia de navegação
+
+Base exata `d915a7e8abd0aa09c5227601c238d9fa7ecd2cec` (#45), checks Darsh [47430450073](https://github.com/AlanDarfin/DarfinOS/actions/runs/47430450073) e Go [47430449886](https://github.com/AlanDarfin/DarfinOS/actions/runs/47430449886) aprovados na base, não nesta alteração. Implementado na branch: navegador Bubble Tea e CLI com motor Go compartilhado, busca limitada por nome sem seguir links simbólicos, indicação de projetos Git, status sem locks opcionais e detecção de registro Obsidian sem execução. Catálogo legado de ferramentas segue disponível em rota própria. Sem terminal/editor embutido, sem execução de arquivos, sem worker privilegiado. CI desta alteração pendente; VM Arch/CachyOS e Android físico não homologados; não publicado. Testes físicos adicionais de Darsh ficam a cargo do usuário. Não mesclar/publicar.
+
+## Etapa 12 — X11 independente
+
+Base #46 2ea87e1f. Falha histórica de XFixes: [job 145363873388](https://github.com/AlanDarfin/DarfinOS/actions/runs/47425233887/job/145363873388), NULL pointer access em check_cursor barra. Implementado: leitura segura do ponteiro, readiness de Xvfb/i3/Polybar/Xresources/XSETTINGS com prazo, diagnóstico de geometria e artefatos de falha, teste de rejeição de altura errada e amostras nulas. Asserções de altura 28/32/28/29 e igualdade de pixels permanecem; nenhum skip. CI novo pendente; VM pendente; não publicado. Não é alteração do worker; reprodução do timeout histórico de altura ainda não confirmada.
+
+## Integração da suíte · dezembro 2026
+
+PRs #34–49 reunidos preservando os commits originais. CI integrado e da main exigido antes da publicação. Homologação física/VM ainda não comprovada. Helper experimental somente revalidação; nenhuma operação de commit no host. A release de desenvolvimento não implica canal estável.

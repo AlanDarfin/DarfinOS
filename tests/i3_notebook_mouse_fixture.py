@@ -23,16 +23,32 @@ def cursor_hash():
     fixes.XFixesGetCursorImage.restype = ctypes.POINTER(CursorImage)
     conn = x11.XOpenDisplay(None)
     if not conn:
+        print("cursor: XOpenDisplay indisponível", file=sys.stderr)
         return 1
-    image = fixes.XFixesGetCursorImage(conn)
+    image = None
     try:
-        data = image.contents
-        pixels = ctypes.string_at(data.pixels, data.width * data.height * ctypes.sizeof(ctypes.c_ulong))
-        print(f"{data.width}x{data.height}+{data.xhot}+{data.yhot} {hashlib.sha256(pixels).hexdigest()}")
+        image = fixes.XFixesGetCursorImage(conn)
+        stamp = cursor_stamp(image)
+        if stamp is None:
+            return 1
+        print(stamp)
+        return 0
     finally:
-        x11.XFree(image)
+        if image:
+            x11.XFree(image)
         x11.XCloseDisplay(conn)
-    return 0
+
+def cursor_stamp(image):
+    """A null image or pixel buffer is not a successful cursor sample."""
+    if not image:
+        print("cursor: XFixesGetCursorImage retornou NULL", file=sys.stderr)
+        return None
+    data = image.contents
+    if not data.pixels or not data.width or not data.height:
+        print("cursor: imagem sem pixels ou dimensões válidas", file=sys.stderr)
+        return None
+    pixels = ctypes.string_at(data.pixels, data.width * data.height * ctypes.sizeof(ctypes.c_ulong))
+    return f"{data.width}x{data.height}+{data.xhot}+{data.yhot} {hashlib.sha256(pixels).hexdigest()}"
 
 
 def app(path):
