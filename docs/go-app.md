@@ -153,3 +153,7 @@ A central Go abre com o instalador completo (TUI original) em primeiro lugar, pr
 ## Instalador completo: interface compacta
 
 A TUI clássica preserva a instalação, os presets, Labs, perfis, revisão, histórico e recuperação. Por padrão mostra apenas etapas compatíveis; ] alterna as bloqueadas, Tab alterna categorias e F filtra as marcadas. No Termux, os cinco módulos nativos recebem nomes e descrições próprias. A seleção é preservada ao filtrar. A tela principal funciona a partir de 36×14; algumas telas auxiliares ainda exigem mais espaço. A aparência segue a preferência de ícones do app (Nerd Font/ASCII/off, com caixas de seleção textuais como fallback). Nenhuma seleção é executada sem passar pela revisão e confirmação originais.
+
+## Darsh e instalação nativa (desenvolvimento)
+
+A primeira opção abre diretamente o seletor Bubble Tea; `darfinos tui` também abre essa tela. O seleciona presets nativos, com Termux/CachyOS/Omarchy pré-selecionados somente conforme ambiente; demais começam manuais. A prévia é revisada antes de executar. A execução interativa ainda usa o PTY clássico para sudo e prompts arbitrários. `darfinos legacy` continua disponível até a paridade completa. Darsh é o nome do novo perfil Bash do projeto.

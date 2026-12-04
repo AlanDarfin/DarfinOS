@@ -27,9 +27,19 @@ def state(ids=()):
 def catalog():
     st = state()
     legacy.load_package_preview(st, SCRIPT)
-    return {"schema": 1, "distribution": st.distribution,
-            "steps": [{"id": s.name, "title": legacy.step_title(s),
-                       "description": s.desc, "group": s.group,
+    from dataclasses import replace
+    presets = {"manual": []}
+    for name in legacy.PRESETS:
+        candidate = replace(st, selected=set())
+        try:
+            legacy.apply_preset(candidate, name)
+        except ValueError:
+            continue
+        presets[name] = sorted(candidate.selected)
+    initial = st.distribution if st.distribution in ("termux", "cachyos", "omarchy") else "manual"
+    return {"schema": 1, "distribution": st.distribution, "presets": presets, "defaultPreset": initial,
+            "steps": [{"id": s.name, "title": legacy.display_title(st, s),
+                       "description": " · ".join(x for x in legacy.display_explanation(st,s) if x), "group": s.group,
                        "dependencies": st.required_deps(s),
                        "packages": ["%s (%s)" % (name, manager)
                                     for manager, name in st.packages.get(s.name, [])],
@@ -55,7 +65,8 @@ def plan(ids):
                "warnings": {s: st.warnings[s] for s in names if s in st.warnings},
                "packages": {s: ["%s (%s)" % (name, manager)
                                  for manager, name in st.packages.get(s, [])] for s in names},
-               "note": "Prévia estática parcial. O Bash confirma e verifica condições reais."}
+               "note": "Prévia estática parcial. O Bash confirma e verifica condições reais.",
+               "commands": [__import__("shlex").join(cmd)]}
     payload["token"] = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     return payload, cmd
 
@@ -87,7 +98,10 @@ def main(argv=None):
                     raise ValueError("Instalação exige terminal interativo.")
                 print("Etapas:", ", ".join(value["steps"]))
                 if input("Executar este plano (pode pedir sudo)? [s/N]: ").strip().lower() not in ("s", "sim"):
-                    return 0
+                    return 1
+                checked, checked_cmd = plan(args.ids)
+                if checked["token"] != args.token or checked_cmd != cmd:
+                    raise ValueError("Plano mudou após confirmação.")
                 log = legacy.LOG_DIR / ("install-go-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".log")
                 journal, data = legacy.prepare_run(SCRIPT, value["steps"], log)
                 return legacy.stream_install_v4(cmd, value["steps"], log, journal, data)

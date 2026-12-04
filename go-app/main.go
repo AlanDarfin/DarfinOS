@@ -23,8 +23,7 @@ type route struct {
 
 func routes(mobile bool) []route {
  common := []route{
-  {"Instalador completo (TUI)", "DarfinOSInstallScript-TUI.py", []string{"--local"}, true},
-  {"Módulos e instalação", "", nil, false},
+  {"Instalador completo", "", nil, false},
   {"Visão geral", "darfinos_suite.py", []string{"doctor"}, false},
   {"Configurações recomendadas", "", []string{"recommended"}, false},
   {"Perfis de desempenho", "", []string{"performance"}, false},
@@ -118,7 +117,7 @@ type model struct {
  prefs uiPrefs
 }
 type recommendationsMsg struct { count int }
-func (m model) Init() tea.Cmd { if m.root=="" { return nil }; return func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} } }
+func (m model) Init() tea.Cmd { if m.modules!=nil {return loadCatalog(m.root,m.modules.kind)}; if m.root=="" { return nil }; return func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} } }
 func (m model) pageSize() int { if m.prefs.compact(m.width,m.height) { return max(1,m.height-4) }; return max(1,m.height-6) }
 func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
  if m.monitor!=nil {
@@ -174,7 +173,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
    r:=m.items[m.cursor]
    m.notice=""
    if r.file=="" && len(r.args)>0 && r.args[0]=="runs" { monitor:=newRunMonitor(m.width,m.height,m.prefs); m.monitor=&monitor; return m,monitor.refresh() }
-   if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 { child.kind=r.args[0] }; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
+   if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 { child.kind=r.args[0] }; child.defaultPreset=child.kind==""; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
    m.busy=true
    if r.interactive {
     return m,tea.ExecProcess(command(m.root,r),func(err error) tea.Msg { return exited{err} })
@@ -243,6 +242,7 @@ func run(args []string) int {
  root,err:=backendRoot()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
+ if len(args)==1 && args[0]=="tui" { child:=newModules(root,80,24);child.prefs=loadPrefs();child.defaultPreset=true; _,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,prefs:child.prefs,modules:&child},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil {fmt.Fprintln(os.Stderr,err);return 1};return 0 }
  if len(args)>0 {
   var r route
   switch args[0] {

@@ -21,6 +21,9 @@ type moduleCatalog struct {
  Schema int
  Distribution string
  Steps []moduleStep
+ Presets map[string][]string
+ DefaultPreset string
+ Note string
 }
 type modulePlan struct {
  Schema int
@@ -77,6 +80,8 @@ type moduleModel struct {
  editing,onlySelected,busy,showBlocked bool
  plan *modulePlan
  prefs uiPrefs
+ defaultPreset,presetMenu bool
+ presetIndex int
 }
 func newModules(root string,w,h int) moduleModel {
  return moduleModel{root:root,width:w,height:h,selected:map[string]bool{},busy:true,notice:"Carregando módulos..."}
@@ -119,23 +124,25 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
  case tea.MouseMsg:
-  if m.busy || m.editing || m.height<5 || m.width<16 { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
+  if m.busy || m.editing || m.presetMenu || m.height<5 || m.width<16 { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
  case catalogMsg:
   m.busy=false
-  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." { m.notice="" } }
+  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." { m.notice=v.catalog.Note } }
  case planMsg:
   m.busy=false; m.notice=""
   if v.err!=nil { m.notice=v.err.Error() } else { m.plan=&v.plan; m.offset=0 }
  case moduleExit:
   m.busy=false; m.plan=nil; m.offset=0
   if v.err!=nil { m.notice=v.err.Error() } else { m.notice="Processo encerrado; revise o inventário atualizado." }
-  if m.kind!="" { m.busy=true; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false }
+  m.busy=true; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false
  case tea.KeyMsg:
   k:=v.String()
   if k=="ctrl+c" { return m,tea.Quit,false }
   if m.busy { return m,nil,false }
   if m.height<5 || m.width<16 { if k=="esc" || k=="q" { return m,nil,true }; return m,nil,false }
-  if m.editing {
+  if m.presetMenu {
+   names:=m.presetNames();switch k {case "esc","backspace","q":m.presetMenu=false;case "up","k":m.presetIndex=max(0,m.presetIndex-1);case "down","j":m.presetIndex=max(0,min(len(names)-1,m.presetIndex+1));case "enter":if len(names)>0 {m.choosePreset(names[m.presetIndex]);m.presetMenu=false}}
+  } else if m.editing {
    switch k {
    case "esc","enter": m.editing=false
    case " ": if len(m.search)<200 { m.search+=" " }
@@ -173,7 +180,8 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "down","j": m.cursor++
    case "pgup": m.cursor-=m.page()
    case "pgdown": m.cursor+=m.page()
-   case "r": m.busy=true; m.notice="Atualizando inventário..."; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false
+   case "r": m.busy=true; m.notice="Atualizando inventário..."; return m,loadCatalog(m.root,m.kind),false
+   case "o": if m.kind=="" && len(m.catalog.Presets)>0 {m.presetMenu=true;m.presetIndex=0}
    case "tab": groups:=m.groups(); for i,g:=range groups { if g==m.group { m.group=groups[(i+1)%len(groups)]; break } }; m.cursor,m.top=0,0
    case "f": if m.kind!="" { m.statusFilter=(m.statusFilter+1)%3; m.cursor,m.top=0,0 }
    case " ":
@@ -224,7 +232,9 @@ func (m moduleModel) view() string {
  heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
  if m.height<5 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
- if m.plan!=nil || m.detail!="" {
+ if m.presetMenu {
+  b.WriteString(fit("Presets · Enter seleciona · Esc volta",w)+"\n"); names:=m.presetNames();start:=max(0,m.presetIndex-m.page()+1);for i:=start;i<min(len(names),start+m.page());i++ {line:=fit(m.prefs.cursorPrefix(i==m.presetIndex)+names[i]+fmt.Sprintf(" (%d)",len(m.catalog.Presets[names[i]])),w);if i==m.presetIndex {line=colors.selected().Render(line)};b.WriteString(line+"\n")}
+ } else if m.plan!=nil || m.detail!="" {
   lines:=m.detailLines()
   start:=min(m.offset,max(0,len(lines)-m.page()))
   for _,line:=range lines[start:min(len(lines),start+m.page())] { b.WriteString(fit(line,w)+"\n") }
@@ -246,7 +256,7 @@ func (m moduleModel) view() string {
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
  if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
- if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="Tab grupo · B bloqueados · N limpar · R atualizar"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
+ if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else if m.presetMenu {footer="↑↓ Enter · Esc"} else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="O presets · Tab grupo · B bloqueados · N limpar"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
  return b.String()
 }
 
@@ -257,6 +267,7 @@ func (m moduleModel) touchActions() []touchAction {
  runeKey:=func(r rune) tea.KeyMsg { return tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{r}} }
  if m.plan!=nil { if m.plan.Denied!="" { return []touchAction{back} };return []touchAction{{"Aplicar",enter},back} }
  if m.detail!="" { return []touchAction{back} }
+ if m.kind=="" && m.width>=45 {return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},{"Presets",runeKey('o')},back}}
  if m.width<32 { return []touchAction{{"Plano",enter},{"Busca",runeKey('/')},back} }
  return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},back}
 }
@@ -271,3 +282,6 @@ func (m moduleModel) touchKey(x int) (tea.KeyMsg,bool) {
  for i,a:=range actions { if x>=i*m.width/len(actions) && x<(i+1)*m.width/len(actions) { return a.key,true } }
  return tea.KeyMsg{},false
 }
+
+func (m moduleModel) presetNames() []string {names:=[]string{};for k:=range m.catalog.Presets {names=append(names,k)};sort.Strings(names);return names}
+func (m *moduleModel) choosePreset(name string) {ids,ok:=m.catalog.Presets[name];if !ok{return};m.selected=map[string]bool{};allowed:=map[string]bool{};for _,s:=range m.catalog.Steps {allowed[s.ID]=s.Blocked==""};for _,id:=range ids {if allowed[id] {m.selected[id]=true}};m.notice="Preset: "+name}

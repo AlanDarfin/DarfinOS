@@ -12,7 +12,7 @@ func TestReadableTermuxStatus(t *testing.T){
  if strings.Contains(s,"pacman"){t.Fatal("host-only tool",s)}
 }
 func TestCompleteInstallerFirst(t *testing.T){
- for _,mobile:=range []bool{true,false}{r:=routes(mobile)[0];if !r.interactive || r.file!="DarfinOSInstallScript-TUI.py"{t.Fatal(r)}}
+ for _,mobile:=range []bool{true,false}{r:=routes(mobile)[0];if r.interactive || r.file!="" || len(r.args)!=0{t.Fatal(r)}}
 }
 func TestReportHeading(t *testing.T){
  m:=model{width:50,height:15,viewing:true,reportTitle:"Diagnóstico",output:"SISTEMA"}
