@@ -789,7 +789,7 @@
         "termux"
       ],
       "requires": [],
-      "note": "CLI automata list, run, timer-plan."
+      "note": "automata list, run, schedule e disable; timers locais opt-in, Termux manual."
     },
     {
       "id": "ghostty",
@@ -1342,14 +1342,15 @@
       "termux": [],
       "aur": [],
       "upstream": "",
-      "mode": "guide",
+      "mode": "builtin",
       "distros": [
         "arch",
         "cachyos",
-        "omarchy"
+        "omarchy",
+        "termux"
       ],
       "requires": [],
-      "note": "Gruvbox existente na Oficina de Temas."
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview retro-hacker"
     },
     {
       "id": "monochrome",
@@ -1360,14 +1361,15 @@
       "termux": [],
       "aur": [],
       "upstream": "",
-      "mode": "guide",
+      "mode": "builtin",
       "distros": [
         "arch",
         "cachyos",
-        "omarchy"
+        "omarchy",
+        "termux"
       ],
       "requires": [],
-      "note": "Paleta proposta, aplicação global pendente."
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview monochrome"
     },
     {
       "id": "darfin-industrial",
@@ -1378,14 +1380,15 @@
       "termux": [],
       "aur": [],
       "upstream": "",
-      "mode": "guide",
+      "mode": "builtin",
       "distros": [
         "arch",
         "cachyos",
-        "omarchy"
+        "omarchy",
+        "termux"
       ],
       "requires": [],
-      "note": "Paleta DarfinOS existente; integração de tema pendente."
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview darfin-industrial"
     },
     {
       "id": "midnight",
@@ -1396,14 +1399,15 @@
       "termux": [],
       "aur": [],
       "upstream": "",
-      "mode": "guide",
+      "mode": "builtin",
       "distros": [
         "arch",
         "cachyos",
-        "omarchy"
+        "omarchy",
+        "termux"
       ],
       "requires": [],
-      "note": "Paleta proposta, aplicação global pendente."
+      "note": "Exportação isolada de Starship, Fish e Termux: python3 darfinos_indie.py theme preview midnight"
     },
     {
       "id": "ananicy",
@@ -1560,14 +1564,14 @@
       "termux": [],
       "aur": [],
       "upstream": "",
-      "mode": "guide",
+      "mode": "builtin",
       "distros": [
         "arch",
         "cachyos",
         "omarchy"
       ],
       "requires": [],
-      "note": "Somente inspeção: systemctl list-units --type=service."
+      "note": "python3 darfinos_indie.py diagnose services; não desativa serviços."
     },
     {
       "id": "boot-analyzer",
@@ -1578,14 +1582,14 @@
       "termux": [],
       "aur": [],
       "upstream": "",
-      "mode": "guide",
+      "mode": "builtin",
       "distros": [
         "arch",
         "cachyos",
         "omarchy"
       ],
       "requires": [],
-      "note": "Somente leitura: systemd-analyze time, blame, critical-chain."
+      "note": "python3 darfinos_indie.py diagnose boot; somente leitura."
     },
     {
       "id": "storage-analyzer",

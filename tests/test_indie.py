@@ -1,5 +1,8 @@
 import json
 import subprocess
+import tempfile
+from pathlib import Path
+import indie_extras as extras
 import unittest
 from unittest import mock
 import darfinos_indie as indie
@@ -43,7 +46,8 @@ class IndieTests(unittest.TestCase):
         result=indie.timer_plan("storage","weekly")
         self.assertIn("OnCalendar=weekly",result["timer"])
         self.assertNotIn("sudo",result["service"])
-        with self.assertRaises(ValueError): indie.timer_plan("backup")
+        self.assertIn("--scheduled",indie.timer_plan("backup")["service"])
+        with self.assertRaises(ValueError): indie.timer_plan("../bad")
 
     def test_mcp_readonly(self):
         self.assertIsNone(indie.rpc({"jsonrpc":"2.0","method":"notifications/initialized"}))
@@ -59,3 +63,31 @@ class IndieTests(unittest.TestCase):
         p=subprocess.run(["python3",str(indie.ROOT/"darfinos_indie.py"),"mcp"],input=json.dumps({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}})+"\n",capture_output=True,text=True,timeout=10)
         self.assertEqual(p.returncode,0,p.stderr)
         self.assertEqual(json.loads(p.stdout)["result"]["serverInfo"]["name"],"DarfinOS Indie")
+
+    def test_palettes(self):
+        for name in extras.PALETTES:
+            preview=extras.theme_preview(name)
+            self.assertEqual(set(preview["files"]),{"starship.toml","fish-colors.fish","colors.properties"})
+            self.assertIn("background=",preview["files"]["colors.properties"])
+        with self.assertRaises(ValueError): extras.theme_preview("../bad")
+
+    def test_foreign_files_and_symlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"unit"
+            path.write_text("foreign")
+            with self.assertRaises(ValueError): extras.write_managed(path,"new",extras.MARKER)
+            link=Path(tmp)/"link"
+            link.symlink_to(path)
+            with self.assertRaises(ValueError): extras.write_managed(link,"new",extras.MARKER)
+            self.assertEqual(path.read_text(),"foreign")
+
+    def test_schedule_preview_does_not_write_or_activate(self):
+        with mock.patch.object(indie,"safe_dir") as mkdir, mock.patch.object(extras.subprocess,"run") as run:
+            self.assertEqual(extras.schedule("storage","weekly",False),0)
+        mkdir.assert_not_called()
+        run.assert_not_called()
+
+    def test_diagnostics_block_termux(self):
+        with mock.patch.object(indie,"distro",return_value="termux"), mock.patch.object(indie,"query") as query:
+            with self.assertRaises(ValueError): extras.diagnose("services")
+        query.assert_not_called()

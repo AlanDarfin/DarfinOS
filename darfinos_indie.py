@@ -187,7 +187,7 @@ def safe_dir(path):
     return current
 
 
-def report(task):
+def report(task, scheduled=False):
     platform = distro()
     if platform not in SUPPORTED or task not in TASKS:
         raise ValueError("Ambiente ou tarefa não suportada")
@@ -199,10 +199,12 @@ def report(task):
     if task in ("system-report","storage"):
         disk = shutil.disk_usage(Path.home())
         return {"task":task,"distribution":platform,"total_bytes":disk.total,"used_bytes":disk.used,"free_bytes":disk.free}
-    if not confirm("BACKUP"):
+    if not scheduled and not confirm("BACKUP"):
         raise ValueError("Backup cancelado")
     root = safe_dir(Path.home()/".local/state/darfinos-indie/backups")
     root.chmod(0o700)
+    if len(list(root.glob("darfinos-config-*.tar.gz"))) >= 20:
+        raise ValueError("Limite de 20 backups; revise os arquivos manualmente.")
     files = [".config/darfinos/termux-starship.toml",".config/darfinos/termux-fastfetch.jsonc",
              ".config/fish/conf.d/darfinos.fish",".config/fish/conf.d/98-darfinos-mobile.fish",
              ".config/fish/themes/DarfinOS.theme",".termux/colors.properties"]
@@ -223,8 +225,10 @@ def report(task):
     return {"task":task,"distribution":platform,"archive":name,"files":count,"note":"Backup privado e limitado; não inclui toda a HOME nem restaura automaticamente."}
 
 
-def run_task(task):
-    data = report(task)
+def run_task(task, scheduled=False):
+    if os.geteuid() == 0:
+        raise ValueError('Execute automações como usuário comum')
+    data = report(task, scheduled)
     data["time"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     root = safe_dir(Path.home()/".local/state/darfinos-indie")
     root.chmod(0o700)
@@ -245,22 +249,22 @@ def unit_quote(value):
     return '"' + value.replace("\\","\\\\").replace('"','\\"').replace("%","%%").replace("$","$$") + '"'
 
 
-def timer_plan(task, frequency=None):
-    if task not in TASKS or task == "backup":
-        raise ValueError("Timer disponível apenas para relatórios; backup requer confirmação interativa.")
+def timer_plan(task, frequency=None, root=None):
+    if task not in TASKS:
+        raise ValueError("Automação desconhecida")
     frequency = frequency or TASKS[task]
     if frequency not in ("daily","weekly"):
         raise ValueError("Frequência inválida")
-    runner = unit_quote(str(ROOT/"darfinos_indie.py"))
+    runner = unit_quote(str((root or ROOT)/"darfinos_indie.py"))
     python = unit_quote(sys.executable)
-    service = "[Unit]\nDescription=DarfinOS report " + task + "\n[Service]\nType=oneshot\nExecStart=" + python+" "+runner+" automata run "+task+"\nUMask=0077\nNoNewPrivileges=yes\n"
+    service = "[Unit]\nDescription=DarfinOS report " + task + "\n[Service]\nType=oneshot\nExecStart=" + python+" "+runner+" automata run "+task+" --scheduled\nUMask=0077\nNoNewPrivileges=yes\n"
     timer = "[Unit]\nDescription=DarfinOS report timer\n[Timer]\nOnCalendar="+frequency+"\nPersistent=true\nRandomizedDelaySec=5m\n[Install]\nWantedBy=timers.target\n"
     return {"task":task,"frequency":frequency,"service":service,"timer":timer,
-            "note":"Prévia apenas. Requer checkout persistente e systemd --user; não funciona no Termux."}
+            "note":"Prévia de unidades systemd de usuário. Termux usa execução manual."}
 
 
 def task_list():
-    return {"tasks":TASKS,"guides":GUIDES,"note":"Execução manual; nenhuma automação ativa por padrão."}
+    return {"tasks":TASKS,"guides":GUIDES,"note":"Timers locais opt-in com automata schedule ID --apply; Termux manual. Nenhuma automação ativa por padrão."}
 
 
 TOOLS = {
@@ -297,7 +301,8 @@ def mcp_call(name,args):
             return item
         return {"executed":False,"plan":plan([item["id"]]),"local_command":"python3 darfinos_indie.py install "+item["id"]+" --apply"}
     if name == "darfinos_preview_theme":
-        return [x for x in filtered("Ricing") if x["mode"] == "guide"]
+        from indie_extras import PALETTES, theme_preview
+        return [{"name":name,"palette":theme_preview(name)["palette"]} for name in PALETTES]
     if name == "darfinos_manage_automation":
         return task_list()
     if name == "darfinos_rollback":
@@ -368,13 +373,31 @@ def main(argv=None):
         if name == "install":
             p.add_argument("--apply",action="store_true")
     sub.add_parser("mcp")
+    from indie_extras import PALETTES, theme_preview, theme_export, schedule, disable_timer, diagnose
+    di=sub.add_parser("diagnose")
+    di.add_argument("name",choices=("boot","services"))
+    th=sub.add_parser("theme").add_subparsers(dest="theme_action",required=True)
+    th.add_parser("list")
+    p=th.add_parser("preview")
+    p.add_argument("name",choices=PALETTES)
+    p=th.add_parser("export")
+    p.add_argument("name",choices=PALETTES)
+    p.add_argument("--apply",action="store_true")
     au = sub.add_parser("automata").add_subparsers(dest="action",required=True)
     au.add_parser("list")
     p = au.add_parser("run")
     p.add_argument("task",choices=TASKS)
+    p.add_argument("--scheduled",action="store_true",help=argparse.SUPPRESS)
     p = au.add_parser("timer-plan")
     p.add_argument("task",choices=TASKS)
     p.add_argument("--frequency",choices=("daily","weekly"))
+    p=au.add_parser("schedule")
+    p.add_argument("task",choices=TASKS)
+    p.add_argument("--frequency",choices=("daily","weekly"))
+    p.add_argument("--apply",action="store_true")
+    p=au.add_parser("disable")
+    p.add_argument("task",choices=TASKS)
+    p.add_argument("--apply",action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.cmd == "list":
@@ -385,10 +408,20 @@ def main(argv=None):
             return install(args.ids,args.aur,args.apply)
         elif args.cmd == "mcp":
             return mcp()
+        elif args.cmd == "diagnose":
+            value=diagnose(args.name)
+        elif args.cmd == "theme":
+            if args.theme_action=="list": value=list(PALETTES)
+            elif args.theme_action=="preview": value=theme_preview(args.name)
+            else: return theme_export(args.name,args.apply)
+        elif args.action == "schedule":
+            return schedule(args.task,args.frequency,args.apply)
+        elif args.action == "disable":
+            return disable_timer(args.task,args.apply)
         elif args.action == "list":
             value = task_list()
         elif args.action == "run":
-            value = run_task(args.task)
+            value = run_task(args.task,args.scheduled)
         else:
             value = timer_plan(args.task,args.frequency)
         print(json.dumps(value,ensure_ascii=False,indent=2))

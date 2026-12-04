@@ -39,3 +39,17 @@ Nove ferramentas de consulta e planos. Instalação, automações e rollback ret
 - Catálogo de pacotes e guias, TUI, CLI, relatórios e MCP inicial: implementados.
 - Templates de tema adicionais e integração nos menus i3/SonicDE; ativação segura de timers, histórico e rollback; ajustes de sistema específicos por distribuição; bootstrap dedicado e testes reais em Arch/CachyOS/Omarchy/Termux: pendentes.
 - A disponibilidade dos pacotes candidatos não foi verificada em todas as arquiteturas. Guias não equivalem à instalação; não habilitar serviços ou mudar sessões automaticamente. Não mesclar antes de CI.
+
+## Fase 2 · automações e paletas (substitui limitações iniciais)
+
+```bash
+python3 darfinos_indie.py automata schedule storage --frequency weekly --apply
+python3 darfinos_indie.py automata schedule backup --apply
+python3 darfinos_indie.py automata disable storage --apply
+python3 darfinos_indie.py diagnose boot
+python3 darfinos_indie.py diagnose services
+python3 darfinos_indie.py theme list
+python3 darfinos_indie.py theme export midnight --apply
+```
+
+Timers passam a ter ativação/desativação local com confirmação, snapshot persistente por hash, unidades próprias sem sudo. Backup automático, quando escolhido explicitamente, tem limite de 20 arquivos e não apaga nenhum. Termux continua manual. Relatório em diretório privado ~/.local/state/darfinos-indie. Quatro paletas exportam Starship, Fish e Termux em pasta própria, sem sobrescrever configuração atual. Diagnósticos de boot e serviços somente leitura. Integração visual global, dotfiles sync, pausa de serviços em jogos, histórico avançado, rollback de pacotes e validação real permanecem pendentes.
