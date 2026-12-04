@@ -1,6 +1,8 @@
 # Darsh — DarfinOS Shell. Opt-in Bash profile.
 # Adapted helper from psygreg/sloth-bash @ c8ff041033710298043e7c815a0292a1b6e79b99; see LICENSE.sloth-bash.
 [[ $- == *i* ]] || return 0
+[[ ${_DARSH_INITIALIZED:-} == 1 ]] && return 0
+_DARSH_INITIALIZED=1
 shopt -s autocd histappend
 HISTCONTROL=ignoreboth:erasedups
 HISTSIZE=10000
@@ -11,12 +13,11 @@ if [[ -n ${DARSH_HISTORY:-} && -f $DARSH_HISTORY && ! -L $DARSH_HISTORY && -O $D
   HISTFILE=$DARSH_HISTORY
 else
   unset HISTFILE
+  set +o history
 fi
 DARSH_PROFILE=${DARSH_PROFILE:-gruvbox}
 [[ ${NO_COLOR+x} || ${TERM:-dumb} == dumb ]] && DARSH_PROFILE=plain
-# Avoid reinitializing a profile when a user sources it twice.
-[[ ${_DARSH_INITIALIZED:-} == 1 ]] && return 0
-_DARSH_INITIALIZED=1
+if [[ $DARSH_PROFILE == plain ]]; then export NO_COLOR=1; fi
 export DARSH_ACTIVE=1
 alias ll='ls -alF'
 alias la='ls -A'
