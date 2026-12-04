@@ -13,6 +13,7 @@
 #include <signal.h>
 #include <poll.h>
 #include <errno.h>
+#include <time.h>
 static int hex(const char *s,size_t n){
  if(strlen(s)!=n)return 0;
  for(size_t i=0;i<n;i++)if(!((s[i]>='0'&&s[i]<='9')||(s[i]>='a'&&s[i]<='f')))return 0;
@@ -22,10 +23,15 @@ static int private_dir(const char *p){
  struct stat st;return lstat(p,&st)==0&&S_ISDIR(st.st_mode)&&st.st_uid==geteuid()&&!(st.st_mode&077);
 }
 static int line(char *buf,size_t n){
+ struct timespec start,now;
+ if(clock_gettime(CLOCK_MONOTONIC,&start)!=0)return -1;
  size_t len=0;
  while(len+1<n){
+  if(clock_gettime(CLOCK_MONOTONIC,&now)!=0)return -1;
+  long elapsed=(now.tv_sec-start.tv_sec)*1000L+(now.tv_nsec-start.tv_nsec)/1000000L;
+  if(elapsed>=130000)return 0;
   struct pollfd p={STDIN_FILENO,POLLIN,0};
-  int ready=poll(&p,1,130000);
+  int ready=poll(&p,1,(int)(130000-elapsed));
   if(ready<0&&errno==EINTR)continue;
   if(ready<=0)return 0;
   unsigned char ch;

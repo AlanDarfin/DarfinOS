@@ -21,6 +21,12 @@ func TestRealWorkerLab(t *testing.T){
  r:=New(w,j)
  p:=packages.Plan{Schema:1,Mode:packages.Remove,Targets:[]string{"darfinos-fixture"},Snapshot:strings.Repeat("a",64)}
  ctx,cancel:=context.WithTimeout(context.Background(),20*time.Second);defer cancel()
+ // Simulate a client losing its connection before commit. EOF releases lock.
+ req,e:=request(p);if e!=nil{t.Fatal(e)}
+ session,e:=w.Prepare(ctx,req);if e!=nil{t.Fatal(e)}
+ if e=session.Close();e!=nil{t.Fatal(e)}
+ if _,e=os.Stat(filepath.Join(root,"db","db.lck"));!os.IsNotExist(e){t.Fatal("disconnect left lock",e)}
+ if _,e=os.Stat(filepath.Join(root,"root","fixture.txt"));e!=nil{t.Fatal("disconnect modified fixture",e)}
  q,e:=r.Prepare(ctx,p);if e!=nil{t.Fatal(e)}
  if _,e=os.Stat(filepath.Join(root,"db","db.lck"));e!=nil{t.Fatal("missing native lock",e)}
  if _,e=os.Stat(filepath.Join(root,"root","fixture.txt"));e!=nil{t.Fatal(e)}
