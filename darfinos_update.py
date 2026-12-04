@@ -40,7 +40,8 @@ def target():
     arch = {"x86_64":"amd64", "aarch64":"arm64", "arm64":"arm64"}.get(platform.machine())
     if not arch:
         raise ValueError("Arquitetura ainda não suportada.")
-    os_name = "android" if "/com.termux/" in os.environ.get("PREFIX", "") else "linux"
+    prefix = os.environ.get("PREFIX", "")
+    os_name = "android" if "/com.termux/" in prefix and not Path("/etc/arch-release").exists() else "linux"
     return os_name + "-" + arch
 
 
@@ -105,6 +106,10 @@ def verified_manifest(key, architecture):
     name="darfinos-update-"+architecture+".json"
     raw=fetch(name,32768)
     signature=fetch(name+".sig",1024)
+    return verify_manifest(raw, signature, key, architecture)
+
+
+def verify_manifest(raw, signature, key, architecture):
     if len(signature)!=64:
         raise ValueError("Assinatura Ed25519 inválida.")
     with tempfile.TemporaryDirectory() as tmp:
@@ -149,7 +154,7 @@ def extract(blob, stage):
 
 def update(data,config,link,mode):
     active=current(data,link)
-    if mode=="startup" and active!=ROOT:
+    if active!=ROOT:
         return {"message":"Snapshot diferente do executável; atualização ignorada."}
     key=config/"update-public.pem"
     if not key.is_file():
@@ -192,6 +197,7 @@ def update(data,config,link,mode):
 
 def rollback(data,config,link):
     active=current(data,link)
+    if active!=ROOT: raise ValueError("Execute o DarfinOS da instalação gerenciada.")
     previous=data/"previous"
     if not previous.is_symlink():
         raise ValueError("Nenhum snapshot anterior registrado.")
@@ -206,15 +212,75 @@ def rollback(data,config,link):
     return {"message":"Rollback concluído. Atualizações automáticas pausadas."}
 
 
+def bootstrap(data,config,link,key,directory=None):
+    """Explicit first install from a reviewed bootstrap and independently trusted key."""
+    if shutil.which("openssl") is None or shutil.which("python3") is None:
+        raise ValueError("Instale Python 3 e OpenSSL pelo gerenciador nativo.")
+    keybytes=key.read_bytes()
+    if not keybytes or len(keybytes)>16384:
+        raise ValueError("Chave pública inválida.")
+    architecture=target()
+    name="darfinos-update-"+architecture+".json"
+    # Trust is provided by the caller, never downloaded alongside the package.
+    config.mkdir(parents=True,exist_ok=True,mode=0o700)
+    data.mkdir(parents=True,exist_ok=True,mode=0o700)
+    (data/"versions").mkdir(exist_ok=True,mode=0o700)
+    link.parent.mkdir(parents=True,exist_ok=True)
+    with (data/"update.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        trusted=config/"update-public.pem"
+        if trusted.exists() and trusted.read_bytes()!=keybytes:
+            raise ValueError("Chave diferente da chave já provisionada.")
+        if link.exists() or link.is_symlink():
+            raise ValueError("Comando existente: use update install na instalação gerenciada.")
+        def obtain(asset,limit):
+            if directory is None: return fetch(asset,limit)
+            path=directory/asset
+            if not path.is_file() or path.stat().st_size>limit: raise ValueError("Asset local inválido: "+asset)
+            with path.open("rb") as f: result=f.read(limit+1)
+            if len(result)>limit: raise ValueError("Asset acima do limite.")
+            return result
+        with tempfile.TemporaryDirectory(dir=data/"versions",prefix=".bootstrap-") as tmp:
+            temp=Path(tmp); copied=temp/"trusted.pem";copied.write_bytes(keybytes)
+            manifest=verify_manifest(obtain(name,32768),obtain(name+".sig",1024),copied,architecture)
+            n=manifest["sequence"]
+            high=data/"highest-sequence"
+            if high.exists() and n<int(high.read_text()): raise ValueError("Release anterior à já aceita.")
+            blob=obtain(manifest["asset"],manifest["size"])
+            if len(blob)!=manifest["size"] or hashlib.sha256(blob).hexdigest()!=manifest["sha256"]:
+                raise ValueError("Integridade inválida.")
+            stage=temp/"content";stage.mkdir()
+            extract(blob,stage)
+            destination=data/"versions"/f"release-{n}-{manifest['sha256'][:12]}"
+            if destination.exists(): raise ValueError("Snapshot existente; não será sobrescrito.")
+            subprocess.run([str(stage/"darfinos"),"--help"],check=True,capture_output=True,timeout=10)
+            os.rename(stage,destination)
+        if not trusted.exists():
+            with trusted.open("xb") as f: f.write(keybytes)
+            trusted.chmod(0o600)
+        with tempfile.NamedTemporaryFile(dir=data,mode="w",delete=False) as f:
+            f.write(str(n)); high_tmp=f.name
+        os.replace(high_tmp,high)
+        # Do not overwrite a command installed by another program.
+        link.symlink_to(destination/"darfinos")
+    return {"message":"Instalado: "+str(link)+". Adicione o diretório ao PATH se necessário."}
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description="DarfinOS updater")
-    p.add_argument("action",nargs="?",default="check",choices=("startup","check","install","rollback","pause","resume"))
+    p.add_argument("action",nargs="?",default="check",choices=("startup","check","install","rollback","pause","resume","bootstrap"))
+    p.add_argument("--key",type=Path,help="Chave Ed25519 pública obtida por canal confiável.")
+    p.add_argument("--directory",type=Path,help="Diretório local de assets assinados (offline).")
     args=p.parse_args(argv)
     try:
         data,config,link=locations()
         if os.geteuid()==0:
             raise ValueError("Não execute atualizador como root.")
-        if args.action in ("pause","resume"):
+        if args.action=="bootstrap":
+            if args.key is None: raise ValueError("Informe --key com a chave pública oficial verificada.")
+            result=bootstrap(data,config,link,args.key,args.directory)
+        elif args.key or args.directory: raise ValueError("--key e --directory são exclusivos de bootstrap.")
+        elif args.action in ("pause","resume"):
             config.mkdir(parents=True,exist_ok=True)
             flag=config/"pause-updates"
             if args.action=="pause": flag.touch()

@@ -62,7 +62,7 @@ func backendRoot() (string, error) {
   root, err := filepath.Abs(root)
   if err != nil { continue }
   valid := true
-  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py"} {
+  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py", "darfinos_integration.py"} {
    st, err := os.Stat(filepath.Join(root,file))
    if err != nil || !st.Mode().IsRegular() { valid = false; break }
   }
@@ -218,10 +218,11 @@ func (m model) View() string {
 
 func run(args []string) int {
  if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
-  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
   return 0
  }
  if os.Geteuid()==0 && !isMobile() { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
+ if len(args)>0 && args[0]=="completion" { return completionCLI(args[1:]) }
  if len(args)>0 && args[0]=="ui" { return uiCLI(args[1:]) }
  root,err:=backendRoot()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
@@ -229,6 +230,7 @@ func run(args []string) int {
  if len(args)>0 {
   var r route
   switch args[0] {
+  case "integrate": r=route{"","darfinos_integration.py",args[1:],true}
   case "performance": r=route{"","darfinos_profiles.py",args[1:],true}
   case "update": r=route{"","darfinos_update.py",args[1:],true}
   case "recommended": r=route{"","darfinos_recommended.py",args[1:],true}

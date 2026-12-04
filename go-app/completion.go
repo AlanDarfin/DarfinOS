@@ -1,0 +1,53 @@
+package main
+import (
+ "fmt"
+ "os"
+)
+const bashCompletion = `_darfinos_complete() {
+  local cur="${COMP_WORDS[COMP_CWORD]}" words=""
+  case "${COMP_WORDS[1]}" in
+    update) words="check install rollback pause resume" ;;
+    ui) words="theme layout" ;;
+    performance) words="list plan apply game energy" ;;
+    integrate) words="desktop bash fish zsh" ;;
+    completion) words="bash fish zsh" ;;
+    *) words="doctor suite indie control recommended performance ui update completion integrate legacy" ;;
+  esac
+  if (( COMP_CWORD == 3 )); then
+    case "${COMP_WORDS[1]} ${COMP_WORDS[2]}" in
+      "ui theme") words="gruvbox darfinos breeze gruvbox-light mono" ;;
+      "ui layout") words="auto compact standard" ;;
+      "performance plan"|"performance apply") words="balanced gaming laptop workstation minimal" ;;
+      "performance energy") words="performance power-saver" ;;
+    esac
+  fi
+  COMPREPLY=( $(compgen -W "$words" -- "$cur") )
+}
+complete -F _darfinos_complete darfinos
+`
+const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate legacy'
+complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
+complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout'
+complete -c darfinos -f -n '__fish_seen_subcommand_from performance' -a 'list plan apply game energy balanced gaming laptop workstation minimal'
+complete -c darfinos -f -n '__fish_seen_subcommand_from completion integrate' -a 'bash fish zsh desktop'
+`
+const zshCompletion = `#compdef darfinos
+_darfinos() {
+  if (( CURRENT == 2 )); then
+    _values 'command' doctor suite indie control recommended performance ui update completion integrate legacy
+  else
+    case "$words[2]" in
+      update) _values 'action' check install rollback pause resume ;;
+      ui) _values 'preference' theme layout gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
+      performance) _values 'profile' list plan apply game energy balanced gaming laptop workstation minimal performance power-saver ;;
+      completion|integrate) _values 'shell' bash fish zsh desktop ;;
+      *) _files ;;
+    esac
+  fi
+}
+_darfinos "$@"
+`
+func completionCLI(args []string) int {
+ if len(args)!=1 { fmt.Fprintln(os.Stderr,"darfinos completion bash|fish|zsh");return 2 }
+ switch args[0] {case "bash":fmt.Print(bashCompletion);case "fish":fmt.Print(fishCompletion);case "zsh":fmt.Print(zshCompletion);default:return 2};return 0
+}

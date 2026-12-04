@@ -1,0 +1,37 @@
+name: DarfinOS · Binary packages
+on:
+  push:
+    paths: ['go-app/**', 'darfinos_*.py', 'scripts/package-go-app.sh', 'scripts/sign-go-release.sh', 'packaging/**', '.github/workflows/go-package.yml']
+  pull_request:
+    paths: ['go-app/**', 'darfinos_*.py', 'scripts/package-go-app.sh', 'scripts/sign-go-release.sh', 'packaging/**', '.github/workflows/go-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux-amd64, linux-arm64, android-amd64, android-arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-app/go.mod
+          cache: false
+      - run: bash scripts/package-go-app.sh "${GITHUB_RUN_ID}" "${{ matrix.target }}"
+      - if: matrix.target == 'linux-amd64'
+        run: |
+          mkdir -p /tmp/darfinos-preview
+          tar -xzf "dist/darfinos-app-${GITHUB_RUN_ID}-linux-amd64.tar.gz" -C /tmp/darfinos-preview
+          /tmp/darfinos-preview/darfinos --help
+          /tmp/darfinos-preview/darfinos completion bash | bash -n
+      - run: python3 packaging/verify-package.py dist "${{ matrix.target }}"
+      - if: startsWith(matrix.target, 'linux-')
+        run: python3 packaging/make-pkgbuild.py dist "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darfinos-unsigned-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error

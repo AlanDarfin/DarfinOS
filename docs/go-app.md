@@ -89,3 +89,32 @@ darfinos performance energy performance -- make -j4
 darfinos performance energy power-saver -- sleep 300
 ```
 O modo precisa ser oferecido por `powerprofilesctl list`. Em telas compactas, Plano/Info/Busca/Voltar são acionáveis por toque se o terminal transmitir eventos de mouse.
+
+## Fase 6: distribuição
+
+O workflow Binary packages gera quatro artefatos **não assinados**, Linux e Android (amd64/arm64). Android usa o NDK e API 24; é compilação cruzada, não teste físico. O executável não exige Go no dispositivo; o backend ainda exige Python 3, Bash e as ferramentas nativas necessárias.
+
+Instalação universal autenticada: obtenha e revise `darfinos_update.py` de uma revisão confiável e obtenha a chave pública oficial por canal independente. Quando os assets assinados existirem:
+```sh
+python3 darfinos_update.py bootstrap --key update-public.pem
+# offline, arquivos de release já baixados:
+python3 darfinos_update.py bootstrap --key update-public.pem --directory ./dist
+```
+Nenhum download ocorre sem chave fornecida. Não use a chave baixada junto dos assets como prova de autenticidade. O instalador recusa sobrescrever comandos existentes. Não há chave oficial nem publicação assinada nesta fase.
+
+Para empacotar e assinar offline, em checkout revisado:
+```sh
+bash scripts/package-go-app.sh 1 linux-amd64
+bash scripts/sign-go-release.sh /caminho/privado.pem dist/darfinos-update-linux-amd64.json
+```
+O workflow gera também PKGBUILD local para Linux; verifique o manifesto assinado antes de usar makepkg. Instalações por pacman devem ser atualizadas pelo pacman, não pelo updater do usuário. Não publicado no AUR. O go.sum produzido acompanha os artefatos para auditoria, ainda precisa ser fixado no repositório.
+
+Integração opcional:
+```sh
+darfinos completion fish
+darfinos integrate fish --apply
+darfinos integrate bash --apply
+darfinos integrate zsh --apply
+darfinos integrate desktop --apply
+```
+A integração não altera os arquivos de inicialização do shell e não sobrescreve arquivos existentes. Zsh pode precisar adicionar o diretório indicado ao fpath. O atalho usa Terminal=true e o terminal padrão da sessão.
