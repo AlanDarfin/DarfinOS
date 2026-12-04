@@ -1,0 +1,41 @@
+# DarfinOS V6 · Indie Workstation (fase 1)
+
+76 entradas em oito grupos, separadas do instalador legado. Candidatos a pacotes são validados no índice local; não garantimos disponibilidade em todos os sistemas. AUR somente opt-in em Arch/CachyOS, com helper existente. Omarchy preserva seu ambiente. Termux usa pkg. Nenhuma ferramenta é selecionada automaticamente.
+
+## CLI/TUI
+
+```bash
+python3 darfinos_indie.py list
+python3 darfinos_indie.py list --group Terminal
+python3 darfinos_indie.py plan atuin zellij gum
+python3 darfinos_indie.py install atuin zellij gum --apply
+```
+
+E abre o catálogo TUI; Tab alterna grupos, / busca, Espaço marca, R revisa, X solicita instalação, Esc volta. --dry-run bloqueia instalação. Atualize a distribuição pelo método nativo antes de instalar; o módulo não executa -Sy ou upgrade automaticamente. AUR pode executar PKGBUILDs e deve ser revisado.
+
+## Automata
+
+```bash
+python3 darfinos_indie.py automata list
+python3 darfinos_indie.py automata run system-report
+python3 darfinos_indie.py automata run updates
+python3 darfinos_indie.py automata run storage
+python3 darfinos_indie.py automata run backup
+python3 darfinos_indie.py automata timer-plan storage --frequency weekly
+```
+
+Relatórios locais e backup privado limitado a arquivos DarfinOS selecionados. Timers são apenas prévia de unidades systemd de usuário; requerem checkout persistente e ativação manual. Nenhuma automação ativa por padrão. Backup interativo não cobre toda a HOME; pode conter dados privados. Não há restauração automática. Sincronização de dotfiles, pausa de serviços e troca automática de tema permanecem guias.
+
+## MCP experimental
+
+```json
+{"mcpServers":{"darfinos":{"command":"python3","args":["/caminho/absoluto/darfinos/darfinos_indie.py","mcp"]}}}
+```
+
+Nove ferramentas de consulta e planos. Instalação, automações e rollback retornam orientações, nunca executam mutações pelo MCP. Validação com clientes reais pendente.
+
+## Roadmap
+
+- Catálogo de pacotes e guias, TUI, CLI, relatórios e MCP inicial: implementados.
+- Templates de tema adicionais e integração nos menus i3/SonicDE; ativação segura de timers, histórico e rollback; ajustes de sistema específicos por distribuição; bootstrap dedicado e testes reais em Arch/CachyOS/Omarchy/Termux: pendentes.
+- A disponibilidade dos pacotes candidatos não foi verificada em todas as arquiteturas. Guias não equivalem à instalação; não habilitar serviços ou mudar sessões automaticamente. Não mesclar antes de CI.
