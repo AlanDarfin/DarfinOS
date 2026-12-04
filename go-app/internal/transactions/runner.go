@@ -107,7 +107,7 @@ func (r *Runner) Prepare(ctx context.Context,p packages.Plan)(Pending,error){
  req,e:=request(p);if e!=nil{return nil,e}
  if r.worker==nil||r.journal==nil{return nil,ErrUnavailable}
  r.mu.Lock();if r.active{r.mu.Unlock();return nil,ErrBusy};r.active=true;r.mu.Unlock()
- session,e:=r.worker.Prepare(ctx,req);if e!=nil{r.release();return nil,e}
+ session,e:=r.worker.Prepare(ctx,req);if e!=nil{if session!=nil{if closeErr:=session.Close();closeErr!=nil{return nil,errors.Join(e,closeErr)}};r.release();return nil,e}
  if session==nil{r.release();return nil,ErrUnavailable}
  fail:=func(e error)(Pending,error){if closeErr:=session.Close();closeErr!=nil{return nil,errors.Join(e,closeErr)};r.release();return nil,e}
  if e=ctx.Err();e!=nil{return fail(e)}
