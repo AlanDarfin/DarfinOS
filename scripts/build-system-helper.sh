@@ -9,4 +9,5 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 (cd "$root/go-app" && CGO_ENABLED=0 go build -buildvcs=false -mod=readonly -trimpath -o "$out/transaction-worker" ./cmd/transaction-worker)
 install -m644 "$root/packaging/experimental/system-helper/PKGBUILD" "$out/PKGBUILD"
 install -m644 "$root/packaging/experimental/org.darfinos.worker-capabilities.policy" "$out/org.darfinos.worker-capabilities.policy"
+install -m644 "$root/packaging/experimental/org.darfinos.transaction-review.policy" "$out/org.darfinos.transaction-review.policy"
 (cd "$out" && makepkg --noconfirm --clean)
