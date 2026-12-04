@@ -224,6 +224,7 @@ printf 'failed=%s skipped=%s\\n' "${FAILED_STEPS[*]}" "${SKIPPED_STEPS[*]}"
     def test_maintenance_fails_when_required_updaters_missing(self):
         # Substitui somente funções de instalação e descoberta, sem invocar sudo.
         code = function('step_maintenance') + '''
+DARFINOS_DISTRO=arch
 info() { :; }
 warn() { :; }
 detect_aur_helper() { echo ""; }
@@ -242,6 +243,7 @@ step_maintenance
 
     def test_maintenance_succeeds_with_updaters_present(self):
         code = function('step_maintenance') + '''
+DARFINOS_DISTRO=arch
 info() { :; }
 ok() { :; }
 warn() { :; }

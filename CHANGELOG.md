@@ -4,6 +4,13 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## In development · Local customization and multidistro integration (December 2026)
+
+- Merge the local TUI V5.3 organization, usage audit, discovery commands and Gruvbox Dark workshop with distribution policies for Arch, CachyOS, Omarchy and Termux.
+- OpenMono/OpenMono Nerd installation, conservative module detection and verification of Fontconfig defaults.
+- Preserve Pyroclear with a native clear fallback, Gruvbox Rainbow, interactive-only Fastfetch and optional OpenCode/Ollama installation without automatic model downloads or service activation.
+- Update offline test expectations and provide a replacement Gruvbox Starship template. Full graphical validation and unsubmitted local files remain outstanding.
+
 ## In development · i3 Notebook desktop (November 2026)
 
 - Refined graphite/gold Notebook theme inspired by iamabhas’s dotfiles, with focused workspace highlighting, consistent window borders, Rofi, Dunst and a branded wallpaper.

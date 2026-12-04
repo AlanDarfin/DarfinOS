@@ -1,0 +1,68 @@
+# DarfinOS Gruvbox Dark — replacement template for the missing local asset.
+# Uses the standard Starship modules and OpenMono Nerd glyphs.
+format = "[](fg:orange)$os$username[](fg:orange bg:yellow)$directory[](fg:yellow bg:aqua)$git_branch$git_status[](fg:aqua bg:blue)$python$nodejs$rust[](fg:blue bg:bg3)$time[](fg:bg3)$line_break$character"
+add_newline = false
+palette = "gruvbox_dark"
+
+[palettes.gruvbox_dark]
+fg = "#fbf1c7"
+bg = "#282828"
+bg3 = "#665c54"
+orange = "#d65d0e"
+yellow = "#d79921"
+aqua = "{{ .accent }}"
+blue = "#458588"
+red = "#cc241d"
+green = "#98971a"
+
+[os]
+disabled = false
+style = "bg:orange fg:fg"
+format = "[$symbol]($style)"
+
+[os.symbols]
+Arch = "󰣇 "
+Linux = "󰌽 "
+Android = " "
+
+[username]
+show_always = true
+style_user = "bg:orange fg:fg"
+style_root = "bg:orange fg:fg"
+format = "[$user ]($style)"
+
+[directory]
+style = "bg:yellow fg:bg"
+format = "[ $path ]($style)"
+truncation_length = 3
+
+[git_branch]
+symbol = " "
+style = "bg:aqua fg:fg"
+format = "[ $symbol$branch ]($style)"
+
+[git_status]
+style = "bg:aqua fg:fg"
+format = "[$all_status$ahead_behind ]($style)"
+
+[python]
+style = "bg:blue fg:fg"
+format = "[ $symbol$version ]($style)"
+
+[nodejs]
+style = "bg:blue fg:fg"
+format = "[ $symbol$version ]($style)"
+
+[rust]
+style = "bg:blue fg:fg"
+format = "[ $symbol$version ]($style)"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "bg:bg3 fg:fg"
+format = "[  $time ]($style)"
+
+[character]
+success_symbol = "[](bold green)"
+error_symbol = "[](bold red)"

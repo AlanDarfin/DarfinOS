@@ -215,7 +215,7 @@ step_lab_i3_notebook
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(len(events), 1)
         packages = set(events[0].split(":", 2)[2].split())
-        self.assertTrue({"i3-wm", "rofi", "dunst", "i3status-rust", "brightnessctl",
+        self.assertTrue({"fontconfig", "python", "i3-wm", "rofi", "dunst", "i3status-rust", "brightnessctl",
                          "xss-lock", "flameshot", "xterm", "chezmoi", "libnotify", "feh",
                          "zenity", "xorg-xrandr", "xorg-xrdb", "xorg-xsetroot", "xsettingsd", "polybar",
                          "ttf-jetbrains-mono-nerd", "xdotool", "powerline-fonts", "librsvg",

@@ -4,6 +4,13 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## Em preparação · integração local e multidistro (dezembro de 2026)
+
+- TUI V5.3 reorganizada, auditoria de uso, comandos de consulta e Oficina Gruvbox Dark integrados à política de Arch, CachyOS, Omarchy e Termux.
+- Instalação da OpenMono/OpenMono Nerd, detecção conservadora e verificação dos padrões do Fontconfig.
+- Pyroclear com fallback para clear, Gruvbox Rainbow, Fastfetch somente interativo e opções OpenCode/Ollama sem baixar modelos ou ativar serviço automaticamente.
+- Fixtures atualizadas e template Starship Gruvbox substituto. Validação gráfica completa e arquivos locais não enviados permanecem pendentes.
+
 ## Em preparação · desktop i3 Notebook (novembro de 2026)
 
 - Tema Notebook grafite/dourado refinado com inspiração nos dotfiles do iamabhas: destaque da área focada, bordas coerentes, Rofi, Dunst e fundo com a marca DarfinOS.
