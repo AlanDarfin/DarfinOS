@@ -2,6 +2,7 @@ package main
 
 import (
  "context"
+ "errors"
  "fmt"
  "strings"
  "time"
@@ -23,10 +24,15 @@ type transactionPanel struct {
  review transactions.Review
  cancelPrepare context.CancelFunc
  events []transactions.Event
+ runner *transactions.Runner
+ challenge *transactions.ChoiceChallenge
+ requirements []transactions.ProviderRequirement
+ choices []transactions.ProviderSelection
+ candidate int
 }
 func beginTransaction(r *transactions.Runner,plan packages.Plan,w,h int,prefs uiPrefs)(transactionPanel,tea.Cmd){
  ctx,cancel:=context.WithTimeout(context.Background(),45*time.Second)
- p:=transactionPanel{width:w,height:h,prefs:prefs,phase:"preparing",notice:"Preparando transação; nenhum commit iniciado.",cancelPrepare:cancel}
+ p:=transactionPanel{width:w,height:h,prefs:prefs,phase:"preparing",runner:r,notice:"Preparando transação; nenhum commit iniciado.",cancelPrepare:cancel}
  return p,func()tea.Msg{defer cancel();q,e:=r.Prepare(ctx,plan);return transactionPrepared{q,e}}
 }
 func readTransaction(ch <-chan transactionMessage)tea.Cmd{return func()tea.Msg{m,ok:=<-ch;return transactionStream{m,ch,!ok}}}
@@ -41,11 +47,16 @@ func (p transactionPanel) execute()tea.Cmd{
 func (p transactionPanel) page()int{return max(1,p.height-4)}
 func (p transactionPanel) body()string{
  switch p.phase{
+ case "providers":
+  q:=p.requirements[len(p.choices)];var b strings.Builder
+  fmt.Fprintf(&b,"ESCOLHA DE PROVEDOR %d/%d\nDependência: %s\nSelecione explicitamente a origem e versão.\n",len(p.choices)+1,len(p.requirements),q.Dependency)
+  c:=q.Candidates[p.candidate];fmt.Fprintf(&b,"\nCandidato %d/%d\n> %s/%s\nVersão: %s\n",p.candidate+1,len(q.Candidates),c.Repository,c.Name,c.Version);return b.String()
  case "preparing":return "Aguardando preparação. Esc solicita cancelamento."
  case "review":
   var b strings.Builder
   fmt.Fprintf(&b,"REVISÃO FINAL · %s\nExpira: %s\n%d alterações resolvidas\n",p.review.Prepared.Mode,p.review.Expires.Local().Format("15:04:05"),len(p.review.Prepared.Changes))
   for _,c:=range p.review.Prepared.Changes{old,next:=c.Before,c.After;if old==""{old="ausente"};if next==""{next="remover"};fmt.Fprintf(&b,"\n%s/%s\n  %s → %s\n",c.Repository,c.Name,old,next)}
+  for _,s:=range p.review.Prepared.Providers{fmt.Fprintf(&b,"\nProvedor de %s:\n  %s/%s · %s\n",s.Dependency,s.Repository,s.Name,s.Version)}
   for _,n:=range p.review.Prepared.Notices{fmt.Fprintf(&b,"\nAviso: %s\n",n)}
   b.WriteString("\nSem rollback automático. Confirme somente se concordar com todas as alterações.")
   return b.String()
@@ -64,6 +75,8 @@ func (p transactionPanel) update(msg tea.Msg)(transactionPanel,tea.Cmd,bool){
  case tea.WindowSizeMsg:p.width,p.height=v.Width,v.Height;p.offset=min(p.offset,p.bottom())
  case transactionPrepared:
   if p.cancelPrepare!=nil{p.cancelPrepare();p.cancelPrepare=nil}
+  var challenge *transactions.ChoiceChallenge
+  if errors.As(v.err,&challenge)&&p.phase!="cancelling"&&v.pending==nil{p.challenge=challenge;p.requirements=challenge.Requirements();p.choices=nil;p.candidate=0;p.offset=0;p.phase="providers";p.notice="Nenhum commit iniciado. Enter seleciona o provedor.";return p,nil,false}
   if v.err!=nil||v.pending==nil{p.phase="result";p.notice="Preparação não concluída; nenhuma execução iniciada.";if v.err!=nil{p.notice+=" "+safeText(v.err.Error())};return p,nil,false}
   p.pending=v.pending
   if p.phase=="cancelling"{return p,func()tea.Msg{return transactionCancelled{v.pending.Cancel()}},false}
@@ -84,10 +97,21 @@ func (p transactionPanel) update(msg tea.Msg)(transactionPanel,tea.Cmd,bool){
   if k=="esc"||k=="q"||k=="ctrl+c"{
    switch p.phase{
    case "preparing":if p.cancelPrepare!=nil{p.cancelPrepare()};p.phase="cancelling";return p,nil,false
+   case "providers":p.phase="result";p.challenge=nil;p.notice="Escolha cancelada; nenhuma transação iniciada.";p.offset=0;return p,nil,false
    case "review":p.phase="cancelling";q:=p.pending;return p,func()tea.Msg{return transactionCancelled{q.Cancel()}},false
    case "result":return p,nil,true
    default:p.notice="Operação ativa; não encerre durante o commit.";return p,nil,false
    }
+  }
+  if p.phase=="providers"&&p.width>=24&&p.height>=6{
+   q:=p.requirements[len(p.choices)]
+   switch k{case "up","k":p.candidate=max(0,p.candidate-1);p.offset=0;case "down","j":p.candidate=min(len(q.Candidates)-1,p.candidate+1);p.offset=0;case "pgup":p.offset=max(0,p.offset-p.page());case "pgdown":p.offset=min(p.bottom(),p.offset+p.page());case "end":p.offset=p.bottom();case "home":p.offset=0;case "enter":
+    if p.offset<p.bottom(){p.notice="Leia o candidato até o final (End).";return p,nil,false}
+    if time.Now().After(p.challenge.Expires()){p.phase="result";p.notice="Escolha expirada; refaça a prévia.";return p,nil,false}
+    c:=q.Candidates[p.candidate];p.choices=append(p.choices,transactions.ProviderSelection{Dependency:q.Dependency,Repository:c.Repository,Name:c.Name,Version:c.Version});p.candidate=0;p.offset=0
+    if len(p.choices)==len(p.requirements){ctx,cancel:=context.WithTimeout(context.Background(),45*time.Second);p.cancelPrepare=cancel;p.phase="preparing";p.notice="Revalidando provedores e inventário...";r,challenge,choices:=p.runner,p.challenge,append([]transactions.ProviderSelection(nil),p.choices...);return p,func()tea.Msg{defer cancel();q,e:=r.PrepareChosen(ctx,challenge,choices);return transactionPrepared{q,e}},false}
+    return p,nil,false
+   };return p,nil,false
   }
   switch k{case "up","k":p.offset=max(0,p.offset-1);case "down","j":p.offset=min(p.bottom(),p.offset+1);case "pgup":p.offset=max(0,p.offset-p.page());case "pgdown":p.offset=min(p.bottom(),p.offset+p.page());case "home":p.offset=0;case "end":p.offset=p.bottom()}
   if k=="a"&&p.phase=="review"&&p.pending!=nil&&p.width>=24&&p.height>=6{
@@ -104,6 +128,6 @@ func (p transactionPanel) view()string{
  if p.width<24||p.height<6{return b.String()+fit("Amplie o terminal",w)}
  lines:=p.lines();start:=min(p.offset,p.bottom());for _,line:=range lines[start:min(len(lines),start+p.page())]{b.WriteString(fit(line,w)+"\n")}
  b.WriteString(pal.muted().Render(fit(safeText(p.notice),w))+"\n")
- footer:="Esc cancelar · ↑↓ rolar";switch p.phase{case "review":footer="A confirmar · End final · Esc";case "committing","cancelling":footer="Operação ativa · ↑↓ rolar";case "result":footer="Esc voltar · ↑↓ rolar"}
+ footer:="Esc cancelar · ↑↓ rolar";switch p.phase{case "providers":footer="↑↓ escolha · End · Enter · Esc";case "review":footer="A confirmar · End final · Esc";case "committing","cancelling":footer="Operação ativa · ↑↓ rolar";case "result":footer="Esc voltar · ↑↓ rolar"}
  b.WriteString(pal.muted().Render(fit(footer,w)));return b.String()
 }

@@ -46,3 +46,5 @@ O binário distribuído continua em modo de prévia. Download, commit, resoluç�
 ## Etapa 8 — escolhas de provedor no contrato Go
 
 Base PR #41 cb0d593f: Go, Python, quatro binários, preparação configurada libalpm, Polkit de leitura, worker, preview, preset e smoke aprovados. PR #40 teve falha gráfica anterior, não reproduzida em #41. O coordenador recebe uma resposta tipada de escolhas pendentes, sem sessão de commit, e retorna um desafio de uso único, com prazo, origem/versão exatas e snapshot da solicitação. Nova preparação valida todas as escolhas e a revisão final exige as versões selecionadas. O worker futuro precisa recomputar o snapshot, validar candidatos e liberar o lock antes da pergunta. Nenhuma autenticação/mutação produtiva foi habilitada.
+
+A interface Bubble Tea oferece seleção individual de candidato com origem, versão, navegação por teclado, leitura até o final e confirmação explícita. A nova preparação retorna a revisão definitiva; o usuário ainda precisa confirmar o commit separadamente. Testes injetam worker falso. Nenhuma sessão de produção foi ligada ao resolvedor de laboratório.
