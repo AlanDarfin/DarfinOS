@@ -223,3 +223,7 @@ Base PR #35 SHA 78a588de982f8af8eefa7f025d17fb010e1e5d60: todos os checks passar
 Todos os checks do PR #36 f36d2c8 passaram, inclusive o teste de hashes e lock. Coordenador Go com sessão exclusiva, revisão expirada, eventos, commit não cancelável e verificação: implementado/testes falsos. Laboratório libalpm de preparação de remoção sem commit em DB copiado. Autenticação polkit proposta, preflight somente leitura; worker produtivo e integração TUI de execução permanecem B. Consulte [transactions.md](transactions.md). VM Arch/CachyOS ainda pendente. Não publicar.
 
 Journal transacional privado e imutável em XDG_STATE_HOME/darfinos/transactions, sem saída livre ou credenciais. Cancelamento concorrente e falha de liberação da sessão cobertos por testes. Nenhum worker real habilitado.
+
+## Etapa 4 — worker de laboratório
+
+PR #37 676bd7f4 aprovado integralmente. Transporte DF1 privado e worker libalpm não privilegiado para remoção de pacote sintético em raiz descartável. Commit real somente no laboratório. UI/CLI produtivos permanecem em prévia; autenticação e helper root-owned ainda B. Não mesclar/publicar.
