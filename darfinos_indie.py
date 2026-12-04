@@ -400,8 +400,12 @@ def main(argv=None):
     p.add_argument("--apply",action="store_true")
     import indie_workflow as workflow
     workflow.attach(sub)
+    import indie_tweaks as tweaks
+    tweaks.attach(sub)
     args = parser.parse_args(argv)
     try:
+        if args.cmd == 'tweak':
+            return tweaks.dispatch(args)
         if args.cmd in workflow.COMMANDS:
             return workflow.dispatch(args)
         if args.cmd == "list":

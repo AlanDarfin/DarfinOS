@@ -1428,7 +1428,7 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "CachyOS pode ter política nativa; não ativar automaticamente."
+      "note": "CachyOS pode ter política nativa; não ativar automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect ananicy."
     },
     {
       "id": "earlyoom",
@@ -1447,7 +1447,7 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Verificar systemd-oomd e política de memória."
+      "note": "Verificar systemd-oomd e política de memória. Diagnóstico: python3 darfinos_indie.py tweak inspect earlyoom."
     },
     {
       "id": "gamemode",
@@ -1467,7 +1467,7 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect gamemode."
     },
     {
       "id": "profile-sync-daemon",
@@ -1489,7 +1489,7 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Verificar RAM, backup e risco de dados."
+      "note": "Verificar RAM, backup e risco de dados. Diagnóstico: python3 darfinos_indie.py tweak inspect profile-sync-daemon."
     },
     {
       "id": "uresourced",
@@ -1511,7 +1511,7 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Verificar cgroups e políticas nativas."
+      "note": "Verificar cgroups e políticas nativas. Diagnóstico: python3 darfinos_indie.py tweak inspect uresourced."
     },
     {
       "id": "btrfs-assistant",
@@ -1533,7 +1533,7 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente."
+      "note": "Instalação seletiva; configuração e serviços não são alterados automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect btrfs-assistant."
     },
     {
       "id": "power-profiles",
@@ -1553,7 +1553,7 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "Evitar conflito com TLP e tuned."
+      "note": "Evitar conflito com TLP e tuned. Diagnóstico: python3 darfinos_indie.py tweak inspect power-profiles. Aplicação reversível disponível somente nas distribuições permitidas e após diagnóstico."
     },
     {
       "id": "service-optimizer",
@@ -1571,7 +1571,7 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "python3 darfinos_indie.py diagnose services; não desativa serviços."
+      "note": "python3 darfinos_indie.py diagnose services; não desativa serviços. Diagnóstico: python3 darfinos_indie.py tweak inspect service-optimizer."
     },
     {
       "id": "boot-analyzer",
@@ -1589,7 +1589,7 @@
         "omarchy"
       ],
       "requires": [],
-      "note": "python3 darfinos_indie.py diagnose boot; somente leitura."
+      "note": "python3 darfinos_indie.py diagnose boot; somente leitura. Diagnóstico: python3 darfinos_indie.py tweak inspect boot-analyzer."
     },
     {
       "id": "storage-analyzer",
@@ -1608,7 +1608,7 @@
         "termux"
       ],
       "requires": [],
-      "note": "CLI automata run storage."
+      "note": "CLI automata run storage. Diagnóstico: python3 darfinos_indie.py tweak inspect storage-analyzer."
     },
     {
       "id": "bbr",
@@ -1625,7 +1625,7 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Não alterar sysctl automaticamente."
+      "note": "Não alterar sysctl automaticamente. Diagnóstico: python3 darfinos_indie.py tweak inspect bbr. Aplicação reversível disponível somente nas distribuições permitidas e após diagnóstico."
     },
     {
       "id": "zram",
@@ -1642,7 +1642,7 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Já existe na etapa hardware; verificar swapon --show e zramctl."
+      "note": "Já existe na etapa hardware; verificar swapon --show e zramctl. Diagnóstico: python3 darfinos_indie.py tweak inspect zram."
     },
     {
       "id": "iwd",
@@ -1661,7 +1661,7 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Migração de rede exige rollback."
+      "note": "Migração de rede exige rollback. Diagnóstico: python3 darfinos_indie.py tweak inspect iwd."
     },
     {
       "id": "grub-btrfs",
@@ -1680,7 +1680,7 @@
         "cachyos"
       ],
       "requires": [],
-      "note": "Somente GRUB+Btrfs; não mudar bootloader."
+      "note": "Somente GRUB+Btrfs; não mudar bootloader. Diagnóstico: python3 darfinos_indie.py tweak inspect grub-btrfs."
     },
     {
       "id": "mcp",
