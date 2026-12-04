@@ -24,6 +24,10 @@ type route struct {
 func routes(mobile bool) []route {
  common := []route{
   {"Instalador completo", "", nil, false},
+  {"Explorador de repositórios", "", []string{"repository"}, false},
+  {"Terminal Workspace", "", []string{"workspace"}, false},
+  {"Darsh · DarfinOS Shell", "darfinos_workspace.py", []string{"darsh"}, true},
+  {"Obsidian CLI", "darfinos_workspace.py", []string{"obsidian-status"}, false},
   {"Visão geral", "darfinos_suite.py", []string{"doctor"}, false},
   {"Configurações recomendadas", "", []string{"recommended"}, false},
   {"Perfis de desempenho", "", []string{"performance"}, false},
@@ -64,7 +68,7 @@ func backendRoot() (string, error) {
   root, err := filepath.Abs(root)
   if err != nil { continue }
   valid := true
-  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py", "darfinos_integration.py"} {
+  for _, file := range []string{"DarfinOSInstallScript.sh", "DarfinOSInstallScript-TUI.py", "darfinos_suite.py", "darfinos_control.py", "darfinos_indie.py", "darfinos_go_bridge.py", "darfinos_go_catalog.py", "darfinos_recommended.py", "darfinos_update.py", "darfinos_profiles.py", "darfinos_integration.py", "darfinos_workspace.py"} {
    st, err := os.Stat(filepath.Join(root,file))
    if err != nil || !st.Mode().IsRegular() { valid = false; break }
   }
@@ -233,7 +237,7 @@ func (m model) View() string {
 
 func run(args []string) int {
  if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
-  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|tui|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|darsh|obsidian|tui|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
   return 0
  }
  if os.Geteuid()==0 && !isMobile() { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
@@ -246,6 +250,8 @@ func run(args []string) int {
  if len(args)>0 {
   var r route
   switch args[0] {
+  case "darsh": r=route{"","darfinos_workspace.py",append([]string{"darsh"},args[1:]...),true}
+  case "obsidian": r=route{"","darfinos_workspace.py",append([]string{"obsidian"},args[1:]...),true}
   case "integrate": r=route{"","darfinos_integration.py",args[1:],true}
   case "performance": r=route{"","darfinos_profiles.py",args[1:],true}
   case "update": r=route{"","darfinos_update.py",args[1:],true}

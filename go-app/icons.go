@@ -32,12 +32,12 @@ func (p uiPrefs) selectionMark(selected,blocked bool) string {
  if blocked{return uiIcons["lock"].nerd};if selected{return uiIcons["checked"].nerd};return uiIcons["unchecked"].nerd
 }
 func kindIcon(kind string) string {
- switch kind {case "indie":return "package";case "desktop":return "desktop";case "setup":return "settings";case "mobile":return "mobile";case "recommended":return "check";case "performance":return "performance";case "styles":return "palette";case "runs":return "history";default:return "download"}
+ switch kind {case "indie":return "package";case "desktop":return "desktop";case "setup":return "settings";case "mobile":return "mobile";case "recommended":return "check";case "performance":return "performance";case "styles":return "palette";case "runs":return "history";case "repository":return "search";case "workspace":return "terminal";default:return "download"}
 }
 func routeIcon(r route) string {
  if r.file=="" { if len(r.args)>0{return kindIcon(r.args[0])};return "download" }
  if len(r.args)==0{return "tools"}
- switch r.args[0] {case "doctor":return "home";case "status":return "search";case "--local":return "terminal";case "mobile-features":return "mobile";case "mobile-config":return "keyboard";case "mobile-home":return "home";case "x11":return "desktop";case "menu":return "settings";case "style-history":return "restore";case "maintenance":return "tools";default:return "tools"}
+ switch r.args[0] {case "darsh":return "terminal";case "obsidian-status":return "clipboard";case "doctor":return "home";case "status":return "search";case "--local":return "terminal";case "mobile-features":return "mobile";case "mobile-config":return "keyboard";case "mobile-home":return "home";case "x11":return "desktop";case "menu":return "settings";case "style-history":return "restore";case "maintenance":return "tools";default:return "tools"}
 }
 func statusIcon(status string) string {
  switch status {case "installed":return "check";case "partial":return "partial";case "blocked":return "lock";case "unknown":return "unknown";default:return "pending"}

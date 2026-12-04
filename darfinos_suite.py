@@ -35,6 +35,11 @@ DESKTOPS={
  "niri":("Niri","niri waybar foot","Wayland"),
  "labwc":("Labwc","labwc waybar foot","Wayland"),
  "openbox":("Openbox","openbox tint2","X11"),
+ "herbstluftwm":("herbstluftwm","herbstluftwm","X11; configuração manual"),
+ "river":("River","river","Wayland; configuração manual"),
+ "dwm":("dwm","dwm","X11; se disponível nas fontes nativas"),
+ "fluxbox":("Fluxbox","fluxbox","X11; configuração manual"),
+ "windowmaker":("Window Maker","windowmaker","X11; estilo clássico"),
  "xorg":("X.Org","xorg-server xorg-xinit","X11"),
 }
 # Package names are candidates; no custom repositories or AUR are added.

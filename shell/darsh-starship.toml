@@ -1,0 +1,9 @@
+add_newline = false
+format = "[Darsh](bold #fe8019) $directory$git_branch$character"
+[directory]
+style = "bold #fabd2f"
+[git_branch]
+style = "#b8bb26"
+[character]
+success_symbol = "[❯](bold #fe8019)"
+error_symbol = "[❯](bold #fb4934)"

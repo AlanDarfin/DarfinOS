@@ -51,12 +51,13 @@ func bridge(root string,args ...string) ([]byte,error) {
  return raw,nil
 }
 func loadModules(root string) tea.Cmd { return loadCatalog(root,"") }
-func loadCatalog(root,kind string) tea.Cmd {
+func loadCatalog(root,kind string) tea.Cmd {return loadCatalogQuery(root,kind,"")}
+func loadCatalogQuery(root,kind,search string) tea.Cmd {
  return func() tea.Msg {
   var c moduleCatalog
-  args:=[]string{"catalog"}; if kind!="" { args=[]string{"store-catalog",kind} }; raw,err:=bridge(root,args...)
+  args:=[]string{"catalog"}; if kind!="" { args=[]string{"store-catalog",kind} }; if kind=="repository" {args=append(args,"--query",search)};raw,err:=bridge(root,args...)
   if err==nil { err=json.Unmarshal(raw,&c) }
-  if err==nil && (c.Schema!=1 || len(c.Steps)==0) { err=fmt.Errorf("catálogo incompatível") }
+  if err==nil && (c.Schema!=1 || (len(c.Steps)==0 && kind!="repository")) { err=fmt.Errorf("catálogo incompatível") }
   return catalogMsg{c,err}
  }
 }
@@ -127,14 +128,14 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
   if m.busy || m.editing || m.presetMenu || m.height<5 || m.width<16 { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
  case catalogMsg:
   m.busy=false
-  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." { m.notice=v.catalog.Note } }
+  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; m.selected=map[string]bool{} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." || m.notice=="Consultando índice local..." { m.notice=v.catalog.Note } }
  case planMsg:
   m.busy=false; m.notice=""
   if v.err!=nil { m.notice=v.err.Error() } else { m.plan=&v.plan; m.offset=0 }
  case moduleExit:
   m.busy=false; m.plan=nil; m.offset=0
   if v.err!=nil { m.notice=v.err.Error() } else { m.notice="Processo encerrado; revise o inventário atualizado." }
-  m.busy=true; m.selected=map[string]bool{}; return m,loadCatalog(m.root,m.kind),false
+  m.busy=true; m.selected=map[string]bool{}; return m,loadCatalogQuery(m.root,m.kind,m.search),false
  case tea.KeyMsg:
   k:=v.String()
   if k=="ctrl+c" { return m,tea.Quit,false }
@@ -144,7 +145,8 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    names:=m.presetNames();switch k {case "esc","backspace","q":m.presetMenu=false;case "up","k":m.presetIndex=max(0,m.presetIndex-1);case "down","j":m.presetIndex=max(0,min(len(names)-1,m.presetIndex+1));case "enter":if len(names)>0 {m.choosePreset(names[m.presetIndex]);m.presetMenu=false}}
   } else if m.editing {
    switch k {
-   case "esc","enter": m.editing=false
+   case "esc": m.editing=false
+   case "enter": m.editing=false;if m.kind=="repository" {m.busy=true;m.selected=map[string]bool{};m.group="";m.notice="Consultando índice local...";return m,loadCatalogQuery(m.root,m.kind,m.search),false}
    case " ": if len(m.search)<200 { m.search+=" " }
    case "backspace": if len(m.search)>0 { _,n:=utf8.DecodeLastRuneInString(m.search);m.search=m.search[:len(m.search)-n] }
    default: if v.Type==tea.KeyRunes && len(m.search)<200 { m.search+=string(v.Runes) }
@@ -180,7 +182,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "down","j": m.cursor++
    case "pgup": m.cursor-=m.page()
    case "pgdown": m.cursor+=m.page()
-   case "r": m.busy=true; m.notice="Atualizando inventário..."; return m,loadCatalog(m.root,m.kind),false
+   case "r": m.busy=true; m.notice="Atualizando inventário..."; return m,loadCatalogQuery(m.root,m.kind,m.search),false
    case "o": if m.kind=="" && len(m.catalog.Presets)>0 {m.presetMenu=true;m.presetIndex=0}
    case "tab": groups:=m.groups(); for i,g:=range groups { if g==m.group { m.group=groups[(i+1)%len(groups)]; break } }; m.cursor,m.top=0,0
    case "f": if m.kind!="" { m.statusFilter=(m.statusFilter+1)%3; m.cursor,m.top=0,0 }
@@ -229,7 +231,7 @@ func (m moduleModel) view() string {
  title:=colors.title()
  muted:=colors.muted()
  var b strings.Builder
- heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
+ heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência","repository":"Repositórios","workspace":"Terminal Workspace"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
  if m.height<5 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
  if m.presetMenu {

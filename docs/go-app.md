@@ -157,3 +157,7 @@ A TUI clássica preserva a instalação, os presets, Labs, perfis, revisão, his
 ## Darsh e instalação nativa (desenvolvimento)
 
 A primeira opção abre diretamente o seletor Bubble Tea; `darfinos tui` também abre essa tela. O seleciona presets nativos, com Termux/CachyOS/Omarchy pré-selecionados somente conforme ambiente; demais começam manuais. A prévia é revisada antes de executar. A execução interativa ainda usa o PTY clássico para sudo e prompts arbitrários. `darfinos legacy` continua disponível até a paridade completa. Darsh é o nome do novo perfil Bash do projeto.
+
+### Darsh — DarfinOS Shell
+
+`darfinos darsh` inicia Bash com perfil separado, histórico próprio, Starship Gruvbox, FZF, Zoxide e busca explícita de apps Flatpak. Não altera o shell de login nem comandos de arquivos destrutivos. Helper adaptado de https://github.com/psygreg/sloth-bash/tree/c8ff041033710298043e7c815a0292a1b6e79b99, com licença original em shell/LICENSE.sloth-bash. Não é um fork GitHub independente. Terminal Workspace e explorador pesquisam os candidatos nativos do índice local, sem AUR ou alteração de repositórios. Obsidian CLI requer desktop em execução e registro em Configurações > Geral; `darfinos obsidian help` encaminha ao binário registrado. A Suite ganhou cinco perfis de desktop adicionais, sujeitos à disponibilidade. Archinstall (GPL-3.0) serve de inspiração; a Suite MIT não incorpora seu código. Um fork separado precisará preservar a licença original.

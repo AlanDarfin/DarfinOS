@@ -22,6 +22,8 @@ jobs:
       - run: python3 -m unittest discover -s ../tests -p test_recommended.py
       - run: python3 -m unittest discover -s ../tests -p test_go_update.py
       - run: python3 -m unittest discover -s ../tests -p test_profiles_go.py
+      - run: python3 -m unittest discover -s ../tests -p test_workspace.py
+      - run: bash -n ../shell/darsh.bash
       - run: go mod tidy -diff
       - run: go mod verify
       - run: go test -mod=readonly ./...
