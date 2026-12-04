@@ -4,20 +4,25 @@ import (
  "context"
  "fmt"
  "strings"
+ "unicode"
+ "unicode/utf8"
  "github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
  "github.com/charmbracelet/lipgloss"
  tea "github.com/charmbracelet/bubbletea"
 )
 type nativePlanMsg struct{p suite.Plan;err error}
+type portableResult struct{plan suite.Plan;exported string;err error}
 type nativeHistoryMsg struct{records []suite.Record;err error}
 type nativeStarted struct{events <-chan suite.Event;cancel context.CancelFunc}
 type nativeEventMsg struct{event suite.Event;events <-chan suite.Event;closed bool}
-func isNativeMsg(msg tea.Msg)bool{switch msg.(type){case nativePlanMsg,nativeHistoryMsg,nativeStarted,nativeEventMsg:return true};return false}
+func isNativeMsg(msg tea.Msg)bool{switch msg.(type){case portableResult,nativePlanMsg,nativeHistoryMsg,nativeStarted,nativeEventMsg:return true};return false}
 type nativePanel struct{
  engine suite.Engine
  width,height,offset,index int
  prefs uiPrefs
  screen,notice string
+ portableMode,portablePath string
+ imported bool
  plan suite.Plan
  records []suite.Record
  events []suite.Event
@@ -37,8 +42,10 @@ func (p nativePanel) start()tea.Cmd{return func()tea.Msg{
 func (p nativePanel) update(msg tea.Msg)(nativePanel,tea.Cmd,bool){
  switch v:=msg.(type){
  case tea.WindowSizeMsg:p.width,p.height=v.Width,v.Height
+ case portableResult:
+  p.busy=false;p.offset=0;p.portableMode="";if v.err!=nil{p.notice=v.err.Error();return p,nil,false};if v.exported!=""{p.notice="Perfil exportado: "+v.exported;return p,nil,false};p.plan=v.plan;p.imported=true;p.screen="review";p.notice="Perfil importado: leia até End, Enter aplica somente o arquivo revisado."
  case nativePlanMsg:
-  p.busy=false;p.offset=0;if v.err!=nil{p.notice=v.err.Error();return p,nil,false};p.plan=v.p;p.screen="review";p.notice="Revise o alvo e a configuração. Enter confirma."
+  p.busy=false;p.offset=0;p.imported=false;if v.err!=nil{p.notice=v.err.Error();return p,nil,false};p.plan=v.p;p.screen="review";p.notice="Revise o alvo e a configuração. Enter confirma."
  case nativeHistoryMsg:
   p.busy=false;p.offset,p.index=0,0;if v.err!=nil{p.notice=v.err.Error()}else{p.records=v.records;p.screen="history"}
  case nativeStarted:p.cancel=v.cancel;return p,nextNativeEvent(v.events),false
@@ -53,11 +60,15 @@ func (p nativePanel) update(msg tea.Msg)(nativePanel,tea.Cmd,bool){
   if v.Button==tea.MouseButtonLeft&&v.Action==tea.MouseActionPress&&v.Y==1&&p.screen=="select"&&p.width>=24&&p.height>=6{return p.update(tea.KeyMsg{Type:tea.KeyEnter})}
  case tea.KeyMsg:
   k:=v.String()
+  if p.portableMode!=""&&!p.busy{switch k{case "esc","ctrl+c":p.portableMode="";p.portablePath="";case "backspace":if len(p.portablePath)>0{_,n:=utf8.DecodeLastRuneInString(p.portablePath);p.portablePath=p.portablePath[:len(p.portablePath)-n]};case "enter":if strings.TrimSpace(p.portablePath)!=""&&p.width>=24&&p.height>=6{p.busy=true;return p,p.portableCmd(),false};default:if v.Type==tea.KeyRunes||v.Type==tea.KeySpace{value:=string(v.Runes);if v.Type==tea.KeySpace{value=" "};if len(p.portablePath)+len(value)<=4096&&strings.IndexFunc(value,unicode.IsControl)<0{p.portablePath+=value}}};return p,nil,false}
   if k=="esc"||k=="q" {if p.busy{return p,nil,false};if p.running||p.screen=="select"{return p,nil,true};p.screen="select";p.offset=0;return p,nil,false}
   if k=="ctrl+c"{if p.running||p.busy{return p,nil,false};return p,nil,true}
   if p.running{if k=="c"&&p.cancel!=nil{p.cancel();p.notice="Cancelamento solicitado; commit não será interrompido."};if k=="up"||k=="k"{p.offset=max(0,p.offset-1)};if k=="down"||k=="j"{p.offset++};return p,nil,false}
   if p.busy||p.width<24||p.height<6{return p,nil,false}
   switch k {
+  case "e","i":if p.screen=="select"{p.portableMode=k;p.portablePath="";p.notice="Digite um caminho de arquivo JSON; não sobrescreve arquivos."}
+  case "home":p.offset=0
+  case "end":p.offset=100000
   case "h":p.busy=true;p.notice="Lendo histórico...";return p,p.historyCmd(),false
   case "up","k":if p.screen=="history"{p.index=max(0,p.index-1)}else{p.offset=max(0,p.offset-1)}
   case "down","j":if p.screen=="history"{p.index=max(0,min(len(p.records)-1,p.index+1))}else{p.offset++}
@@ -67,7 +78,7 @@ func (p nativePanel) update(msg tea.Msg)(nativePanel,tea.Cmd,bool){
    switch p.screen {
    case "select":p.busy=true;p.notice="Detectando e validando sem alterar arquivos...";return p,p.planCmd(suite.ProfileID,false),false
    case "history":if len(p.records)>0{p.busy=true;p.notice="Preparando recuperação sem alterar arquivos...";return p,p.planCmd(p.records[p.index].ID,true),false}
-   case "review":p.running=true;p.screen="running";p.events=nil;p.offset=0;p.notice="Execução iniciada.";return p,p.start(),false
+   case "review":if p.imported&&p.offset<max(0,len(model{width:p.width,output:safeText(p.reviewBody())}.lines())-p.page()){p.notice="Leia a revisão até o final (End).";return p,nil,false};p.running=true;p.screen="running";p.events=nil;p.offset=0;p.notice="Execução iniciada.";return p,p.start(),false
    }
   }
  }
@@ -78,13 +89,13 @@ func (p nativePanel) view()string{
  b.WriteString(col.title().Render(fit(p.prefs.iconPrefix("desktop")+"Instalador nativo",w))+"\n")
  if p.width<24||p.height<6{return b.String()+fit("Amplie · Esc volta",w)}
  var body string
+ if p.portableMode!=""{body="PERFIL PORTÁTIL · JSON\nCaminho: "+safeText(p.portablePath)+"▏\nEnter confirma · Esc cancela";if p.portableMode=="e"{body="EXPORTAR i3-compacto · JSON\nCaminho: "+safeText(p.portablePath)+"▏\nEnter salva sem sobrescrever · Esc cancela"};if p.busy{body+="\nConsultando..."};lines:=model{width:w,output:body}.lines();for _,line:=range lines[:min(len(lines),p.page())]{b.WriteString(fit(line,w)+"\n")};return b.String()+fit(safeText(p.notice),w)}
  switch p.screen{
  case "select":
   body="> i3-compacto\nPreset de desktop existente\nAplica um arquivo do usuário; sem sudo, pacotes ou reinício.\nOutros presets: ainda indisponíveis neste motor."
   if w>=80 {left:=lipgloss.NewStyle().Width(28).Render("> i3-compacto");right:=lipgloss.NewStyle().Width(w-30).Render("DESKTOP / CONFIGURAÇÃO\n"+suite.Catalog()[0].DescriptionPT+"\nRisco: substitui um arquivo i3. Recuperação revisada.\nEnter: detectar e preparar prévia.");body=lipgloss.JoinHorizontal(lipgloss.Top,left,right)}
  case "review":
-  v:=p.plan;body=fmt.Sprintf("REVISÃO · %s\nAlvo: %s\nOrigem: %s\nRisco: %s\nRecuperação: %s\nSistema: %s / %s\nAntes: %s\nDepois: %s\n\nCONFIGURAÇÃO PREVISTA\n%s",v.Profile,v.Target,v.Origin,v.Risk,v.Recovery,v.Platform.ID,v.Platform.Arch,v.Before,v.After,string(v.Content))
-  if v.After=="absent"{body+="\nArquivo será removido (era inexistente)."}
+  body=p.reviewBody()
  case "history":
   if len(p.records)==0{body="Nenhuma execução registrada."}else{var lines []string;start:=max(0,p.index-p.page()+1);for i:=start;i<min(len(p.records),start+p.page());i++{r:=p.records[i];lines=append(lines,p.prefs.cursorPrefix(i==p.index)+r.ID+" · "+r.Status)};body=strings.Join(lines,"\n")}
  case "running","result":
@@ -92,6 +103,16 @@ func (p nativePanel) view()string{
  }
  lines:=model{width:w,output:safeText(body)}.lines();start:=min(p.offset,max(0,len(lines)-p.page()));if p.screen=="history"{start=0};for _,line:=range lines[start:min(len(lines),start+p.page())]{b.WriteString(fit(line,w)+"\n")}
  b.WriteString(col.muted().Render(fit(safeText(strings.ReplaceAll(p.notice,"\n"," ")),w))+"\n")
- footer:="Enter prévia · H histórico · Esc";switch p.screen{case "review":footer="Enter aplicar · ↑↓ ler · Esc";case "running":footer="C cancelar · Esc painel";case "result":footer="H histórico · Esc voltar";case "history":footer="Enter recuperar · ↑↓ · Esc"}
+ footer:="Enter prévia · E exportar · I importar · H histórico · Esc";switch p.screen{case "review":footer="End · Enter aplicar · ↑↓ ler · Esc";case "running":footer="C cancelar · Esc painel";case "result":footer="H histórico · Esc voltar";case "history":footer="Enter recuperar · ↑↓ · Esc"}
  b.WriteString(col.muted().Render(fit(footer,w)));return b.String()
 }
+
+func(p nativePanel)reviewBody()string{
+ v:=p.plan;body:=fmt.Sprintf("REVISÃO · %s\nAlvo: %s\nOrigem: %s\nRisco: %s\nRecuperação: %s\nSistema: %s / %s\nAntes: %s\nDepois: %s\n\nCONFIGURAÇÃO PREVISTA\n%s",v.Profile,v.Target,v.Origin,v.Risk,v.Recovery,v.Platform.ID,v.Platform.Arch,v.Before,v.After,string(v.Content))
+  if v.After=="absent"{body+="\nArquivo será removido (era inexistente)."}
+ return body
+}
+func(p nativePanel)portableCmd()tea.Cmd{return func()tea.Msg{
+ if p.portableMode=="e"{profile,e:=suite.Portable(suite.ProfileID);if e==nil{e=suite.WritePortable(p.portablePath,profile)};if e!=nil{return portableResult{err:e}};return portableResult{exported:p.portablePath}}
+ profile,e:=suite.ReadPortable(p.portablePath);if e!=nil{return portableResult{err:e}};plan,e:=suite.ReviewPortable(context.Background(),p.engine,profile);return portableResult{plan:plan,err:e}
+}}
