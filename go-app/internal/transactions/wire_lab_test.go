@@ -34,4 +34,5 @@ func TestRealWorkerLab(t *testing.T){
  if _,e=os.Stat(filepath.Join(root,"root","fixture.txt"));!os.IsNotExist(e){t.Fatal("file not removed",e)}
  if _,e=os.Stat(filepath.Join(root,"db","db.lck"));!os.IsNotExist(e){t.Fatal("lock retained",e)}
  if _,e=r.Prepare(ctx,p);e==nil{t.Fatal("removed package prepared again")}
+ if _,e=os.Stat(filepath.Join(root,"db","db.lck"));!os.IsNotExist(e){t.Fatal("failed prepare left lock",e)}
 }

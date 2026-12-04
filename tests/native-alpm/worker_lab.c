@@ -11,6 +11,8 @@
 #include <unistd.h>
 #include <limits.h>
 #include <signal.h>
+#include <poll.h>
+#include <errno.h>
 static int hex(const char *s,size_t n){
  if(strlen(s)!=n)return 0;
  for(size_t i=0;i<n;i++)if(!((s[i]>='0'&&s[i]<='9')||(s[i]>='a'&&s[i]<='f')))return 0;
@@ -20,15 +22,27 @@ static int private_dir(const char *p){
  struct stat st;return lstat(p,&st)==0&&S_ISDIR(st.st_mode)&&st.st_uid==geteuid()&&!(st.st_mode&077);
 }
 static int line(char *buf,size_t n){
- if(!fgets(buf,(int)n,stdin))return 0;
- size_t len=strlen(buf);if(!len||buf[len-1]!='\n')return -1;
- buf[len-1]=0;return 1;
+ size_t len=0;
+ while(len+1<n){
+  struct pollfd p={STDIN_FILENO,POLLIN,0};
+  int ready=poll(&p,1,130000);
+  if(ready<0&&errno==EINTR)continue;
+  if(ready<=0)return 0;
+  unsigned char ch;
+  ssize_t got=read(STDIN_FILENO,&ch,1);
+  if(got<0&&errno==EINTR)continue;
+  if(got<=0)return len? -1:0;
+  if(ch=='\n'){buf[len]=0;return 1;}
+  if(ch!='\t'&&(ch<32||ch>126))return -1;
+  buf[len++]=(char)ch;
+ }
+ return -1;
 }
 int main(int argc,char **argv){
  if(argc!=2||geteuid()==0)return 2;
  signal(SIGPIPE,SIG_IGN);
  char base[PATH_MAX],root[PATH_MAX],db[PATH_MAX],buf[512],nonce[33],snapshot[65],expected[128];
- if(!realpath(argv[1],base)||strncmp(base,"/tmp/darfinos-worker-",21)!=0||!private_dir(base))return 2;
+ if(!realpath(argv[1],base)||strncmp(base,"/tmp/darfinos-worker-",strlen("/tmp/darfinos-worker-"))!=0||!private_dir(base))return 2;
  if(snprintf(root,sizeof root,"%s/root",base)>=(int)sizeof root||snprintf(db,sizeof db,"%s/db",base)>=(int)sizeof db||!private_dir(root)||!private_dir(db))return 2;
  if(line(buf,sizeof buf)!=1)return 2;
  char *save=NULL,*proto=strtok_r(buf,"\t",&save),*op=strtok_r(NULL,"\t",&save),*n=strtok_r(NULL,"\t",&save),*s=strtok_r(NULL,"\t",&save),*name=strtok_r(NULL,"\t",&save);

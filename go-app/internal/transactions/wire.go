@@ -28,6 +28,7 @@ type processSession struct {
  phase string
  done chan struct{}
  waitErr error
+ closeErr error
 }
 func (w processWorker) Prepare(ctx context.Context,r Request)(Session,error){
  if w.start==nil||r.Schema!=Schema||r.Mode!=packages.Remove||len(r.Targets)!=1||!pkg.MatchString(r.Targets[0])||!digest.MatchString(r.Snapshot){return nil,ErrUnavailable}
@@ -43,14 +44,15 @@ func (w processWorker) Prepare(ctx context.Context,r Request)(Session,error){
  s.lines.Buffer(make([]byte,1024),4096)
  // Read one bounded response at a time. During preparation only, closing
  // stdin requests a graceful release; the lab worker has its own deadline.
- fail:=func(err error)(Session,error){return nil,errors.Join(err,s.Close())}
+ fail:=func(err error)(Session,error){if closeErr:=s.Close();closeErr!=nil{return s,errors.Join(err,closeErr)};return nil,err}
  if e=s.send("PREPARE",nonce,r.Snapshot,r.Targets[0]);e!=nil{return fail(e)}
  type result struct{fields []string;err error}
  got:=make(chan result,1)
  go func(){f,e:=s.read();got<-result{f,e}}()
  select{
  case <-ctx.Done():
-  _=in.Close();<-got
+  _=in.Close()
+  select{case <-got:case <-time.After(10*time.Second):return s,fmt.Errorf("worker não respondeu ao cancelamento: %w",ctx.Err())}
   return fail(ctx.Err())
  case v:=<-got:
   f:=v.fields
@@ -93,9 +95,9 @@ func(s *processSession) Verify(context.Context)error{
 }
 func(s *processSession) Close()error{
  s.mu.Lock();defer s.mu.Unlock()
- if s.phase=="closed"{return s.waitErr}
+ if s.phase=="closed"{select{case <-s.done:return s.waitErr;default:return s.closeErr}}
  s.phase="closed"
  _=s.input.Close() // EOF releases prepared session; never kills worker.
  go func(){s.waitErr=s.cmd.Wait();close(s.done)}()
- select{case <-s.done:return s.waitErr;case <-time.After(10*time.Second):return fmt.Errorf("worker não encerrou; sessão incerta")}
+ select{case <-s.done:return s.waitErr;case <-time.After(10*time.Second):s.closeErr=fmt.Errorf("worker não encerrou; sessão incerta");return s.closeErr}
 }
