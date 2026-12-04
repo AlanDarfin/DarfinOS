@@ -251,3 +251,7 @@ PR #43 885bbf42 aprovado integralmente. DF4 e sessão libalpm retida para revis�
 ## Darsh — etapa independente
 
 Base #44 2e1b703a integralmente aprovada; motor transacional congelado, execução de host ainda bloqueada. Darsh: lançamento nativo Go, status e perfis, launcher opt-in e remoção protegida, histórico privado. Workspace e PTY embutido ainda pendentes. Não mesclar/publicar.
+
+## Darsh / workspace — fatia de navegação
+
+Base exata `d915a7e8abd0aa09c5227601c238d9fa7ecd2cec` (#45), checks Darsh [47430450073](https://github.com/AlanDarfin/DarfinOS/actions/runs/47430450073) e Go [47430449886](https://github.com/AlanDarfin/DarfinOS/actions/runs/47430449886) aprovados na base, não nesta alteração. Implementado na branch: navegador Bubble Tea e CLI com motor Go compartilhado, busca limitada por nome sem seguir links simbólicos, indicação de projetos Git, status sem locks opcionais e detecção de registro Obsidian sem execução. Catálogo legado de ferramentas segue disponível em rota própria. Sem terminal/editor embutido, sem execução de arquivos, sem worker privilegiado. CI desta alteração pendente; VM Arch/CachyOS e Android físico não homologados; não publicado. Testes físicos adicionais de Darsh ficam a cargo do usuário. Não mesclar/publicar.
