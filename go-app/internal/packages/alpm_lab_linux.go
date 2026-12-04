@@ -419,7 +419,12 @@ func darfinosLabQuestion(context unsafe.Pointer, question *C.alpm_question_t) {
 	C.darfinos_lab_answer(question, C.int(chosen))
 }
 
-func preparePolicyLab(base string, policy resolvedPolicy, repository, target string, providerChoices map[string]string) (result labPreparation, err error) {
+func preparePolicyLab(base string, policy resolvedPolicy, repository, target string, providerChoices map[string]string) (labPreparation,error) {
+ return preparePolicyLabReview(base,policy,repository,target,providerChoices,nil)
+}
+// review executes synchronously on the same handle and native lock. Only the
+// tagged synthetic laboratory can invoke this callback. No host executor.
+func preparePolicyLabReview(base string, policy resolvedPolicy, repository, target string, providerChoices map[string]string, review func(labPreparation,func()error)error) (result labPreparation, err error) {
 	if os.Geteuid() == 0 || !token.MatchString(repository) || !token.MatchString(target) {
 		return labPreparation{}, errors.New("o laboratório requer usuário comum e alvo explícito")
 	}
@@ -524,7 +529,9 @@ func preparePolicyLab(base string, policy resolvedPolicy, repository, target str
 	if err := unchanged(); err != nil {
 		return labPreparation{}, err
 	}
-	defer func() {
+	committing:=false
+ defer func() {
+		if committing{return}
 		if checkErr := unchanged(); checkErr != nil {
 			err = errors.Join(err, checkErr)
 			result = labPreparation{}
@@ -547,7 +554,10 @@ func preparePolicyLab(base string, policy resolvedPolicy, repository, target str
 	if C.alpm_add_pkg(handle, pkg) != 0 {
 		return labPreparation{}, labError(handle, "adição do alvo ao plano")
 	}
-	status := C.darfinos_lab_prepare(handle)
+ // The commit-capable laboratory always includes the full upgrade of its
+ // configured synthetic repositories, never a partial host upgrade.
+ if review!=nil && C.alpm_sync_sysupgrade(handle,0)!=0{return labPreparation{},labError(handle,"atualização integral do laboratório")}
+ status := C.darfinos_lab_prepare(handle)
 	if state.err != nil {
 		return labPreparation{}, state.err
 	}
@@ -584,5 +594,31 @@ func preparePolicyLab(base string, policy resolvedPolicy, repository, target str
   C.free(unsafe.Pointer(name))
   if installed!=nil{v:=C.GoString(C.alpm_pkg_get_version(installed));if !version.MatchString(v){return labPreparation{},errors.New("versão local inválida")};before[entry.Name]=v}
  }
- return labPreparation{Add: add, Remove: remove, Before:before}, nil
+ result=labPreparation{Add: add, Remove: remove, Before:before}
+ if review!=nil{
+  commit:=func()error{
+   if committing{return errors.New("commit repetido")}
+   if e:=unchanged();e!=nil{return e}
+   // No unreviewed removals or packages outside the synthetic fixture.
+   if len(remove)!=0||len(add)!=3||len(before)!=0{return errors.New("transação fora da fixture")}
+   allowed:=map[string]bool{"darfinos-app-fixture":true,"darfinos-dependency":true}
+   for _,v:=range providerChoices{if v=="fixture/darfinos-provider-a"{allowed["darfinos-provider-a"]=true};if v=="fixture/darfinos-provider-b"{allowed["darfinos-provider-b"]=true}}
+   for _,a:=range add{if a.Repository!="fixture"||a.Version!="1-1"||!allowed[a.Name]{return errors.New("pacote fora da fixture")}}
+   committing=true
+   var details *C.alpm_list_t
+   status:=C.alpm_trans_commit(handle,&details)
+   if details!=nil{C.alpm_list_free(details)}
+   if status!=0{return labError(handle,"commit do laboratório")}
+   if state.err!=nil||state.unresolvable{return errors.New("decisão inesperada no commit")}
+   for _,a:=range add{
+    name:=C.CString(a.Name)
+    installed:=C.alpm_db_get_pkg(C.alpm_get_localdb(handle),name)
+    C.free(unsafe.Pointer(name))
+    if installed==nil||C.GoString(C.alpm_pkg_get_version(installed))!=a.Version{return errors.New("verificação local falhou")}
+   }
+   return nil
+  }
+  if e:=review(result,commit);e!=nil{return labPreparation{},e}
+ }
+ return result,nil
 }
