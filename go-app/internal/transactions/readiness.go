@@ -6,10 +6,10 @@ import(
 )
 const WorkerPath="/usr/lib/darfinos/transaction-worker"
 const AgentPath="/usr/bin/pkexec"
-type Readiness struct {Schema int; AgentPresent,WorkerTrusted,Enabled bool; Reason string}
+type Readiness struct {Schema int; AgentPresent,WorkerTrusted,ProbeTrusted,Enabled bool; Reason string}
 // Preflight is inspection only. Never authenticate or launch an executable.
 func Inspect()Readiness{
- r:=Readiness{Schema:Schema,AgentPresent:trusted(AgentPath),WorkerTrusted:trusted(WorkerPath),Enabled:false,Reason:"Executor de produção não homologado; autenticação e commit desabilitados."}
+ r:=Readiness{Schema:Schema,AgentPresent:trusted(AgentPath),WorkerTrusted:trusted(WorkerPath),ProbeTrusted:trusted(ProbePath),Enabled:false,Reason:"Executor de produção não homologado; autenticação e commit desabilitados."}
  return r
 }
 func trusted(path string)bool{

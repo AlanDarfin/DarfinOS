@@ -1,0 +1,69 @@
+name: DarfinOS · read-only privilege boundary
+on:
+  push:
+    branches: ['feat/go-native-privilege-boundary']
+  pull_request:
+    paths: ['go-app/**', 'packaging/experimental/**', '.github/workflows/native-privilege.yml']
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed go git python polkit dbus util-linux
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build diagnostic probe and test binary
+        run: |
+          cd go-app
+          go build -buildvcs=false -mod=readonly -o /tmp/darfinos-config .
+          go build -buildvcs=false -mod=readonly -o /tmp/darfinos-probe ./cmd/privilege-probe
+          go test -mod=readonly -c -o /tmp/darfinos-privilege-test ./internal/transactions
+      - name: Verify fixed policy boundary in disposable container
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m probe-test
+          install -d -m 755 /usr/lib/darfinos
+          install -m 755 /tmp/darfinos-probe /usr/lib/darfinos/privilege-probe
+          install -m 644 packaging/experimental/org.darfinos.inspect.policy /usr/share/polkit-1/actions/
+          mkdir -p /run/dbus
+          dbus-daemon --system --fork
+          pkaction --action-id org.darfinos.inspect --verbose
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/db-before
+          runuser -u probe-test -- /tmp/darfinos-config packages config > /tmp/plain.json
+          if runuser -u probe-test -- /usr/lib/darfinos/privilege-probe --inspect; then exit 1; fi
+          if runuser -u probe-test -- pkexec --disable-internal-agent /usr/lib/darfinos/privilege-probe --inspect; then exit 1; fi
+          # ONLY this read-only action is granted to this disposable test account.
+          # Never install this rule on a real system or package it.
+          cat > /etc/polkit-1/rules.d/49-darfinos-lab.rules <<'RULE'
+          polkit.addRule(function(action, subject) {
+              if (action.id == "org.darfinos.inspect" && subject.user == "probe-test") {
+                  return polkit.Result.YES;
+              }
+          });
+          RULE
+          # Wait for rule reload; never pass a password or start a text agent.
+          success=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if runuser -u probe-test -- pkexec --disable-internal-agent /usr/lib/darfinos/privilege-probe --inspect > /tmp/authorized.json; then success=1; break; fi
+            sleep 1
+          done
+          test "$success" = 1
+          runuser -u probe-test -- env DARFINOS_TEST_POLKIT=1 /tmp/darfinos-privilege-test -test.run TestNativeAuthorizationLab -test.v
+          if runuser -u probe-test -- pkexec --disable-internal-agent /usr/lib/darfinos/privilege-probe --inspect --extra; then exit 1; fi
+          find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/db-after
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a=json.load(open("/tmp/plain.json"))
+          b=json.load(open("/tmp/authorized.json"))
+          assert a["Snapshot"]==b["Snapshot"] and a["ConfigDigest"]==b["ConfigDigest"]
+          assert a["Repositories"]==b["Repositories"] and not b["ExecutionEnabled"]
+          assert Path("/tmp/db-before").read_bytes()==Path("/tmp/db-after").read_bytes()
+          print("Polkit denial and scoped authorization tested; package databases unchanged")
+          PY
