@@ -67,3 +67,51 @@ jobs:
           assert Path("/tmp/db-before").read_bytes()==Path("/tmp/db-after").read_bytes()
           print("Polkit denial and scoped authorization tested; package databases unchanged")
           PY
+  resolver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed gcc glibc git python util-linux
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: gcc -std=c11 -Wall -Wextra -Werror tests/native-alpm/resolver_probe.c -lalpm -o /tmp/darfinos-resolver
+      - name: Resolve synthetic dependency and explicit provider in private DB
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m resolve-test
+          lab=$(mktemp -d /tmp/darfinos-resolve-XXXXXX)
+          mkdir -m 700 "$lab/root" "$lab/db"
+          mkdir -p "$lab/db/local" "$lab/db/sync"
+          cp /var/lib/pacman/local/ALPM_DB_VERSION "$lab/db/local/"
+          python - "$lab/db/sync/fixture.db" <<'PY'
+          import io, sys, tarfile
+          packages = {
+              "darfinos-app-fixture": {"DEPENDS": ["darfinos-dependency", "darfinos-virtual"]},
+              "darfinos-dependency": {},
+              "darfinos-provider-a": {"PROVIDES": ["darfinos-virtual"]},
+              "darfinos-provider-b": {"PROVIDES": ["darfinos-virtual"]},
+          }
+          with tarfile.open(sys.argv[1], "w:gz") as archive:
+              for name, meta in packages.items():
+                  fields = {"NAME": [name], "VERSION": ["1-1"], "DESC": [name],
+                            "ARCH": ["any"], "FILENAME": [name+"-1-1-any.pkg.tar.zst"],
+                            "CSIZE": ["128"], "ISIZE": ["128"], **meta}
+                  data = "".join("%"+k+"%\n"+"\n".join(v)+"\n\n" for k,v in fields.items()).encode()
+                  entry = tarfile.TarInfo(name+"-1-1/desc")
+                  entry.size = len(data)
+                  archive.addfile(entry, io.BytesIO(data))
+          PY
+          chown -R resolve-test:resolve-test "$lab"
+          find "$lab/db" -type f -exec sha256sum {} + | sort > /tmp/resolve-before
+          runuser -u resolve-test -- /tmp/darfinos-resolver "$lab"
+          test ! -e "$lab/db/db.lck"
+          find "$lab/db" -type f -exec sha256sum {} + | sort > /tmp/resolve-after
+          python - <<'PY'
+          from pathlib import Path
+          assert Path("/tmp/resolve-before").read_bytes()==Path("/tmp/resolve-after").read_bytes()
+          print("Resolver database unchanged.")
+          PY
