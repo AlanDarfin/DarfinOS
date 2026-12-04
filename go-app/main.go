@@ -11,6 +11,7 @@ import (
  "time"
  "unicode"
 
+ "github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
  tea "github.com/charmbracelet/bubbletea"
  "github.com/charmbracelet/lipgloss"
 )
@@ -23,7 +24,8 @@ type route struct {
 
 func routes(mobile bool) []route {
  common := []route{
-  {"Instalador completo", "", nil, false},
+  {"Instalador · presets nativos", "", nil, false},
+  {"Catálogo legado (leitura)", "", []string{"legacy-catalog"}, false},
   {"Explorador de repositórios", "", []string{"repository"}, false},
   {"Terminal Workspace", "", []string{"workspace"}, false},
   {"Darsh · DarfinOS Shell", "darfinos_workspace.py", []string{"darsh"}, true},
@@ -118,14 +120,20 @@ type model struct {
  viewing,busy bool
  modules *moduleModel
  monitor *runMonitor
+ native *nativePanel
+ nativeOpen bool
  art string
  prefs uiPrefs
 }
 type recommendationsMsg struct { count int }
-func (m model) Init() tea.Cmd { if m.modules!=nil {return loadCatalog(m.root,m.modules.kind)}; if m.root=="" { return nil }; return tea.Batch(loadArt(m.root),func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} }) }
+func (m model) Init() tea.Cmd { if m.nativeOpen {return nil}; if m.modules!=nil {return loadCatalog(m.root,m.modules.kind)}; if m.root=="" { return nil }; return tea.Batch(loadArt(m.root),func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} }) }
 func (m model) pageSize() int { if m.prefs.compact(m.width,m.height) { return max(1,m.height-4) }; return max(1,m.height-6) }
 func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
  if a,ok:=msg.(artMsg);ok {m.art=a.text;return m,nil}
+ if m.native!=nil {
+  if key,ok:=msg.(tea.KeyMsg);ok && m.native.running && (key.String()=="ctrl+c" || (!m.nativeOpen&&key.String()=="q")) {m.notice="Operação ativa; volte ao instalador para acompanhar.";return m,nil}
+  if m.nativeOpen || isNativeMsg(msg) {next,cmd,closed:=m.native.update(msg);m.native=&next;if closed {m.nativeOpen=false;m.width,m.height=next.width,next.height};return m,cmd}
+ }
  if m.monitor!=nil {
   next,cmd,closed:=m.monitor.update(msg); if closed { m.width,m.height=next.width,next.height; m.monitor=nil } else { m.monitor=&next }; return m,cmd
  }
@@ -176,14 +184,13 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
   case "up","k": m.cursor=max(0,m.cursor-1)
   case "down","j": m.cursor=min(len(m.items)-1,m.cursor+1)
   case "enter":
-   r:=m.items[m.cursor]
+   if len(m.items)==0{return m,nil};r:=m.items[m.cursor]
    m.notice=""
+   if r.file=="" && len(r.args)==0 {if m.native==nil {s,e:=suite.New(m.root);if e!=nil{m.notice=e.Error();return m,nil};p:=newNativePanel(s,m.width,m.height,m.prefs);m.native=&p};m.native.width,m.native.height,m.native.prefs=m.width,m.height,m.prefs;m.nativeOpen=true;return m,nil}
    if r.file=="" && len(r.args)>0 && r.args[0]=="runs" { monitor:=newRunMonitor(m.width,m.height,m.prefs); m.monitor=&monitor; return m,monitor.refresh() }
-   if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 { child.kind=r.args[0] }; child.defaultPreset=child.kind==""; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
+   if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 && r.args[0]!="legacy-catalog" { child.kind=r.args[0] }; child.defaultPreset=child.kind==""; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
+   if r.interactive {m.notice="Indisponível: interação ainda não migrada; nenhum terminal externo foi aberto.";return m,nil}
    m.busy=true
-   if r.interactive {
-    return m,tea.ExecProcess(command(m.root,r),func(err error) tea.Msg { return exited{err} })
-   }
    m.viewing=true; m.reportTitle=r.title; m.offset=0; m.output="Consultando..."
    return m,query(m.root,r)
   }
@@ -209,6 +216,7 @@ func fit(s string,w int) string {
 }
 
 func (m model) View() string {
+ if m.nativeOpen && m.native!=nil{return m.native.view()}
  if m.monitor!=nil { return m.monitor.view() }
  if m.modules!=nil { return m.modules.view() }
  w:=max(1,m.width)
@@ -242,17 +250,19 @@ func (m model) View() string {
 
 func run(args []string) int {
  if len(args)>0 && (args[0]=="--help" || args[0]=="help") {
-  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|darsh|obsidian|tui|legacy] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+  fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|darsh|obsidian|native|tui] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
   return 0
  }
- if os.Geteuid()==0 && !isMobile() { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
+ if os.Geteuid()==0 { fmt.Fprintln(os.Stderr,"Execute como usuário normal, sem sudo."); return 1 }
  if len(args)>0 && args[0]=="completion" { return completionCLI(args[1:]) }
  if len(args)>0 && args[0]=="ui" { return uiCLI(args[1:]) }
  root,err:=backendRoot()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
- if len(args)==1 && args[0]=="tui" { child:=newModules(root,80,24);child.prefs=loadPrefs();child.defaultPreset=true; _,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,prefs:child.prefs,modules:&child},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil {fmt.Fprintln(os.Stderr,err);return 1};return 0 }
+ if len(args)>0 && args[0]=="native" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};return nativeCLI(s,args[1:])}
+ if len(args)==1 && args[0]=="tui" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};p:=newNativePanel(s,80,24,loadPrefs());_,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,prefs:p.prefs,native:&p,nativeOpen:true},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil {fmt.Fprintln(os.Stderr,err);return 1};return 0 }
  if len(args)>0 {
+  if !legacyCLIAllowed(args) {fmt.Fprintln(os.Stderr,"Operação ainda indisponível no motor nativo; use darfinos native help.");return 2}
   var r route
   switch args[0] {
   case "darsh": r=route{"","darfinos_workspace.py",append([]string{"darsh"},args[1:]...),true}
@@ -265,7 +275,6 @@ func run(args []string) int {
   case "suite": r=route{"","darfinos_suite.py",args[1:],true}
   case "indie": r=route{"","darfinos_indie.py",args[1:],true}
   case "control": r=route{"","darfinos_control.py",args[1:],true}
-  case "legacy","tui": r=route{"","DarfinOSInstallScript-TUI.py",append([]string{"--local"},args[1:]...),true}
   default: fmt.Fprintln(os.Stderr,"Comando desconhecido. Use darfinos --help.");return 2
   }
   if args[0]=="doctor" && len(args)>1 { fmt.Fprintln(os.Stderr,"doctor não recebe argumentos");return 2 }
@@ -275,7 +284,7 @@ func run(args []string) int {
   return 0
  }
  notice:=""
- if os.Getenv("DARFINOS_UPDATE_RESTART")!="1" && os.Getenv("DARFINOS_NO_UPDATE")!="1" {
+ if os.Getenv("DARFINOS_AUTO_UPDATE")=="1" && os.Getenv("DARFINOS_UPDATE_RESTART")!="1" && os.Getenv("DARFINOS_NO_UPDATE")!="1" {
   ctx,cancel:=context.WithTimeout(context.Background(),120*time.Second)
   update:=exec.CommandContext(ctx,"python3",filepath.Join(root,"darfinos_update.py"),"startup")
   update.Dir=root

@@ -51,7 +51,7 @@ func (s Service) Run(ctx context.Context,p Plan,emit func(Event))(err error){
  emit(Event{Kind:"progress",Message:"Backup privado registrado; último ponto seguro de cancelamento",RunID:id,Progress:45})
  if e=ctx.Err();e!=nil{return e}
  current,present,_,e:=readConfig(checked.Target);if e!=nil{return e};if fingerprint(current,present)!=checked.Before{return fmt.Errorf("arquivo mudou durante revisão")}
- r.Status="committing";if e=saveRecord(dir,r);e!=nil{return e}
+ if e=ctx.Err();e!=nil{return e};r.Status="committing";if e=saveRecord(dir,r);e!=nil{return e}
  emit(Event{Kind:"step",Message:"Escrita atômica; cancelamento não interrompe commit",RunID:id,Progress:65})
  if checked.After=="absent"{e=os.Remove(checked.Target)}else{e=atomicFile(checked.Target,checked.Content,checked.Mode)};if e!=nil{return e}
  emit(Event{Kind:"progress",Message:"Verificando resultado",RunID:id,Progress:85})

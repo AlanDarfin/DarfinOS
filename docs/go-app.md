@@ -165,3 +165,7 @@ A primeira opção abre diretamente o seletor Bubble Tea; `darfinos tui` também
 ### Arte no terminal
 
 Chafa, quando instalado, renderiza o banner Darsh incluído no projeto em modo símbolos ANSI (sem Kitty/Sixel obrigatório). A arte aparece ao lado do menu em terminais largos (92×18 ou maiores); telas compactas e tema monocromático mantêm o layout simples. O app aceita somente sequências de cor SGR e limita dimensões/tempo de geração. Não há wallpaper sobrepondo texto. Fundos e imagens configuráveis ficam para uma segunda etapa.
+
+## Fatia nativa — branch experimental
+
+O primeiro painel de instalação e `darfinos tui` abrem o fluxo nativo i3-compacto. O catálogo legado continua navegável e somente leitura; nenhuma confirmação chama a TUI Python. Outras mutações ainda estão indisponíveis, não removidas dos scripts originais. Darsh permanece um comando explícito; menu interativo antigo bloqueado. A atualização no startup exige DARFINOS_AUTO_UPDATE=1, além da confiança provisionada. O perfil exige i3, i3status, dmenu_run, i3-sensible-terminal, pacman e repositórios locais, host Arch/CachyOS, HOME padrão e usuário normal. Nenhum pacote, serviço, sessão ou login é modificado. CLI e UI compartilham internal/suite: `darfinos native plan i3-compacto`, `darfinos native apply i3-compacto TOKEN`, `darfinos native history`, `darfinos native undo-plan ID`, `darfinos native undo ID TOKEN`. H abre histórico na interface. Não use sudo. Backups privados em XDG_STATE_HOME/darfinos/native. Antes do commit, C solicita cancelamento; após o commit, aguarda verificação.

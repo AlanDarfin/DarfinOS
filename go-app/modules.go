@@ -162,10 +162,8 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "enter":
     if m.plan!=nil {
      if m.plan.Denied!="" { m.notice=m.plan.Denied; return m,nil,false }
-     prefix:=[]string{"darfinos_go_bridge.py","apply"}; if m.kind!="" { prefix=[]string{"darfinos_go_bridge.py","store-apply",m.kind} }; args:=append(append(prefix,"--token",m.plan.Token),m.plan.Requested...)
-     cmd:=exec.Command("python3",args...);cmd.Dir=m.root
-     m.busy=true
-     return m,tea.ExecProcess(cmd,func(err error) tea.Msg{return moduleExit{err}}),false
+     m.notice="Indisponível nesta fatia: plano legado somente leitura. Use Instalador / presets nativos."
+     return m,nil,false
     }
    }
   } else {
@@ -211,7 +209,7 @@ func (m moduleModel) detailLines() []string {
  if m.plan!=nil {
   p:=m.plan
   var b strings.Builder
-  fmt.Fprintf(&b,"%sPlano · %s\n%s\nDependências adicionadas: %s\n",m.prefs.iconPrefix("clipboard"),p.Distribution,p.Note,strings.Join(p.Added,", "))
+  fmt.Fprintf(&b,"%sPlano legado · %s\nSomente leitura nesta revisão.\n%s\nDependências adicionadas: %s\n",m.prefs.iconPrefix("clipboard"),p.Distribution,p.Note,strings.Join(p.Added,", "))
   for _,id:=range p.Steps {
    fmt.Fprintf(&b,"\n• %s\n",id)
    if warning:=p.Warnings[id];warning!="" { fmt.Fprintf(&b,"  %sAviso: %s\n",m.prefs.iconPrefix("warning"),warning) }
@@ -257,7 +255,7 @@ func (m moduleModel) view() string {
  }
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
- if m.plan!=nil { footer="Enter confirmar no backend · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
+ if m.plan!=nil { footer="Somente leitura · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" } } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
  if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else if m.presetMenu {footer="↑↓ Enter · Esc"} else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="O presets · Tab grupo · B bloqueados · N limpar"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
  return b.String()
 }
@@ -267,7 +265,7 @@ func (m moduleModel) touchActions() []touchAction {
  enter:=tea.KeyMsg{Type:tea.KeyEnter}
  back:=touchAction{"Voltar",tea.KeyMsg{Type:tea.KeyEsc}}
  runeKey:=func(r rune) tea.KeyMsg { return tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{r}} }
- if m.plan!=nil { if m.plan.Denied!="" { return []touchAction{back} };return []touchAction{{"Aplicar",enter},back} }
+ if m.plan!=nil { if m.plan.Denied!="" { return []touchAction{back} };return []touchAction{back} }
  if m.detail!="" { return []touchAction{back} }
  if m.kind=="" && m.width>=45 {return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},{"Presets",runeKey('o')},back}}
  if m.width<32 { return []touchAction{{"Plano",enter},{"Busca",runeKey('/')},back} }

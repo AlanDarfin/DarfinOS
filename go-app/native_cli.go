@@ -1,0 +1,39 @@
+package main
+import (
+ "context"
+ "encoding/json"
+ "fmt"
+ "os"
+ "github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
+)
+func legacyCLIAllowed(a []string)bool{
+ if len(a)==0{return false};if a[0]=="doctor"{return len(a)==1}
+ if a[0]=="darsh"{return len(a)==1}
+ if a[0]=="obsidian"{return len(a)==2&&a[1]=="help"}
+ if len(a)<2{return false}
+ if a[0]=="update"{return len(a)==2&&(a[1]=="check"||a[1]=="pause"||a[1]=="resume"||a[1]=="install"||a[1]=="rollback")}
+ if a[0]=="control"{return a[1]=="status"||a[1]=="maintenance"||a[1]=="style-history"}
+ if a[0]=="suite"{return len(a)==2&&(a[1]=="doctor"||a[1]=="mobile-features")||len(a)>=3&&(a[1]=="desktop"||a[1]=="setup"||a[1]=="mobile")&&(a[2]=="list"||a[2]=="plan")}
+ if a[0]=="indie"{return a[1]=="list"||a[1]=="plan"}
+ if a[0]=="recommended"{return len(a)==2&&a[1]=="--json"}
+ if a[0]=="performance"{return a[1]=="list"||a[1]=="plan"}
+ return false
+}
+func nativeCLI(s suite.Engine,args []string)int{
+ printJSON:=func(v any){_ = json.NewEncoder(os.Stdout).Encode(v)}
+ fail:=func(e error)int{fmt.Fprintln(os.Stderr,e);return 1}
+ if len(args)==0||args[0]=="help"{fmt.Println("darfinos native list|platform|plan i3-compacto|apply i3-compacto TOKEN|history|undo-plan ID|undo ID TOKEN");return 0}
+ ctx:=context.Background()
+ switch args[0]{
+ case "list":if len(args)==1{printJSON(suite.Catalog());return 0}
+ case "platform":if len(args)==1{printJSON(suite.Detect(ctx));return 0}
+ case "history":if len(args)==1{r,e:=s.History();if e!=nil{return fail(e)};printJSON(r);return 0}
+ case "plan","undo-plan","apply","undo":
+  apply:=args[0]=="apply"||args[0]=="undo";if len(args)!=2&&!(apply&&len(args)==3){break};if apply&&len(args)!=3{break}
+  var p suite.Plan;var e error;if args[0]=="undo"||args[0]=="undo-plan"{p,e=s.UndoPlan(ctx,args[1])}else{p,e=s.Plan(ctx,args[1])};if e!=nil{return fail(e)}
+  if !apply{printJSON(struct{suite.Plan;Preview string}{p,string(p.Content)});return 0}
+  if args[2]!=p.Token{return fail(fmt.Errorf("token divergente; revise novamente"))}
+  e=s.Run(ctx,p,func(e suite.Event){printJSON(e)});if e!=nil{return 1};return 0
+ }
+ fmt.Fprintln(os.Stderr,"Argumentos inválidos; use darfinos native help.");return 2
+}

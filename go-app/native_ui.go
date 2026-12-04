@@ -1,0 +1,94 @@
+package main
+
+import (
+ "context"
+ "fmt"
+ "strings"
+ "github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
+ tea "github.com/charmbracelet/bubbletea"
+)
+type nativePlanMsg struct{p suite.Plan;err error}
+type nativeHistoryMsg struct{records []suite.Record;err error}
+type nativeStarted struct{events <-chan suite.Event;cancel context.CancelFunc}
+type nativeEventMsg struct{event suite.Event;events <-chan suite.Event;closed bool}
+func isNativeMsg(msg tea.Msg)bool{switch msg.(type){case nativePlanMsg,nativeHistoryMsg,nativeStarted,nativeEventMsg:return true};return false}
+type nativePanel struct{
+ engine suite.Engine
+ width,height,offset,index int
+ prefs uiPrefs
+ screen,notice string
+ plan suite.Plan
+ records []suite.Record
+ events []suite.Event
+ running,busy bool
+ cancel context.CancelFunc
+}
+func newNativePanel(e suite.Engine,w,h int,p uiPrefs)nativePanel{return nativePanel{engine:e,width:w,height:h,prefs:p,screen:"select"}}
+func (p nativePanel) page()int{return max(1,p.height-4)}
+func (p nativePanel) planCmd(id string,undo bool)tea.Cmd{return func()tea.Msg{var plan suite.Plan;var err error;if undo{plan,err=p.engine.UndoPlan(context.Background(),id)}else{plan,err=p.engine.Plan(context.Background(),id)};return nativePlanMsg{plan,err}}}
+func (p nativePanel) historyCmd()tea.Cmd{return func()tea.Msg{r,e:=p.engine.History();return nativeHistoryMsg{r,e}}}
+func nextNativeEvent(ch <-chan suite.Event)tea.Cmd{return func()tea.Msg{e,ok:=<-ch;return nativeEventMsg{e,ch,!ok}}}
+func (p nativePanel) start()tea.Cmd{return func()tea.Msg{
+ ctx,cancel:=context.WithCancel(context.Background());ch:=make(chan suite.Event,32)
+ go func(){defer close(ch);defer cancel();_ = p.engine.Run(ctx,p.plan,func(e suite.Event){ch<-e})}()
+ return nativeStarted{ch,cancel}
+}}
+func (p nativePanel) update(msg tea.Msg)(nativePanel,tea.Cmd,bool){
+ switch v:=msg.(type){
+ case tea.WindowSizeMsg:p.width,p.height=v.Width,v.Height
+ case nativePlanMsg:
+  p.busy=false;p.offset=0;if v.err!=nil{p.notice=v.err.Error();return p,nil,false};p.plan=v.p;p.screen="review";p.notice="Revise o alvo e a configuração. Enter confirma."
+ case nativeHistoryMsg:
+  p.busy=false;p.offset,p.index=0,0;if v.err!=nil{p.notice=v.err.Error()}else{p.records=v.records;p.screen="history"}
+ case nativeStarted:p.cancel=v.cancel;return p,nextNativeEvent(v.events),false
+ case nativeEventMsg:
+  if v.closed{p.running=false;p.cancel=nil;if p.screen=="running"{p.screen="result"};return p,nil,false}
+  if len(p.events)<128{p.events=append(p.events,v.event)}
+  if v.event.Final{p.notice=v.event.Message;p.screen="result"}
+  return p,nextNativeEvent(v.events),false
+ case tea.MouseMsg:
+  if v.Button==tea.MouseButtonWheelUp{p.offset=max(0,p.offset-3)}
+  if v.Button==tea.MouseButtonWheelDown{p.offset+=3}
+  if v.Button==tea.MouseButtonLeft&&v.Action==tea.MouseActionPress&&v.Y==1&&p.screen=="select"&&p.width>=24&&p.height>=6{return p.update(tea.KeyMsg{Type:tea.KeyEnter})}
+ case tea.KeyMsg:
+  k:=v.String()
+  if k=="esc"||k=="q" {if p.busy{return p,nil,false};if p.running||p.screen=="select"{return p,nil,true};p.screen="select";p.offset=0;return p,nil,false}
+  if k=="ctrl+c"{if p.running||p.busy{return p,nil,false};return p,nil,true}
+  if p.running{if k=="c"&&p.cancel!=nil{p.cancel();p.notice="Cancelamento solicitado; commit não será interrompido."};if k=="up"||k=="k"{p.offset=max(0,p.offset-1)};if k=="down"||k=="j"{p.offset++};return p,nil,false}
+  if p.busy||p.width<24||p.height<6{return p,nil,false}
+  switch k {
+  case "h":p.busy=true;p.notice="Lendo histórico...";return p,p.historyCmd(),false
+  case "up","k":if p.screen=="history"{p.index=max(0,p.index-1)}else{p.offset=max(0,p.offset-1)}
+  case "down","j":if p.screen=="history"{p.index=max(0,min(len(p.records)-1,p.index+1))}else{p.offset++}
+  case "pgup":p.offset=max(0,p.offset-p.page())
+  case "pgdown":p.offset+=p.page()
+  case "enter":
+   switch p.screen {
+   case "select":p.busy=true;p.notice="Detectando e validando sem alterar arquivos...";return p,p.planCmd(suite.ProfileID,false),false
+   case "history":if len(p.records)>0{p.busy=true;p.notice="Preparando recuperação sem alterar arquivos...";return p,p.planCmd(p.records[p.index].ID,true),false}
+   case "review":p.running=true;p.screen="running";p.events=nil;p.offset=0;p.notice="Execução iniciada.";return p,p.start(),false
+   }
+  }
+ }
+ return p,nil,false
+}
+func (p nativePanel) view()string{
+ w:=max(1,p.width);col:=paletteFor(p.prefs.Theme);var b strings.Builder
+ b.WriteString(col.title().Render(fit(p.prefs.iconPrefix("desktop")+"Instalador nativo",w))+"\n")
+ if p.width<24||p.height<6{return b.String()+fit("Amplie · Esc volta",w)}
+ var body string
+ switch p.screen{
+ case "select":body="> i3-compacto\nPreset de desktop existente\nAplica um arquivo do usuário; sem sudo, pacotes ou reinício.\nOutros presets: ainda indisponíveis neste motor."
+ case "review":
+  v:=p.plan;body=fmt.Sprintf("REVISÃO · %s\nAlvo: %s\nOrigem: %s\nRisco: %s\nRecuperação: %s\nSistema: %s / %s\nAntes: %s\nDepois: %s\n\nCONFIGURAÇÃO PREVISTA\n%s",v.Profile,v.Target,v.Origin,v.Risk,v.Recovery,v.Platform.ID,v.Platform.Arch,v.Before,v.After,string(v.Content))
+  if v.After=="absent"{body+="\nArquivo será removido (era inexistente)."}
+ case "history":
+  if len(p.records)==0{body="Nenhuma execução registrada."}else{var lines []string;start:=max(0,p.index-p.page()+1);for i:=start;i<min(len(p.records),start+p.page());i++{r:=p.records[i];lines=append(lines,p.prefs.cursorPrefix(i==p.index)+r.ID+" · "+r.Status)};body=strings.Join(lines,"\n")}
+ case "running","result":
+  var lines []string;for _,e:=range p.events{lines=append(lines,fmt.Sprintf("%3d%% %s · %s",e.Progress,e.Kind,e.Message));if e.RunID!=""&&e.Final{lines=append(lines,"Registro: "+e.RunID)}};body=strings.Join(lines,"\n")
+ }
+ lines:=model{width:w,output:safeText(body)}.lines();start:=min(p.offset,max(0,len(lines)-p.page()));if p.screen=="history"{start=0};for _,line:=range lines[start:min(len(lines),start+p.page())]{b.WriteString(fit(line,w)+"\n")}
+ b.WriteString(col.muted().Render(fit(safeText(strings.ReplaceAll(p.notice,"\n"," ")),w))+"\n")
+ footer:="Enter prévia · H histórico · Esc";switch p.screen{case "review":footer="Enter aplicar · ↑↓ ler · Esc";case "running":footer="C cancelar · Esc painel";case "result":footer="H histórico · Esc voltar";case "history":footer="Enter recuperar · ↑↓ · Esc"}
+ b.WriteString(col.muted().Render(fit(footer,w)));return b.String()
+}
