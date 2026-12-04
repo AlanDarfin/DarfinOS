@@ -151,6 +151,34 @@ def entries(f):
         add("multilib","Multilib (Steam/Wine)","Repositório 32 bits opcional; backup, validação e atualização completa; selecione separadamente.","Aplicativos",blocked="" if eligible else "Já habilitado ou configuração não homologada; preservar configuração.",status="installed" if enabled else "unknown" if f["multilib"] is None else "not_detected",warning="Exige uma segunda confirmação MULTILIB e pacman -Syu.")
     if dist in ("cachyos","omarchy","artix"):
         add("native-policy","Preservar política da distribuição","Não importar repositórios, kernels, mirrors ou serviços do CachyOS para outras distribuições. Artix usa seu init; Omarchy mantém Hyprland.","Segurança",blocked="Política nativa preservada.",status="installed")
+    contexts = {
+        "flathub": ("Fonte Flatpak: " + ("remotes desconhecidos" if remotes is None else "Flathub já listado" if "flathub" in remotes.splitlines() else "Flathub não listado"),
+                    "Adiciona só o remoto de usuário; nenhum app é instalado.", "Remova o remoto somente se não houver apps que dependam dele."),
+        "maintenance": ("Inventário nativo; não atualiza o índice.", "Ferramentas de consulta e cache, sem timer.", "Nenhum serviço configurado; revise dependentes antes de remover pacotes."),
+        "disk-health": ("Dispositivos locais e fontes nativas.", "Adiciona ferramentas de leitura SMART/NVMe.", "Nenhuma configuração de disco para desfazer."),
+        "zram-tools": ("Sem ZRAM ativa, zswap ativa ou gerador concorrente detectado.", "Instala o gerador; não configura a swap.", "Nenhuma ativação ou alteração de hibernação para desfazer."),
+        "multilib": ("Política efetiva do pacman e configuração local.", "Habilita o repositório e requer atualização integral, após revisão separada.", "Guarda cópia do pacman.conf; a cópia não reverte pacotes."),
+        "memory-audit": ("Dados locais de swap e memória.", "Só exibe a configuração atual.", "Nenhuma alteração."),
+        "io-audit": ("Schedulers publicados pelo kernel.", "Só exibe as opções e o estado atual.", "Nenhuma alteração."),
+        "energy-audit": ("Bateria e estado sched-ext consultados localmente.", "Só exibe as capacidades; não substitui serviços.", "Nenhuma alteração."),
+    }
+    for ident, title, description, pkgs, detected in (
+        ("writing-tools", "Escrita no terminal", "Leitura Markdown, busca no acervo e comparação de revisões.", ("glow", "ripgrep", "git"), "Ferramentas já instaladas comparadas com a seleção."),
+        ("dev-workspace", "Workspace de desenvolvimento", "Git, busca e sessões de terminal persistentes.", ("git", "ripgrep", "tmux"), "Ferramentas já instaladas comparadas com a seleção."),
+        ("gaming-tools", "Diagnóstico para jogos", "GameMode e inspeção Vulkan; sem troca de driver ou modo de energia.", ("gamemode", "vulkan-tools"), "Nenhum driver ou GPU é presumido."),
+    ):
+        add(ident, title, description, "Perfis opcionais", pkgs)
+        contexts[ident] = (detected, "Prévia somente de pacotes das fontes nativas disponíveis; nada é ativado automaticamente.",
+                           "Nenhum dotfile ou serviço para restaurar. Revise dependências antes de remover pacotes.")
+    if f["battery"]:
+        add("laptop-tools", "Diagnóstico de notebook", "Consulta bateria e armazenamento sem alterar o gerenciador de energia.",
+            "Perfis opcionais", ("upower", "smartmontools"))
+        contexts["laptop-tools"] = ("Bateria detectada em /sys/class/power_supply.", "Lista ferramentas de consulta, sem mudar política de energia.", "Nenhum serviço ou perfil é alterado.")
+    for row in rows:
+        identified, effect, recovery = contexts.get(row["id"], ("Estado local: " + row["status"], row["description"], "Revise a origem e impactos antes de aplicar."))
+        row["detected"], row["effect"], row["recovery"] = identified, effect, recovery
+        row["source"] = "Flatpak: Flathub (remoto de usuário)" if row["id"] == "flathub" else "Repositórios nativos; AUR fora desta tela" if row["packages"] or row["id"] == "multilib" else "Diagnóstico local"
+        row["description"] += "\nDetectado: " + identified + "\nEfeito: " + effect + "\nReversão: " + recovery + "\nOrigem: " + row["source"]
     return rows
 
 

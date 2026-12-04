@@ -187,6 +187,27 @@ def system_status(home: Path | None = None) -> dict:
     }
 
 
+def snapshot_status() -> dict:
+    import darfinos_suite as suite
+    env = suite.environment()
+    if env["guest"] or env["distribution"] not in ("arch", "cachyos", "omarchy", "artix"):
+        return {"scope": "Host não suportado; nenhuma sondagem de snapshot executada."}
+    fs = _read_only(["findmnt", "-n", "-o", "FSTYPE", "--target", "/"])
+    fs_type = fs.get("output", "").strip() if fs.get("code") == 0 else None
+    tools = {name: bool(shutil.which(name)) for name in ("snapper", "timeshift", "omarchy-snapshot", "lvs")}
+    provider = "Omarchy (ferramenta detectada; use o fluxo nativo)" if env["distribution"] == "omarchy" and tools["omarchy-snapshot"] else None
+    root_config = None
+    if fs_type == "btrfs" and tools["snapper"]:
+        import csv
+        configs = _read_only(["snapper", "--csvout", "--no-headers", "list-configs", "--columns", "config,subvolume"])
+        if configs.get("code") == 0:
+            root_config = any(len(row) == 2 and row[1] == "/" for row in csv.reader(configs["output"].splitlines()))
+    return {"root_filesystem": fs_type, "detected_tools": tools, "native_provider": provider,
+            "snapper_root_config_detected": root_config,
+            "scope": "Detecção apenas: ferramenta presente não comprova snapshot utilizável ou cobertura do HOME.",
+            "automatic_snapshot": False}
+
+
 def maintenance_status(home: Path | None = None) -> dict:
     """Inventário observacional de ferramentas, tray e timers de atualização.
 
@@ -216,6 +237,7 @@ def maintenance_status(home: Path | None = None) -> dict:
     pacdiff = _read_only(["pacdiff", "--output"])
     pending = (pacdiff.get("output", "").splitlines() if pacdiff.get("code") == 0 else None)
     return {
+        "snapshots": snapshot_status(),
         "config_review": {"pending": pending,
                           "note": "Lista somente leitura. Use Arch-Update para revisar."},
         "tools": tools,
@@ -1090,7 +1112,7 @@ def style_apply(profile: str, plan: dict, selected: list[str], home: Path | None
     return _style_apply_report(profile, f"Perfil aplicado. Desfazer: {journal.name}")
 
 
-def style_undo(run: str, apply: bool = False, home: Path | None = None) -> str:
+def style_undo(run: str, apply: bool = False, home: Path | None = None, *, only: str | None = None) -> str:
     if not re.fullmatch(r"[a-z0-9-]+-[A-Za-z0-9_]{8}", run):
         raise ValueError("Identificador de aplicação inválido.")
     root = home_dir(home)
@@ -1101,6 +1123,12 @@ def style_undo(run: str, apply: bool = False, home: Path | None = None) -> str:
     files = payload["files"]
     if not isinstance(files, dict) or not set(files) <= allowed:
         raise ValueError("Registro de personalização inválido.")
+    if only is not None:
+        standalone = (set(_style_paths(profile)) if profile in ("i3-compacto", "workstation-1995") else
+                      {".config/starship.toml", ".config/fish/conf.d/90-darfinos.fish"} if profile == "terminal" else set())
+        if only not in standalone or only not in files:
+            raise ValueError("Arquivo não admite restauração isolada; revise o conjunto do tema.")
+        files = {only: files[only]}
     actions = []
     for rel, item in files.items():
         target = _style_path(root, rel)
@@ -1128,6 +1156,13 @@ def style_undo(run: str, apply: bool = False, home: Path | None = None) -> str:
             else:
                 _style_write(target, old, files[rel].get("mode", 0o600))
         report.append(f"{rel}: {'restaurado' if apply else 'pronto para desfazer'}")
+        if only is not None and not apply:
+            if max(len(current or b""), len(old or b"")) <= 8192 and b"\0" not in (current or b"") + (old or b""):
+                before = (current or b"").decode(errors="replace").splitlines()
+                after = (old or b"").decode(errors="replace").splitlines()
+                report.extend(line[:400] for line in list(difflib.unified_diff(before, after, fromfile="atual", tofile="cópia", n=2))[:100])
+            else:
+                report.append("Prévia do conteúdo omitida: arquivo binário ou acima de 8 KiB.")
     return "\n".join(report) or "Nada a desfazer."
 
 

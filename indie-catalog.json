@@ -13,6 +13,124 @@
   ],
   "tools": [
     {
+      "id": "lnav",
+      "title": "lnav · Logs",
+      "display_title": "lnav · Logs",
+      "description": "Navega e filtra logs locais em um painel.",
+      "group": "Terminal",
+      "arch": [
+        "lnav"
+      ],
+      "termux": [
+        "lnav"
+      ],
+      "aur": [],
+      "upstream": "https://lnav.org/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Abra somente logs que seu usuário já pode ler; não use sudo.",
+      "example": "darfinos workspace tool lnav ARQUIVO"
+    },
+    {
+      "id": "jless",
+      "title": "jless · JSON",
+      "display_title": "jless · JSON",
+      "description": "Explora documentos JSON de forma interativa.",
+      "group": "Terminal",
+      "arch": [
+        "jless"
+      ],
+      "termux": [
+        "jless"
+      ],
+      "aur": [],
+      "upstream": "https://jless.io/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Arquivos abertos ficam no processo local.",
+      "example": "darfinos workspace tool jless ARQUIVO"
+    },
+    {
+      "id": "gitui",
+      "title": "GitUI · Git",
+      "display_title": "GitUI · Git",
+      "description": "Interface Git alternativa para projetos locais.",
+      "group": "Terminal",
+      "arch": [
+        "gitui"
+      ],
+      "termux": [
+        "gitui"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/gitui-org/gitui",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Abre explicitamente no repositório atual; ações do GitUI são feitas pelo usuário.",
+      "example": "darfinos workspace tool gitui"
+    },
+    {
+      "id": "trippy",
+      "title": "Trippy · Rede",
+      "display_title": "Trippy · Rede",
+      "description": "Diagnóstico de rota, latência e perda para um destino escolhido.",
+      "group": "Terminal",
+      "arch": [
+        "trippy"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/fujiapple852/trippy",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy"
+      ],
+      "requires": [],
+      "note": "Somente descoberta de pacote: escolha e autorize o alvo manualmente. Não concede privilégios ICMP.",
+      "example": "Consulte trip --help; o DarfinOS não inicia sondagem."
+    },
+    {
+      "id": "shell-genie",
+      "title": "Shell Genie · referência",
+      "display_title": "Shell Genie · referência",
+      "description": "Projeto arquivado; inspiração para sugestões locais de comandos, sem execução automática.",
+      "group": "Terminal",
+      "arch": [],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/dylanjcastillo/shell-genie",
+      "mode": "guide",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Não instalado, sem API e sem enviar comandos, arquivos ou histórico.",
+      "example": "darfinos workspace suggest logs"
+    },
+    {
       "id": "atuin",
       "title": "Atuin",
       "description": "Pesquisa o histórico por comando, diretório e contexto; sincronização opcional.",
