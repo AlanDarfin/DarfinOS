@@ -62,7 +62,7 @@ jobs:
                       f.addfile(entry,io.BytesIO(data))
           PY
           chown worker-test:worker-test "$lab"/fixture-*.pkg.tar.gz
-          runuser -u worker-test -- env DARFINOS_TEST_ROOT="$lab" DARFINOS_TEST_WORKER=/tmp/darfinos-worker-lab /tmp/darfinos-worker-test -test.run '^TestRealWorkerInstallUpgrade -test.v
+          runuser -u worker-test -- env DARFINOS_TEST_ROOT="$lab" DARFINOS_TEST_WORKER=/tmp/darfinos-worker-lab /tmp/darfinos-worker-test -test.run '^TestRealWorkerInstallUpgrade$' -test.v
           find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/host-after-add
           python - <<'PY'
           from pathlib import Path
