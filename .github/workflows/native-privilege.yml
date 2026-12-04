@@ -33,7 +33,15 @@ jobs:
           install -m 644 packaging/experimental/org.darfinos.inspect.policy /usr/share/polkit-1/actions/
           mkdir -p /run/dbus
           dbus-daemon --system --fork
-          pkaction --action-id org.darfinos.inspect --verbose
+          # Containers lack the normal systemd service activation.
+          # Start the same daemon under its dedicated service account.
+          runuser -u polkitd -- /usr/lib/polkit-1/polkitd --no-debug > /tmp/polkit.log 2>&1 &
+          ready=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if pkaction --action-id org.darfinos.inspect --verbose; then ready=1; break; fi
+            sleep 1
+          done
+          if test "$ready" != 1; then cat /tmp/polkit.log; exit 1; fi
           find /var/lib/pacman/local /var/lib/pacman/sync -type f -exec sha256sum {} + | sort > /tmp/db-before
           runuser -u probe-test -- /tmp/darfinos-config packages config > /tmp/plain.json
           if runuser -u probe-test -- /usr/lib/darfinos/privilege-probe --inspect; then exit 1; fi
