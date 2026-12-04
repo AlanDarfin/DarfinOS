@@ -40,6 +40,7 @@ type modulePlan struct {
 type catalogMsg struct { catalog moduleCatalog; err error }
 type planMsg struct { plan modulePlan; err error }
 type moduleExit struct { err error }
+type userApplyResult struct {text string;err error}
 type systemReviewResult struct { frame transactions.SystemReviewFrame; err error }
 
 func bridge(root string,args ...string) ([]byte,error) {
@@ -63,7 +64,7 @@ func loadCatalogQuery(root,kind,search string) tea.Cmd {
   var c moduleCatalog
   args:=[]string{"catalog"}; if kind!="" { args=[]string{"store-catalog",kind} }; if kind=="repository" {args=append(args,"--query",search)};if kind=="labs"{args=[]string{"labs-catalog"}};raw,err:=bridge(root,args...)
   if err==nil { err=json.Unmarshal(raw,&c) }
-  if err==nil && (c.Schema!=1 || (len(c.Steps)==0 && kind!="repository")) { err=fmt.Errorf("catálogo incompatível") }
+  if err==nil && (c.Schema!=1 || (len(c.Steps)==0 && kind!="repository" && kind!="style-undo")) { err=fmt.Errorf("catálogo incompatível") }
   return catalogMsg{c,err}
  }
 }
@@ -90,6 +91,7 @@ type moduleModel struct {
  prefs uiPrefs
  defaultPreset,presetMenu,openPresets bool
  presetIndex int
+ userConfirm,userRunning bool
  txRunner *transactions.Runner // nil in production until authorization is homologated
  tx *transactionPanel
  reviewCancel context.CancelFunc
@@ -141,8 +143,10 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
   m.busy=false
   if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; if !isPackageKind(m.kind){m.selected=map[string]bool{}} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false};if m.openPresets{m.presetMenu=true;m.openPresets=false}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." || m.notice=="Consultando índice local..." { m.notice=v.catalog.Note } }
  case planMsg:
-  m.busy=false; m.notice=""
+  m.busy=false; m.notice="";m.userConfirm=false
   if v.err!=nil { m.notice=v.err.Error() } else { m.plan=&v.plan; m.offset=0 }
+ case userApplyResult:
+  m.busy,m.userRunning,m.userConfirm=false,false,false;m.plan=nil;m.offset=0;m.detail=safeText(v.text);if v.err!=nil{m.detail+="\n"+safeText(v.err.Error());m.notice="Resultado não confirmado; revise o histórico antes de repetir."}else{m.notice="Operação concluída; R atualiza inventário."}
  case systemReviewResult:
   if m.reviewCancel!=nil{m.reviewCancel();m.reviewCancel=nil};m.busy=false
   if v.err!=nil{m.notice=transactions.SafeDiagnostic(v.err)}else{m.notice="Prévia revalidada por Polkit; nenhuma execução autorizada."}
@@ -152,6 +156,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
   m.busy=true; m.selected=map[string]bool{}; return m,loadCatalogQuery(m.root,m.kind,m.search),false
  case tea.KeyMsg:
   k:=v.String()
+  if m.userRunning{return m,nil,false}
   if m.reviewCancel!=nil&&(k=="ctrl+c"||k=="esc"){m.reviewCancel();m.notice="Cancelando consulta autorizada...";return m,nil,false}
   if k=="ctrl+c" { return m,tea.Quit,false }
   if m.busy { return m,nil,false }
@@ -169,7 +174,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    m.cursor,m.top=0,0
   } else if m.plan!=nil || m.detail!="" {
    switch k {
-   case "esc","backspace": m.plan=nil; m.detail=""; m.offset=0
+   case "esc","backspace": m.plan=nil; m.detail=""; m.offset=0;m.userConfirm=false
    case "up","k": m.offset=max(0,m.offset-1)
    case "down","j": m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+1)
    case "pgup": m.offset=max(0,m.offset-m.page())
@@ -180,8 +185,10 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
      if m.width<24||m.height<6||m.offset<max(0,len(m.detailLines())-m.page()){m.notice="Leia a prévia até o final (End).";return m,nil,false}
      ctx,cancel:=context.WithTimeout(context.Background(),3*time.Minute);m.reviewCancel=cancel;m.busy=true;m.notice="Autorização externa para revalidar prévia; Esc cancela.";p:=*m.plan.Native;return m,func()tea.Msg{f,e:=transactions.AuthorizeSystemReview(ctx,p);return systemReviewResult{f,e}},false
     }
+   case "a":if m.plan!=nil&&isUserApply(m.kind)&&m.plan.Denied==""&&m.width>=24&&m.height>=6{if m.offset<max(0,len(m.detailLines())-m.page()){m.notice="Leia a prévia até o final (End)."}else{m.userConfirm=true;m.notice="Enter confirma a alteração de arquivos do usuário; Esc cancela."}}
    case "enter":
     if m.plan!=nil {
+     if isUserApply(m.kind)&&m.userConfirm&&m.plan.Denied==""&&m.width>=24&&m.height>=6&&m.offset>=max(0,len(m.detailLines())-m.page()){m.userRunning,m.busy=true,true;m.notice="Aplicando arquivos revisados; aguardando resultado.";return m,applyUser(m.root,m.kind,*m.plan),false}
      if isPackageKind(m.kind)&&m.txRunner!=nil&&m.plan.Native!=nil {p,cmd:=beginTransaction(m.txRunner,*m.plan.Native,m.width,m.height,m.prefs);m.tx=&p;return m,cmd,false}
      if m.plan.Denied!="" { m.notice=m.plan.Denied; return m,nil,false }
      if isPackageKind(m.kind){m.notice="Executor de pacotes não homologado; nenhuma alteração executada."}else{m.notice="Indisponível nesta fatia: plano legado somente leitura. Use Instalador / presets nativos."}
@@ -209,7 +216,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case " ":
     if len(rows)>0 {
      step:=rows[m.cursor]
-     if step.Blocked!="" { m.notice=step.Blocked } else { was:=m.selected[step.ID]; if m.kind=="performance" || m.kind=="styles" || m.kind=="services" { m.selected=map[string]bool{} }; m.selected[step.ID]=!was;m.notice="" }
+     if step.Blocked!="" { m.notice=step.Blocked } else { was:=m.selected[step.ID]; if m.kind=="performance" || m.kind=="styles" || m.kind=="style-undo" || m.kind=="services" { m.selected=map[string]bool{} }; m.selected[step.ID]=!was;m.notice="" }
     }
    case "i":
     if len(rows)>0 {
@@ -233,7 +240,7 @@ func (m moduleModel) detailLines() []string {
  if m.plan!=nil {
   p:=m.plan
   var b strings.Builder
-  label:="Prévia de módulos";if isPackageKind(m.kind){label="Prévia nativa de pacotes"};fmt.Fprintf(&b,"%s%s · %s\nSomente leitura nesta revisão.\n%s\nDependências adicionadas: %s\n",m.prefs.iconPrefix("clipboard"),label,p.Distribution,p.Note,strings.Join(p.Added,", "))
+  label:="Prévia de módulos";if isPackageKind(m.kind){label="Prévia nativa de pacotes"};scope:="Somente leitura nesta revisão.";if isUserApply(m.kind){scope="Apenas arquivos do usuário · backup / recuperação."};fmt.Fprintf(&b,"%s%s · %s\n%s\n%s\nDependências adicionadas: %s\n",m.prefs.iconPrefix("clipboard"),label,p.Distribution,scope,p.Note,strings.Join(p.Added,", "))
   for _,id:=range p.Steps {
    fmt.Fprintf(&b,"\n• %s\n",id)
    if warning:=p.Warnings[id];warning!="" { fmt.Fprintf(&b,"  %sAviso: %s\n",m.prefs.iconPrefix("warning"),warning) }
@@ -254,7 +261,7 @@ func (m moduleModel) view() string {
  title:=colors.title()
  muted:=colors.muted()
  var b strings.Builder
- heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência","labs":"DarfinOS Labs","services":"Serviços","repository":"Repositórios","workspace":"Terminal Workspace","native-packages":"Pacotes nativos","native-removal":"Remoção (prévia)"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
+ heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência","style-undo":"Recuperação de temas","labs":"DarfinOS Labs","services":"Serviços","repository":"Repositórios","workspace":"Terminal Workspace","native-packages":"Pacotes nativos","native-removal":"Remoção (prévia)"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
  if m.height<5 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
  if m.presetMenu {
@@ -280,7 +287,7 @@ func (m moduleModel) view() string {
  }
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
- if m.plan!=nil { footer="Somente leitura · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" };if isPackageKind(m.kind)&&m.plan.Native!=nil&&m.txRunner==nil{footer="End · H revalidar via Polkit · Esc"} } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
+ if m.plan!=nil { footer="Somente leitura · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" };if isUserApply(m.kind)&&m.plan.Denied==""{footer="End · A revisar aplicação · Esc";if m.userConfirm{footer="Enter confirma · Esc cancela"}};if isPackageKind(m.kind)&&m.plan.Native!=nil&&m.txRunner==nil{footer="End · H revalidar via Polkit · Esc"} } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
  if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else if m.presetMenu {footer="↑↓ Enter · Esc"} else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="O presets · Tab grupo · B bloqueados · N limpar"};if m.kind=="native-packages"{extra="U atualização integral · N limpar · Tab origem"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
  return b.String()
 }
@@ -290,7 +297,7 @@ func (m moduleModel) touchActions() []touchAction {
  enter:=tea.KeyMsg{Type:tea.KeyEnter}
  back:=touchAction{"Voltar",tea.KeyMsg{Type:tea.KeyEsc}}
  runeKey:=func(r rune) tea.KeyMsg { return tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{r}} }
- if m.plan!=nil {if m.txRunner!=nil&&m.plan.Native!=nil&&isPackageKind(m.kind){return []touchAction{{"Preparar",enter},back}};if isPackageKind(m.kind)&&m.plan.Native!=nil{return []touchAction{{"Final",tea.KeyMsg{Type:tea.KeyEnd}},{"Revalidar",runeKey('h')},back}};return []touchAction{back}}
+ if m.plan!=nil {if isUserApply(m.kind){if m.userConfirm{return []touchAction{{"Confirmar",enter},back}};return []touchAction{{"Final",tea.KeyMsg{Type:tea.KeyEnd}},{"Aplicar",runeKey('a')},back}};if m.txRunner!=nil&&m.plan.Native!=nil&&isPackageKind(m.kind){return []touchAction{{"Preparar",enter},back}};if isPackageKind(m.kind)&&m.plan.Native!=nil{return []touchAction{{"Final",tea.KeyMsg{Type:tea.KeyEnd}},{"Revalidar",runeKey('h')},back}};return []touchAction{back}}
  if m.detail!="" { return []touchAction{back} }
  if m.kind=="" && m.width>=45 {return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},{"Presets",runeKey('o')},back}}
  if m.kind=="native-packages" && m.width>=36{return []touchAction{{"Plano",enter},{"Upgrade",runeKey('u')},{"Busca",runeKey('/')},{"Limpar",runeKey('n')},back}}
@@ -322,3 +329,13 @@ func(m moduleModel)comparePreset(name string)string{
  var add,remove []string;same:=0;for _,v:=range to{if !a[v]{add=append(add,v)}else{same++}};for _,v:=range from{if !b[v]{remove=append(remove,v)}}
  return fmt.Sprintf("Seleção atual → %s\nComparação declarativa; não instala ou remove pacotes.\nEm comum: %d\n\nAdicionar à seleção:\n%s\n\nRetirar da seleção:\n%s",name,same,strings.Join(add,"\n"),strings.Join(remove,"\n"))
 }
+
+func isUserApply(kind string)bool{return kind=="styles"||kind=="style-undo"}
+func applyUser(root,kind string,p modulePlan)tea.Cmd{return func()tea.Msg{
+ if !isUserApply(kind)||len(p.Requested)!=1||p.Token==""||p.Denied!=""{return userApplyResult{err:fmt.Errorf("Plano indisponível")}}
+ // No automatic cancellation/retry during file writes.
+ args:=append([]string{"darfinos_go_bridge.py","store-user-apply",kind,"--token",p.Token,"--"},p.Requested...)
+ cmd:=exec.Command("python3",args...);cmd.Dir=root;raw,e:=cmd.CombinedOutput()
+ if len(raw)>256*1024{raw=raw[:256*1024]}
+ return userApplyResult{safeText(string(raw)),e}
+}}

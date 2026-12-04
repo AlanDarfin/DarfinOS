@@ -9,18 +9,18 @@ import sys
 import darfinos_indie as indie
 import darfinos_suite as suite
 
-KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles", "repository", "workspace", "services")
+KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles", "repository", "workspace", "services", "style-undo")
 
 
 def attach(sub):
-    for action in ("store-catalog", "store-plan", "store-apply"):
+    for action in ("store-catalog", "store-plan", "store-apply", "store-user-apply"):
         p = sub.add_parser(action)
         p.add_argument("kind", choices=KINDS)
         if action == "store-catalog":
             p.add_argument("--query", default="")
         if action != "store-catalog":
             p.add_argument("ids", nargs="+")
-        if action == "store-apply":
+        if action in ("store-apply", "store-user-apply"):
             p.add_argument("--token", required=True)
 
 
@@ -52,6 +52,11 @@ def profile_block(kind, entry, env):
 
 
 def catalog(kind, search=""):
+    if kind == "style-undo":
+        import darfinos_control as control
+        env = suite.environment()
+        blocked = "Ambiente não suportado." if env["guest"] or env["distribution"] not in ("arch", "cachyos", "omarchy", "artix") else ""
+        return {"schema": 1, "distribution": env["distribution"], "steps": [{"id": x, "title": x, "description": "Revise a restauração antes de confirmar.", "group": "Recuperação", "blocked": blocked, "status": "blocked" if blocked else "unknown"} for x in control.style_history()[:100]], "note": "Histórico de personalização; não sobrescreve edições posteriores."}
     if kind == "services":
         env = suite.environment()
         blocked = "Serviços de host indisponíveis." if env["guest"] or env["distribution"] not in ("arch", "cachyos", "omarchy", "artix") else ""
@@ -102,6 +107,8 @@ def catalog(kind, search=""):
 
 
 def plan(kind, ids):
+    if kind == "style-undo":
+        return undo_plan(ids)
     if kind == "services":
         import io
         from contextlib import redirect_stdout
@@ -173,9 +180,54 @@ def plan(kind, ids):
     return payload, cmds
 
 
+def undo_plan(ids):
+    import re
+    import darfinos_control as control
+    if len(ids) != 1 or not re.fullmatch(r"[a-z0-9-]+-[A-Za-z0-9_]{8}", ids[0]):
+        raise ValueError("Selecione uma aplicação válida.")
+    env = suite.environment()
+    if env["guest"] or env["distribution"] not in ("arch", "cachyos", "omarchy", "artix"):
+        raise ValueError("Ambiente incompatível.")
+    ident = ids[0]
+    report = control.style_undo(ident, False)
+    root = control.home_dir()
+    manifest = control._style_read(control._style_path(root, control.STYLE_ROOT + "/" + ident + "/manifest.json"))
+    if not manifest:
+        raise ValueError("Registro ausente.")
+    payload = {"schema": 1, "distribution": env["distribution"], "requested": ids,
+               "steps": ids, "added": [], "warnings": {ident: report}, "packages": {},
+               "commands": ["Restaurar apenas arquivos revisados e inalterados"], "denied": "",
+               "note": "Arquivos modificados após a aplicação serão preservados."}
+    payload["token"] = hashlib.sha256(json.dumps([env, payload, hashlib.sha256(manifest).hexdigest()], sort_keys=True).encode()).hexdigest()
+    return payload, []
+
+
+def apply_user_plan(kind, ids, token):
+    # Fixed, nonprivileged file operations only. No arbitrary commands or sudo.
+    import os
+    import darfinos_control as control
+    import darfinos_profiles as profiles
+    if os.geteuid() == 0 or kind not in ("styles", "style-undo") or len(ids) != 1:
+        raise ValueError("Operação não autorizada neste executor.")
+    if kind == "styles":
+        prepared = profiles.style_report(ids[0])
+        report, _ = profiles.plan(kind, ids, prepared_style=prepared)
+        if report["denied"] or report["token"] != token:
+            raise ValueError("Plano mudou. Revise novamente.")
+        changes = prepared[0]
+        return control.style_apply(ids[0], changes, list(changes))
+    report, _ = undo_plan(ids)
+    if report["token"] != token:
+        raise ValueError("Histórico mudou. Revise novamente.")
+    return control.style_undo(ids[0], True)
+
+
 def dispatch(args):
     if args.action == "store-catalog":
         print(json.dumps(catalog(args.kind, args.query), ensure_ascii=False))
+        return 0
+    if args.action == "store-user-apply":
+        print(apply_user_plan(args.kind, args.ids, args.token))
         return 0
     payload, cmds = plan(args.kind, args.ids)
     if args.action == "store-plan":
