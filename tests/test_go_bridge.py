@@ -30,3 +30,12 @@ class GoBridgeTests(unittest.TestCase):
         with patch.object(bridge.legacy, "distribution_compatibility", return_value=("arch", {"base": "blocked"}, {})):
             with self.assertRaises(ValueError):
                 bridge.plan(["base"])
+
+    def test_all_declared_presets_and_labs_visible(self):
+        with patch.object(bridge.legacy, "distribution_compatibility", return_value=("arch", {}, {})), patch.object(bridge.legacy, "module_checks", return_value={}):
+            catalog = bridge.catalog()
+            self.assertEqual(set(catalog["presetInfo"]), set(bridge.legacy.PRESETS) | {"manual"})
+            self.assertTrue(catalog["presetInfo"]["termux"]["blocked"])
+            self.assertNotIn("termux", catalog["presets"])
+            labs = bridge.labs_view()["steps"]
+            self.assertEqual({x["id"] for x in labs}, {x["id"] for x in bridge.legacy.labs_catalog(bridge.SCRIPT)})

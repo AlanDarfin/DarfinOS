@@ -1,0 +1,25 @@
+name: DarfinOS · dashboard and Chafa
+on:
+  push:
+    branches: [main, feat/suite-parity-dashboard]
+  pull_request:
+    paths: ['go-app/**', 'assets/darsh-banner.ppm', '.github/workflows/native-dashboard.yml']
+permissions:
+  contents: read
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-app/go.mod
+          cache: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y chafa
+      - name: Dashboard layouts, profile safety and real Chafa
+        run: |
+          cd go-app
+          DARFINOS_TEST_CHAFA=1 go test -mod=readonly -run 'TestSuiteDashboardNavigation|TestPresetBlockedAndComparison|TestThemeReviewRequiresConfirmation|TestSavedSelectionsPreserveLegacy|TestChafaReal' -v .

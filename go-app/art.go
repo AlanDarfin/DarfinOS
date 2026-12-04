@@ -35,7 +35,7 @@ func renderArt(root,size string,w,h int)string{
 func loadArt(root string)tea.Cmd{return func()tea.Msg{
  if _,err:=exec.LookPath("chafa");err!=nil{return artMsg{}}
  small:=renderArt(root,"20x3",20,3)
- if small!=""{small+="\n"+strings.Repeat("\n",3-len(strings.Split(small,"\n")))}
+ if small!=""{small+=strings.Repeat("\n",4-len(strings.Split(small,"\n")))}
  return artMsg{text:renderArt(root,"28x8",28,8),small:small}
 }}
 func(m model)showArt()bool{return !m.viewing&&m.width>=72&&m.height>=18&&m.prefs.Art!="off"&&m.prefs.Theme!="mono"&&m.art!=""}

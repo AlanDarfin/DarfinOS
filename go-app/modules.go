@@ -90,7 +90,7 @@ type moduleModel struct {
  editing,onlySelected,busy,showBlocked bool
  plan *modulePlan
  prefs uiPrefs
- defaultPreset,presetMenu,openPresets bool
+ defaultPreset,presetMenu,openPresets,openProfiles bool
  presetIndex int
  userConfirm,userRunning bool
  profileMode,profileName string
@@ -143,11 +143,11 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
  case tea.MouseMsg:
-  if m.presetMenu&&!m.busy&&m.height>=5{names:=m.presetNames();if v.Button==tea.MouseButtonWheelUp{m.presetIndex=max(0,m.presetIndex-1)};if v.Button==tea.MouseButtonWheelDown{m.presetIndex=max(0,min(len(names)-1,m.presetIndex+1))};if v.Button==tea.MouseButtonLeft&&v.Action==tea.MouseActionPress&&v.Y>=3&&v.Y<3+m.page(){idx:=max(0,m.presetIndex-m.page()+1)+v.Y-3;if idx<len(names){m.presetIndex=idx;return m.update(tea.KeyMsg{Type:tea.KeyEnter})}};return m,nil,false}
+  if m.presetMenu&&!m.busy&&m.height>=5{if v.Button==tea.MouseButtonLeft&&v.Action==tea.MouseActionPress&&m.prefs.compact(m.width,m.height)&&v.Y==len(strings.Split(m.view(),"\n"))-1{if key,ok:=m.touchKey(v.X);ok{return m.update(key)}};names:=m.presetNames();if v.Button==tea.MouseButtonWheelUp{m.presetIndex=max(0,m.presetIndex-1)};if v.Button==tea.MouseButtonWheelDown{m.presetIndex=max(0,min(len(names)-1,m.presetIndex+1))};if v.Button==tea.MouseButtonLeft&&v.Action==tea.MouseActionPress&&v.Y>=3&&v.Y<3+m.page(){idx:=max(0,m.presetIndex-m.page()+1)+v.Y-3;if idx<len(names){m.presetIndex=idx;return m.update(tea.KeyMsg{Type:tea.KeyEnter})}};return m,nil,false}
   if m.busy || m.editing || m.profileMode!="" || m.height<5 || m.width<16 { return m,nil,false }; if v.Action==tea.MouseActionPress && v.Button==tea.MouseButtonLeft && m.prefs.compact(m.width,m.height) && v.Y==len(strings.Split(m.view(),"\n"))-1 { if key,ok:=m.touchKey(v.X);ok { return m.update(key) }; return m,nil,false }; switch v.Button { case tea.MouseButtonWheelUp: if m.plan!=nil || m.detail!="" { m.offset=max(0,m.offset-3) } else { m.cursor-=3 }; case tea.MouseButtonWheelDown: if m.plan!=nil || m.detail!="" { m.offset=min(max(0,len(m.detailLines())-m.page()),m.offset+3) } else { m.cursor+=3 }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && m.plan==nil && m.detail=="" && v.Y>=3 { index:=m.top+v.Y-3; if index<len(m.visible()) && index<m.top+m.page() { m.cursor=index; return m.update(tea.KeyMsg{Type:tea.KeySpace}) } } }
  case catalogMsg:
   m.busy=false
-  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; if !isPackageKind(m.kind){m.selected=map[string]bool{}} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false};if m.openPresets{m.presetMenu=true;m.openPresets=false}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." || m.notice=="Consultando índice local..." { m.notice=v.catalog.Note } }
+  if v.err!=nil { m.notice=v.err.Error(); m.catalog=moduleCatalog{}; if !isPackageKind(m.kind){m.selected=map[string]bool{}} } else { m.catalog=v.catalog; if m.defaultPreset {m.choosePreset(v.catalog.DefaultPreset);m.defaultPreset=false};if m.openPresets{m.presetMenu=true;m.openPresets=false};if m.openProfiles{m.openProfiles=false;m.openProfileList()}; if m.notice=="Carregando módulos..." || m.notice=="Atualizando inventário..." || m.notice=="Consultando índice local..." { m.notice=v.catalog.Note } }
  case planMsg:
   m.busy=false; m.notice="";m.userConfirm=false
   if v.err!=nil { m.notice=v.err.Error() } else { m.plan=&v.plan; m.offset=0 }
@@ -169,7 +169,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
   if k=="ctrl+c" { return m,tea.Quit,false }
   if m.busy { return m,nil,false }
   if m.height<5 || m.width<16 { if k=="esc" || k=="q" { return m,nil,true }; return m,nil,false }
-  if m.profileMode!="" {m.profileKey(v);return m,nil,false}
+  if m.profileMode!="" {if m.width>=24&&m.height>=8||k=="esc"{m.profileKey(v)};return m,nil,false}
   if m.presetMenu {
    names:=m.presetNames();switch k {case "esc","backspace","q":m.presetMenu=false;case "up","k":m.presetIndex=max(0,m.presetIndex-1);case "down","j":m.presetIndex=max(0,min(len(names)-1,m.presetIndex+1));case "i":if len(names)>0{m.detail=m.presetDetails(names[m.presetIndex]);m.offset=0;m.presetMenu=false};case "d":if len(names)>0{m.detail=m.comparePreset(names[m.presetIndex]);m.offset=0;m.presetMenu=false};case "enter":if len(names)>0 {name:=names[m.presetIndex];if m.catalog.PresetInfo[name].Blocked!=""{m.notice=m.catalog.PresetInfo[name].Blocked}else{m.choosePreset(name);m.presetMenu=false}}}
   } else if m.editing {
@@ -210,7 +210,7 @@ func (m moduleModel) update(msg tea.Msg) (moduleModel,tea.Cmd,bool) {
    case "esc","q","ctrl+c": return m,nil,true
    case "/": m.editing=true
    case "?":m.detail="CONTROLES\nEspaço: marcar módulo\nEnter: prévia\nO: presets · I: detalhes · D: comparar (em presets)\nV: salvar seleção · L: carregar perfil (no instalador)\nE: auditoria da seleção · F: estado · B: bloqueados\nTab: grupos · S: selecionados · N: limpar\n/: buscar · R: atualizar · Esc: voltar";m.offset=0
-   case "v":if m.kind==""&&len(m.ids())>0{m.profileMode="save";m.profileName="";m.notice=""}
+   case "v":if m.kind==""&&len(m.ids())>0&&m.width>=24&&m.height>=8{m.profileMode="save";m.profileName="";m.notice=""}
    case "l":if m.kind==""{m.openProfileList()}
    case "e":if m.kind==""&&len(m.ids())>0{m.busy=true;m.notice="Auditando seleção...";return m,auditSelection(m.root,m.ids()),false}
    case "b": if m.kind=="" {m.showBlocked=!m.showBlocked;m.cursor,m.top=0,0}
@@ -277,7 +277,7 @@ func (m moduleModel) view() string {
  heading:=map[string]string{"indie":"Aplicativos","desktop":"Desktops","setup":"Sistema","mobile":"Termux","recommended":"Recomendações","performance":"Desempenho","styles":"Aparência","style-undo":"Recuperação de temas","labs":"DarfinOS Labs","services":"Serviços","repository":"Repositórios","workspace":"Terminal Workspace","native-packages":"Pacotes nativos","native-removal":"Remoção (prévia)"}[m.kind]; if heading=="" { heading="Módulos" }; b.WriteString(title.Render(fit(m.prefs.iconPrefix(kindIcon(m.kind))+"DarfinOS | "+heading,w))+"\n")
  if m.height<5 { return b.String()+fit("Amplie o terminal",w) }
  b.WriteString(fit(fmt.Sprintf("%s · %d selecionados",m.catalog.Distribution,len(m.ids())),w)+"\n")
- if m.profileMode!=""{for _,line:=range m.profileLines(){b.WriteString(fit(safeText(line),w)+"\n")}}else if m.presetMenu {
+ if m.profileMode!=""{lines:=m.profileLines();for _,line:=range lines[:min(len(lines),m.page())]{b.WriteString(fit(safeText(line),w)+"\n")}}else if m.presetMenu {
   b.WriteString(fit("Presets · Enter seleciona · I info · D compara",w)+"\n"); names:=m.presetNames();start:=max(0,m.presetIndex-m.page()+1);for i:=start;i<min(len(names),start+m.page());i++ {line:=fit(m.prefs.cursorPrefix(i==m.presetIndex)+names[i]+fmt.Sprintf(" (%d)",len(m.catalog.Presets[names[i]]))+func()string{if m.catalog.PresetInfo[names[i]].Blocked!=""{return " · bloqueado"};return ""}(),w);if i==m.presetIndex {line=colors.selected().Render(line)};b.WriteString(line+"\n")}
  } else if m.plan!=nil || m.detail!="" {
   lines:=m.detailLines()
@@ -301,7 +301,7 @@ func (m moduleModel) view() string {
  b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
  footer:="Espaço marcar · / busca · I info · Enter plano"
  if m.plan!=nil { footer="Somente leitura · Esc voltar"; if m.plan.Denied!="" { footer="Plano bloqueado · Esc voltar" };if isUserApply(m.kind)&&m.plan.Denied==""{footer="End · A revisar aplicação · Esc";if m.userConfirm{footer="Enter confirma · Esc cancela"}};if isPackageKind(m.kind)&&m.plan.Native!=nil&&m.txRunner==nil{footer="End · H revalidar via Polkit · Esc"} } else if m.detail!="" { footer="↑↓ rolar · Esc voltar" }
- if m.profileMode!=""{b.WriteString(muted.Render(fit("Enter · X excluir · Esc",w)));return b.String()};if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else if m.presetMenu {footer="↑↓ Enter · Esc"} else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="O presets · V/L perfis · E auditoria · F estado · ? ajuda"};if m.kind=="native-packages"{extra="U atualização integral · N limpar · Tab origem"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
+ if m.profileMode!=""{b.WriteString(muted.Render(fit("Enter · X excluir · Esc",w)));return b.String()};if m.prefs.compact(m.width,m.height) { if m.editing { footer="Enter concluir busca · Esc" } else if m.presetMenu {footer=m.touchBar()} else { footer=m.touchBar() }; b.WriteString(muted.Render(fit(footer,w))) } else { extra:="Tab categoria · F estado · S seleção · R atualizar";if m.kind=="" {extra="O presets · V/L perfis · E auditoria · F estado · ? ajuda"};if m.kind=="native-packages"{extra="U atualização integral · N limpar · Tab origem"};b.WriteString(muted.Render(fit(footer,w))+"\n"+muted.Render(fit(extra,w))) }
  return b.String()
 }
 
@@ -310,6 +310,7 @@ func (m moduleModel) touchActions() []touchAction {
  enter:=tea.KeyMsg{Type:tea.KeyEnter}
  back:=touchAction{"Voltar",tea.KeyMsg{Type:tea.KeyEsc}}
  runeKey:=func(r rune) tea.KeyMsg { return tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{r}} }
+ if m.presetMenu{return []touchAction{{"Info",runeKey('i')},{"Comparar",runeKey('d')},back}}
  if m.plan!=nil {if isUserApply(m.kind){if m.userConfirm{return []touchAction{{"Confirmar",enter},back}};return []touchAction{{"Final",tea.KeyMsg{Type:tea.KeyEnd}},{"Aplicar",runeKey('a')},back}};if m.txRunner!=nil&&m.plan.Native!=nil&&isPackageKind(m.kind){return []touchAction{{"Preparar",enter},back}};if isPackageKind(m.kind)&&m.plan.Native!=nil{return []touchAction{{"Final",tea.KeyMsg{Type:tea.KeyEnd}},{"Revalidar",runeKey('h')},back}};return []touchAction{back}}
  if m.detail!="" { return []touchAction{back} }
  if m.kind=="" && m.width>=45 {return []touchAction{{"Plano",enter},{"Info",runeKey('i')},{"Busca",runeKey('/')},{"Presets",runeKey('o')},back}}
