@@ -29,7 +29,7 @@ func routes(mobile bool) []route {
   {"Pacotes · repositórios nativos", "", []string{"native-packages"}, false},
   {"Pacotes · prévia de remoção", "", []string{"native-removal"}, false},
   {"Terminal Workspace", "", []string{"workspace"}, false},
-  {"Darsh · DarfinOS Shell", "darfinos_workspace.py", []string{"darsh"}, true},
+  {"Darsh · DarfinOS Shell", "", []string{"darsh-status"}, false},
   {"Obsidian CLI", "darfinos_workspace.py", []string{"obsidian-status"}, false},
   {"Visão geral", "darfinos_suite.py", []string{"doctor"}, false},
   {"Configurações recomendadas", "", []string{"recommended"}, false},
@@ -43,7 +43,7 @@ func routes(mobile bool) []route {
    {"Catálogo mobile (consulta)", "", []string{"mobile"}, false},
    {"Ferramentas de bolso (consulta)", "", []string{"workspace"}, false},
    {"Pacotes nativos (consulta)", "", []string{"repository"}, false},
-   {"Darsh · sessão opt-in (CLI)", "darfinos_workspace.py", []string{"darsh"}, true},
+   {"Darsh · sessão opt-in", "", []string{"darsh-status"}, false},
    {"Recursos do Termux", "darfinos_suite.py", []string{"mobile-features"}, false},
    {"Diagnóstico", "darfinos_control.py", []string{"status","--json"}, false},
    {"Mobile Home (pendente)", "darfinos_suite.py", []string{"mobile-home"}, true},
@@ -192,6 +192,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
    if len(m.items)==0{return m,nil};r:=m.items[m.cursor]
    m.notice=""
    if r.file=="" && len(r.args)==0 {if m.native==nil {s,e:=suite.New(m.root);if e!=nil{m.notice=e.Error();return m,nil};p:=newNativePanel(s,m.width,m.height,m.prefs);m.native=&p};m.native.width,m.native.height,m.native.prefs=m.width,m.height,m.prefs;m.nativeOpen=true;return m,nil}
+   if r.file=="" && len(r.args)>0 && r.args[0]=="darsh-status" {m.busy=true;m.viewing=true;m.reportTitle=r.title;m.offset=0;m.output="Consultando Darsh...";return m,func()tea.Msg{return darshStatus(m.root)}}
    if r.file=="" && len(r.args)>0 && r.args[0]=="runs" { monitor:=newRunMonitor(m.width,m.height,m.prefs); m.monitor=&monitor; return m,monitor.refresh() }
    if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 && r.args[0]!="legacy-catalog" { child.kind=r.args[0] }; child.defaultPreset=child.kind==""; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
    if r.interactive {m.notice="Indisponível: interação ainda não migrada; nenhum terminal externo foi aberto.";return m,nil}
@@ -264,16 +265,15 @@ func run(args []string) int {
  if len(args)>0 && args[0]=="packages" {return packagesCLI(args[1:])}
  root,err:=backendRoot()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
+ if len(args)>0 && args[0]=="darsh" {return darshCLI(root,args[1:])}
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
  if len(args)>0 && args[0]=="native" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};return nativeCLI(s,args[1:])}
  if len(args)==1 && args[0]=="tui" && isMobile(){child:=newModules(root,80,24);child.kind="mobile";child.prefs=loadPrefs();_,err=tea.NewProgram(model{root:root,items:routes(true),width:80,height:24,prefs:child.prefs,modules:&child},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil{fmt.Fprintln(os.Stderr,err);return 1};return 0}
  if len(args)==1 && args[0]=="tui" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};p:=newNativePanel(s,80,24,loadPrefs());_,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,prefs:p.prefs,native:&p,nativeOpen:true},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil {fmt.Fprintln(os.Stderr,err);return 1};return 0 }
  if len(args)>0 {
-  if args[0]=="darsh" {env:=suite.Detect(context.Background());if env.Guest||(!(env.Mobile&&env.Tools["pkg"])&&(!env.Tools["pacman"]||!(env.ID=="arch"||env.ID=="cachyos"||env.ID=="artix"||env.ID=="omarchy"))){fmt.Fprintln(os.Stderr,"Darsh: ambiente não homologado.");return 2}}
   if !legacyCLIAllowed(args) {fmt.Fprintln(os.Stderr,"Operação ainda indisponível no motor nativo; use darfinos native help.");return 2}
   var r route
   switch args[0] {
-  case "darsh": r=route{"","darfinos_workspace.py",append([]string{"darsh"},args[1:]...),true}
   case "obsidian": r=route{"","darfinos_workspace.py",append([]string{"obsidian"},args[1:]...),true}
   case "integrate": r=route{"","darfinos_integration.py",args[1:],true}
   case "performance": r=route{"","darfinos_profiles.py",args[1:],true}

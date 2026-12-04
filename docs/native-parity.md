@@ -247,3 +247,7 @@ PR #42 274098be: checks nativos aprovados, smoke X11 virtual falhou no teste de 
 ## Etapa 10
 
 PR #43 885bbf42 aprovado integralmente. DF4 e sessão libalpm retida para revisão, com commit restrito à fixture assinada, sem execução no host. Worker real privilegiado e homologação continuam B.
+
+## Darsh — etapa independente
+
+Base #44 2e1b703a integralmente aprovada; motor transacional congelado, execução de host ainda bloqueada. Darsh: lançamento nativo Go, status e perfis, launcher opt-in e remoção protegida, histórico privado. Workspace e PTY embutido ainda pendentes. Não mesclar/publicar.
