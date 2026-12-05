@@ -94,6 +94,7 @@ cleanup() {
       timeout 2 xdotool search --name '^darfinos-notebook-bar$' >&2 || :
     fi
     if [[ -f "$tmp/x11-condition" ]]; then cat "$tmp/x11-condition" >&2; fi
+    if [[ -f "$tmp/bar-geometry" ]]; then cat "$tmp/bar-geometry" >&2; fi
     if [[ -n "${DARFINOS_PREVIEW_DIR:-}" ]]; then
       mkdir -p "$DARFINOS_PREVIEW_DIR"
       for log in i3.log xvfb.log polybar.log x11-condition bar-geometry cursor-probe.log; do
@@ -758,20 +759,19 @@ if bar_has_height 32; then
   echo 'Falha: geometria incorreta aceita antes do reload' >&2
   exit 1
 fi
-# X11 can reuse a window ID on restart. Change a visible setting to prove the
-# config was actually read again, and ensure a second dock was not created.
-sed -i 's/^height = 28px$/height = 32px/' "$profile/polybar.ini"
+# Change the height and install the wheel-test fixture in the same restart.
+# The changed geometry proves the shortcut loaded a new config, even when X11
+# reuses the window ID. Do not queue a second WM restart immediately after
+# the first one maps its dock: the app controls are the next readiness check.
+cp "$profile/polybar.ini" "$tmp/polybar-original.ini"
+sed -i -e 's/^modules-left =.*/modules-left = audio brightness/' \
+  -e 's/^modules-right =.*/modules-right =/' \
+  -e 's/^height = 28px$/height = 32px/' "$profile/polybar.ini"
 xdotool key super+shift+c
 await_x11 "altura exata da Polybar após reload" bar_has_height 32
-sed -i 's/^height = 32px$/height = 28px/' "$profile/polybar.ini"
-xdotool key super+shift+c
-await_x11 "altura exata da Polybar após reload" bar_has_height 28
 
 # Exercise wheel events on the actual modules with deterministic positions
 # independent of the status text, fonts and battery on the test machine.
-sed -i -e 's/^modules-left =.*/modules-left = audio brightness/' -e 's/^modules-right =.*/modules-right =/' -e 's/^height = 28px$/height = 29px/' "$profile/polybar.ini"
-xdotool key super+shift+c
-await_x11 "altura exata da Polybar após reload" bar_has_height 29
 printf '0.55\n' > "$tmp/sink"
 sleep 0.2
 xdotool mousemove 40 14 click 4
@@ -790,6 +790,11 @@ xdotool key Home
 await_result grep -Fx 1 "$tmp/backlight"
 xdotool key Escape
 await_result popup_closed
+
+# Restore the normal dock before the tray and notification tests.
+cp "$tmp/polybar-original.ini" "$profile/polybar.ini"
+xdotool key super+shift+c
+await_x11 "altura original da Polybar após restauração" bar_has_height 28
 
 pocket_visible() {
   i3-msg -t get_tree | python -c '
