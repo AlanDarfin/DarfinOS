@@ -8,6 +8,7 @@ import (
  "fmt"
  "os"
  "path/filepath"
+ "slices"
  "time"
 )
 const maxConfig=1024*1024
@@ -18,12 +19,16 @@ type Plan struct {
  Mode uint32
  Content []byte `json:"-"`
  UndoID string
+ Files []FileChange `json:",omitempty"`
 }
 type Service struct {
  Root, Home, State string
  Detect func(context.Context) Platform
  Template func(context.Context)([]byte,error)
  Validate func(context.Context,[]byte)error
+ notebookLoad func(context.Context)(map[string][]byte,error)
+ notebookCheck func(context.Context,map[string][]byte)error
+ notebookWrite func(string,[]byte,uint32,string,bool)error
 }
 func New(root string)(Service,error){
  home,e:=os.UserHomeDir();if e!=nil{return Service{},e}
@@ -39,7 +44,7 @@ func template(ctx context.Context,root string)([]byte,error){
  type reply struct{Schema int; Action string; Operations []string; Content []byte}
  ctx,cancel:=context.WithTimeout(ctx,30*time.Second);defer cancel()
  read:=func(op string)(reply,error){var r reply;raw,e:=command(ctx,2*maxConfig,"python3",filepath.Join(root,"darfinos_native_bridge.py"),"--protocol","1",op);if e!=nil{return r,e};e=json.Unmarshal(raw,&r);if e!=nil||r.Schema!=1{return r,fmt.Errorf("protocolo incompatível")};return r,nil}
- cap,e:=read("capabilities");if e!=nil{return nil,e};if len(cap.Operations)!=1||cap.Operations[0]!="template.i3-compacto"{return nil,fmt.Errorf("capacidade indisponível")}
+ cap,e:=read("capabilities");if e!=nil{return nil,e};if !slices.Contains(cap.Operations,"template.i3-compacto"){return nil,fmt.Errorf("capacidade indisponível")}
  r,e:=read("template.i3-compacto");if e!=nil{return nil,e};if r.Action!="template.i3-compacto"||len(r.Content)==0||len(r.Content)>maxConfig{return nil,fmt.Errorf("template inválido")};return r.Content,nil
 }
 func validateI3(ctx context.Context,body []byte)error{
@@ -75,6 +80,7 @@ func seal(p Plan)string{p.Token="";raw,_:=json.Marshal(p);return hash(raw)}
 func (s Service) Plan(ctx context.Context,id string)(Plan,error){
  actions,ok:=Profile(id);if !ok{return Plan{},fmt.Errorf("perfil ainda indisponível")}
  platform:=s.Detect(ctx);if e:=platform.eligibleFor(id);e!=nil{return Plan{},e}
+ if id==NotebookProfileID{return s.notebookPlan(ctx,platform)}
  target,e:=s.profileTarget(id);if e!=nil{return Plan{},e}
  old,exists,mode,e:=readConfig(target);if e!=nil{return Plan{},e}
  load,validate:=s.Template,s.Validate

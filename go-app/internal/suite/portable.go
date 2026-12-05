@@ -33,9 +33,10 @@ type PortableProfile struct {
 // always resolved by the destination's existing catalog, never from JSON.
 var legacyPortableIDs = []string{"termux", "cachyos", "omarchy", "minimal", "desktop", "i3", "retro", "workstation", "gaming", "safe", "full"}
 
-func PortableIDs() []string { return append([]string{ProfileID, StarshipProfileID}, legacyPortableIDs...) }
+func PortableIDs() []string { return append([]string{ProfileID, StarshipProfileID, NotebookProfileID}, legacyPortableIDs...) }
 
 func Portable(id string)(PortableProfile,error){
+ if id==NotebookProfileID{return PortableProfile{Schema:PortableSchema,Kind:"darfinos-profile",Profile:id,Revision:1,Compatible:[]string{"arch","cachyos"},Desktop:"i3",Packages:[]string{"i3-wm","polybar","rofi","dunst","xterm","python","i3status-rust","xdotool","feh"},Services:[]string{},Files:notebookPaths(),Actions:[]string{NotebookActionID}},nil}
  if id==StarshipProfileID{return PortableProfile{Schema:PortableSchema,Kind:"darfinos-profile",Profile:id,Revision:1,
   Compatible:[]string{"arch","cachyos"},Packages:[]string{"starship","python"},Services:[]string{},Files:[]string{".config/starship.toml"},Actions:[]string{StarshipActionID}},nil}
 

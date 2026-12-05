@@ -12,7 +12,7 @@ jobs:
     container:
       image: archlinux:latest
     steps:
-      - run: pacman -Syu --noconfirm --needed go git python i3-wm i3status dmenu chezmoi util-linux starship
+      - run: pacman -Syu --noconfirm --needed go git python i3-wm i3status dmenu chezmoi util-linux starship polybar rofi dunst xterm i3status-rust xdotool feh
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -55,4 +55,29 @@ jobs:
             "$app" native undo "$id" "$token"
             grep -Fx "format = \"ORIGINAL\"" "$HOME/.config/starship.toml"
             grep -Fx "# original fixture" "$HOME/.config/i3/config"
+            mkdir -p "$HOME/.config/darfinos/i3-notebook" "$HOME/.config/Kvantum"
+            printf "original polybar\n" > "$HOME/.config/darfinos/i3-notebook/polybar.ini"
+            chmod 640 "$HOME/.config/darfinos/i3-notebook/polybar.ini"
+            printf "global selector\n" > "$HOME/.config/Kvantum/kvantum.kvconfig"
+            "$app" native export i3-notebook /tmp/notebook.profile.json
+            "$app" native review-profile /tmp/notebook.profile.json > /tmp/notebook-plan.json
+            grep -Fx "# original fixture" "$HOME/.config/i3/config"
+            test ! -e "$HOME/.config/darfinos/i3-notebook/session.sh"
+            token=$(python -c "import json;print(json.load(open(\"/tmp/notebook-plan.json\"))[\"Token\"])")
+            "$app" native apply-profile /tmp/notebook.profile.json "$token"
+            grep -F "DarfinOS · i3 Notebook" "$HOME/.config/i3/config"
+            grep -Fx "height = 28px" "$HOME/.config/darfinos/i3-notebook/polybar.ini"
+            test -s "$HOME/.config/darfinos/i3-notebook/session.sh"
+            test -s "$HOME/.themes/DarfinOS-Notebook/gtk-3.0/gtk.css"
+            grep -Fx "global selector" "$HOME/.config/Kvantum/kvantum.kvconfig"
+            "$app" native history > /tmp/notebook-history.json
+            id=$(python -c "import json;print(json.load(open(\"/tmp/notebook-history.json\"))[0][\"ID\"])")
+            "$app" native undo-plan "$id" > /tmp/notebook-undo.json
+            token=$(python -c "import json;print(json.load(open(\"/tmp/notebook-undo.json\"))[\"Token\"])")
+            "$app" native undo "$id" "$token"
+            grep -Fx "# original fixture" "$HOME/.config/i3/config"
+            grep -Fx "original polybar" "$HOME/.config/darfinos/i3-notebook/polybar.ini"
+            test "$(stat -c %a "$HOME/.config/darfinos/i3-notebook/polybar.ini")" = 640
+            test ! -e "$HOME/.config/darfinos/i3-notebook/session.sh"
+            test ! -e "$HOME/.themes/DarfinOS-Notebook/gtk-3.0/gtk.css"
           '

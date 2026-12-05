@@ -339,3 +339,21 @@ em Fish, Bash ou i3 e recusa destinos XDG alternativos e links simbólicos.
 O histórico conserva o perfil original para restaurar o arquivo correto.
 Há 13 perfis exportáveis; dois são aplicáveis, os 11 restantes continuam
 somente revisão. Homologação em VM e liberação de módulos privilegiados continuam pendentes.
+
+### Terceiro preset executável: i3 Notebook (arquivos locais)
+
+O i3 Notebook usa o renderizador de temas empacotado em modo somente leitura,
+e o Go controla a revisão, hashes, cópias privadas, escrita e recuperação.
+A prévia mostra criar, manter, substituir ou remover para cada destino. Os
+arquivos auxiliares são escritos antes de publicar a configuração do i3; ao
+desfazer, ela é restaurada primeiro. Uma falha reverte o que foi escrito
+sempre que os arquivos continuarem intactos. Em caso de interrupção, um registro
+em commit pode ser revisado no histórico; mudanças externas são preservadas.
+
+Não usa sudo, não instala pacotes, não recarrega o i3, e não assume controle do
+seletor global do Kvantum, do Fastfetch padrão, de preferências pré-existentes,
+fontes ou cursor. O SVG opcional do Kvantum só é renderizado se KvDark estiver
+disponível. O i3 valida a configuração empacotada usando um HOME temporário,
+sem ler o include de preferências do usuário. O primeiro uso numa sessão
+gráfica ainda merece homologação. O total passa a 14 perfis exportáveis:
+três aplicáveis, onze somente revisão.

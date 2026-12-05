@@ -14,6 +14,7 @@ func (s Service) UndoPlan(ctx context.Context,id string)(Plan,error){
  r,e:=s.readRecord(id);if e!=nil{return Plan{},e}
  if r.Status!="success"&&r.Status!="committing"&&r.Status!="error"{return Plan{},fmt.Errorf("registro não permite recuperação")}
  platform:=s.Detect(ctx);if e=platform.HostEligible();e!=nil{return Plan{},e}
+ if r.Profile==NotebookProfileID{return s.notebookUndo(platform,r)}
  actions,ok:=Profile(r.Profile);if !ok{return Plan{},fmt.Errorf("perfil de recuperação desconhecido")}
  target,e:=s.profileTarget(r.Profile);if e!=nil||target!=r.Target{return Plan{},fmt.Errorf("alvo de recuperação incompatível")}
  current,exists,_,e:=readConfig(target);if e!=nil{return Plan{},e}
@@ -31,6 +32,7 @@ func (s Service) Run(ctx context.Context,p Plan,emit func(Event))(err error){
  var checked Plan
  if p.UndoID!=""{checked,err=s.UndoPlan(ctx,p.UndoID)}else{checked,err=s.Plan(ctx,p.Profile)}
  if err!=nil{return err};if p.Schema!=1||checked.Token!=p.Token||seal(p)!=p.Token{return fmt.Errorf("plano alterado; refaça a prévia")}
+ if checked.Profile==NotebookProfileID{return s.runNotebook(ctx,checked,emit,&id)}
  if checked.Before==checked.After{final("success","Nada a mudar.");return nil}
  lock,e:=acquireState(s.State);if e!=nil{return e};defer lock.Close()
  old,exists,mode,e:=readConfig(checked.Target);if e!=nil{return e};if fingerprint(old,exists)!=checked.Before{return fmt.Errorf("arquivo mudou antes da escrita")};if checked.UndoID==""&&mode!=checked.Mode{return fmt.Errorf("permissões mudaram; refaça a prévia")}
