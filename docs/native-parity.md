@@ -328,3 +328,14 @@ Auditoria de base: #53 no SHA `7de29c4` e #54 no SHA `68b1e50`, cada um com 11 w
 Trilha Awesome TUIs: lnav, jless, GitUI e Trippy foram acrescentados como ferramentas opcionais. Consulte a disponibilidade na fonte nativa da distro; nenhuma é dependência da Suite. Trippy não dispara sondagens pelo app. Para JSON e logs locais regulares a tecla X abre explicitamente a ferramenta instalada e volta ao Workspace ao fechar. Shell Genie original está arquivado, portanto consta como referência. As sugestões locais usam tópicos fixos, mostram comandos e não os executam nem enviam dados.
 
 Pendências de paridade: execução produtiva de pacotes e serviços; migração segura dos demais módulos com prompts e recuperação; homologação física/VM; integração do atualizador estável e site. Não marcar essas frentes como concluídas por existirem no catálogo.
+
+### Segundo preset realmente executável
+`terminal-gruvbox` usa o mesmo planejamento, backup e recuperação de `i3-compacto`.
+Selecione com ←/→ no painel de presets nativos, revise até o fim e confirme.
+O perfil valida o TOML empacotado sem executar módulos do prompt. O alvo é somente
+`~/.config/starship.toml`. Requer Starship e Python com `tomllib` já instalados
+no Arch/CachyOS; não instala pacotes, não inicializa Starship no shell, não toca
+em Fish, Bash ou i3 e recusa destinos XDG alternativos e links simbólicos.
+O histórico conserva o perfil original para restaurar o arquivo correto.
+Há 13 perfis exportáveis; dois são aplicáveis, os 11 restantes continuam
+somente revisão. Homologação em VM e liberação de módulos privilegiados continuam pendentes.
