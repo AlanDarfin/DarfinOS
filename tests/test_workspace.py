@@ -23,16 +23,16 @@ class WorkspaceTests(unittest.TestCase):
     def test_darsh_dweb_rejects_non_web_and_credential_urls(self):
         import os,re,tempfile
         source=Path(__file__).resolve().parents[1].joinpath("shell","darsh.bash").read_text()
-        match=re.search(r"(?ms)^dweb\\(\\) \\{.*?^\\}",source)
+        match=re.search(r"(?ms)^dweb\(\) \{.*?^\}",source)
         self.assertIsNotNone(match)
         with tempfile.TemporaryDirectory() as tmp:
             for name in ("browsh","firefox"):
                 exe=Path(tmp,name)
-                exe.write_text("#!/bin/sh\\nprintf 'BROWSH:%s\\\\n' \\"$*\\"\\n")
+                exe.write_text("#!/bin/sh\nprintf 'BROWSH:%s\\n' \"$*\"\n")
                 exe.chmod(0o700)
             env={**os.environ,"PATH":tmp}
             def run(url):
-                return subprocess.run(["bash","-c",match.group(0)+"\\ndweb \\"$1\\"","darsh-test",url],
+                return subprocess.run(["bash","-c",match.group(0)+"\ndweb \"$1\"","darsh-test",url],
                                       capture_output=True,text=True,env=env)
             valid=run("https://example.org/path?q=1")
             self.assertEqual(valid.returncode,0,valid.stderr)
