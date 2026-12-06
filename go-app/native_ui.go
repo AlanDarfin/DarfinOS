@@ -48,7 +48,7 @@ func (p nativePanel) update(msg tea.Msg)(nativePanel,tea.Cmd,bool){
  switch v:=msg.(type){
  case tea.WindowSizeMsg:p.width,p.height=v.Width,v.Height
  case portableResult:
-  p.busy=false;p.offset=0;p.portableMode="";if v.err!=nil{p.notice=v.err.Error();return p,nil,false};if v.exported!=""{p.notice="Perfil exportado: "+v.exported;return p,nil,false};p.plan=v.plan;p.imported=true;p.screen="review";p.notice="Perfil importado: leia até End, Enter aplica somente o arquivo revisado."
+  p.busy=false;p.offset=0;p.portableMode="";if v.err!=nil{p.notice=v.err.Error();return p,nil,false};if v.exported!=""{p.notice="Perfil exportado: "+v.exported;return p,nil,false};p.plan=v.plan;p.imported=true;p.screen="review";p.notice="Perfil importado: leia até End, Enter aplica somente os arquivos revisados."
  case portablePreviewMsg:
   p.busy=false;p.offset=0;p.portableMode="";if v.err!=nil{p.notice=v.err.Error();return p,nil,false};p.portableReport=v.report;p.screen="portable-readonly";p.notice="Somente prévia. Nenhum arquivo, pacote ou serviço alterado."
  case nativePlanMsg:
@@ -89,7 +89,7 @@ func (p nativePanel) update(msg tea.Msg)(nativePanel,tea.Cmd,bool){
     if _,native:=suite.Profile(id);native{return p,p.planCmd(id,false),false}
     return p,p.catalogPreviewCmd(id),false
    case "history":if len(p.records)>0{p.busy=true;p.notice="Preparando recuperação sem alterar arquivos...";return p,p.planCmd(p.records[p.index].ID,true),false}
-   case "review":if (p.imported||p.plan.Profile==suite.StarshipProfileID)&&p.offset<max(0,len(model{width:p.width,output:safeText(p.reviewBody())}.lines())-p.page()){p.notice="Leia a revisão até o final (End).";return p,nil,false};p.running=true;p.screen="running";p.events=nil;p.offset=0;p.notice="Execução iniciada.";return p,p.start(),false
+   case "review":if (p.imported||p.plan.Profile==suite.StarshipProfileID||p.plan.Profile==suite.NotebookProfileID)&&p.offset<max(0,len(model{width:p.width,output:safeText(p.reviewBody())}.lines())-p.page()){p.notice="Leia a revisão até o final (End).";return p,nil,false};p.running=true;p.screen="running";p.events=nil;p.offset=0;p.notice="Execução iniciada.";return p,p.start(),false
    }
   }
  }
@@ -105,7 +105,7 @@ func (p nativePanel) view()string{
  case "select":
   id:=suite.PortableIDs()[p.portableIndex]
   description:="Exportação e revisão local; execução ainda não disponível."
-  if actions,native:=suite.Profile(id);native{for _,a:=range suite.Catalog(){if a.ID==actions[0]{description=a.DescriptionPT+"\nUm arquivo do usuário, sem sudo e com recuperação.";break}}}
+  if actions,native:=suite.Profile(id);native{for _,a:=range suite.Catalog(){if a.ID==actions[0]{description=a.DescriptionPT+"\nSem sudo, com recuperação pelo histórico.";break}}}
   body="> "+id+"\n"+description
   if w>=80 {left:=lipgloss.NewStyle().Width(28).Render("> "+id);right:=lipgloss.NewStyle().Width(w-30).Render(description);body=lipgloss.JoinHorizontal(lipgloss.Top,left,right)}
  case "portable-readonly":
@@ -125,7 +125,7 @@ func (p nativePanel) view()string{
 }
 
 func(p nativePanel)reviewBody()string{
- v:=p.plan;body:=fmt.Sprintf("REVISÃO · %s\nAlvo: %s\nOrigem: %s\nRisco: %s\nRecuperação: %s\nSistema: %s / %s\nAntes: %s\nDepois: %s\n\nCONFIGURAÇÃO PREVISTA\n%s",v.Profile,v.Target,v.Origin,v.Risk,v.Recovery,v.Platform.ID,v.Platform.Arch,v.Before,v.After,string(v.Content))
+ v:=p.plan;if v.Profile==suite.NotebookProfileID{return fmt.Sprintf("REVISÃO · %s\nOrigem: %s\nRisco: %s\nRecuperação: %s\nSistema: %s / %s\n\n%s",v.Profile,v.Origin,v.Risk,v.Recovery,v.Platform.ID,v.Platform.Arch,suite.NotebookPreview(v.Files))};body:=fmt.Sprintf("REVISÃO · %s\nAlvo: %s\nOrigem: %s\nRisco: %s\nRecuperação: %s\nSistema: %s / %s\nAntes: %s\nDepois: %s\n\nCONFIGURAÇÃO PREVISTA\n%s",v.Profile,v.Target,v.Origin,v.Risk,v.Recovery,v.Platform.ID,v.Platform.Arch,v.Before,v.After,string(v.Content))
   if v.After=="absent"{body+="\nArquivo será removido (era inexistente)."}
  return body
 }

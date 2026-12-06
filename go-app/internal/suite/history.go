@@ -8,7 +8,7 @@ import (
  "regexp"
  "time"
 )
-type Record struct { ID, Profile, Target, Before, After, Status, Detail string; Mode uint32; Started time.Time; UndoID string; Events []Event }
+type Record struct { ID, Profile, Target, Before, After, Status, Detail string; Mode uint32; Started time.Time; UndoID string; Events []Event; Files []FileChange `json:",omitempty"` }
 var validID=regexp.MustCompile(`^[0-9]{8}T[0-9]{6}\.[0-9]{9}Z$`)
 func (s Service) readRecord(id string)(Record,error){
  var r Record;if !validID.MatchString(id){return r,fmt.Errorf("ID inválido")}

@@ -11,7 +11,16 @@ def response(version, action):
     if version != 1:
         raise ValueError("unsupported protocol")
     if action == "capabilities":
-        return {"schema": 1, "operations": ["template.i3-compacto"]}
+        return {"schema": 1, "operations": ["template.i3-compacto", "template.i3-notebook"]}
+    if action == "template.i3-notebook":
+        # Never take over global Kvantum or standalone Fastfetch configuration.
+        excluded = (control.NOTEBOOK_KVANTUM_SELECTOR, *control.NOTEBOOK_FASTFETCH_DEFAULTS)
+        with tempfile.TemporaryDirectory() as temp:
+            plan = control._style_plan("i3-notebook", Path(temp), control.DEFAULT_ACCENT)
+        return {"schema": 1, "action": action, "files": {
+            path: base64.b64encode(new).decode("ascii")
+            for path, (_, new) in plan.items() if path not in excluded
+        }}
     if action != "template.i3-compacto":
         raise ValueError("unsupported operation")
     # Render the existing preset against an empty disposable directory.
