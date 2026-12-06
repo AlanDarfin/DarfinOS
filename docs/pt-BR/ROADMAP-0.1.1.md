@@ -1,0 +1,68 @@
+# Roadmap 0.1.1 · consolidação verificável
+
+**Base:** `96b3ec0` · **Versão canônica:** [English](../ROADMAP-0.1.1.md)
+
+Plano único de execução da 0.1.1: **terminar e validar** o que existe antes de ampliar o catálogo.
+
+## Regras de escopo
+
+- A 0.1.1 **não libera operações reais de pacotes no host**. libalpm continua experimental em frente separada.
+- CI aprovado não é homologação: suporte declarado exige evidência em VM ou dispositivo registrada em [VALIDACAO_VM.md](VALIDACAO_VM.md).
+- PRs antigos (#20, #25) não são mesclados inteiros: apenas funções úteis são reconciliadas na base atual.
+- Cada tarefa tem critério de aceite verificável.
+
+Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
+
+## Etapa 0 · Documentação e base
+
+- `[x]` **D1** Roadmap criado e linkado no índice.
+- `[x]` **D2** Contagens coerentes: 65 etapas, 11 presets, 29 Labs; sem "64 stages"/"seven presets".
+- `[x]` **D3** `docs/native-parity.md` com matriz vigente dos PRs #53–57 e histórico preservado.
+- `[x]` **D4** `go-app.md`, `AUDITORIA-2026-12.md` e `VALIDACAO_VM.md` sem recursos antigos descritos como pendentes.
+- `[x]` **D5** Índice de docs com todos os guias e versões pt-BR.
+- `[x]` **D6** Suíte verde: `unittest discover` e `go test ./...`.
+
+## Etapa 1 · Interface única Go
+
+- `[ ]` **G1** Monitor de instalação em Go com `STEP_*`, `PKG:*` e prompts, sem perder `STEP_ALREADY`.
+- `[ ]` **G2** PTY para prompts/sudo com teste de stdin/stdout e sinais.
+- `[ ]` **G3** Nenhum caminho normal de instalação abre a TUI curses; sem `tea.ExecProcess` contínuo.
+- `[ ]` **G4** Contrato único Go ↔ Python/Bash com teste cobrindo os três eventos.
+- `[ ]` **G5** Instalador homologado em VM Arch limpa.
+
+## Etapa 2 · Darsh e Workspace
+
+- `[ ]` **W1** Terminal embutido no Darsh (sem sessão Bash externa).
+- `[ ]` **W2** Instalação e desinstalação do Darsh homologadas e reversíveis.
+- `[ ]` **W3** Histórico privado testado em ambiente real.
+- `[ ]` **W4** FZF/Zoxide com fallback validado.
+- `[ ]` **W5** Workspace em Go; Git somente leitura e Obsidian com escrita confirmada.
+
+## Etapa 3 · Perfis portáteis
+
+- `[ ]` **P1** Esquema versionado com pacotes, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro.
+- `[ ]` **P2** Import/export de planos completos com diff legível.
+- `[ ]` **P3** Aplicação e reversão transacionais de preset.
+- `[ ]` **P4** Presets minimal/desktop/i3/retro/workstation/gaming/full/safe homologados em Arch.
+
+## Etapa 4 · Homologação e distribuição
+
+- `[ ]` **V1** VM Arch · `[ ]` **V2** CachyOS e Omarchy · `[ ]` **V3** Artix/OpenRC/Runit/s6/dinit
+- `[ ]` **V4** Android ARM64 físico, Termux:X11 e PRoot · `[ ]` **V5** Notebook 720p em monitor real
+- `[ ]` **V6** Canal estável Ed25519, instalação/rollback reais.
+
+## Etapa 5 · Motor transacional (fora da 0.1.1)
+
+`[ ]` **T1** worker produtivo · `[ ]` **T2** Polkit real · `[ ]` **T3** commit libalpm · `[ ]` **T4** cancelamento e recuperação · `[ ]` **T5** auditoria de segurança.
+
+## Dependências
+
+```text
+Etapa 0 → Etapa 1 → {Etapa 2, Etapa 3, Etapa 4} → Etapa 5 (separada)
+```
+
+## Definição de pronto
+
+Etapas 0–4 concluídas com evidência; testes Go e Python verdes; nenhuma operação privilegiada habilitada por padrão; documentação e changelogs coerentes; candidato gerado somente depois disso.
+
+Referências: [Auditoria](../AUDITORIA-2026-12.md) · [Paridade](../native-parity.md) · [Transações](../transactions.md) · [VM](VALIDACAO_VM.md).

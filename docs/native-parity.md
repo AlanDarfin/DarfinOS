@@ -1,6 +1,24 @@
-# Matriz de paridade e auditoria — primeira fatia nativa
+# Matriz de paridade e auditoria — fatia nativa
 
-Data: 2026-12-04. Base: PR #34, `b86fee4cc9a0cb1a4de84341dbfd27394a67f856`. Main auditada: `2d43dacc8480a0e8a7ec63e490ca849a66d3d1fb`. Branch de trabalho: feat/go-native-vertical-slice. Não mesclar/publicar.
+**Base histórica:** 2026-12-04, PR #34 (`b86fee4c`), main `2d43dacc`. **Base atual:** `96b3ec0` (PRs #53–57 integrados).
+
+As seções abaixo registram a auditoria original e continuam úteis como histórico de decisões. PRs #20 e #25 **não** devem ser mesclados integralmente: apenas funções úteis são reconciliadas na base atual.
+
+## Matriz vigente (PRs #53–57)
+
+| Área | PR | Estado na base `96b3ec0` |
+| --- | --- | --- |
+| Painel de paridade/estado da suíte | #53 | Implementado na interface Go; leitura local, sem sudo |
+| Perfis portáteis (JSON versionado, diff, histórico) | #54 | Implementado como metadados revisáveis; não é instalação completa de máquina |
+| Curadoria de TUIs e roadmap | #55 | Implementado; perfis Terminal Gruvbox e i3 Notebook com aplicação/reversão nativas |
+| Starship Gruvbox nativo | #56 | Implementado com prévia e desfazer |
+| i3 Notebook nativo (aplicar/recuperar grupos de arquivos) | #57 | Implementado; validação em monitor 720p físico pendente |
+| Monitor de instalação e PTY em Go | — | Pendente (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)) |
+| Terminal embutido no Darsh / Workspace completo | — | Pendente (Etapa 2) |
+| Execução privilegiada de pacotes com libalpm | — | Experimental, fora da 0.1.1 (Etapa 5) |
+| Homologação em VM e Android físico | — | Pendente (Etapa 4; ver [VALIDACAO_VM.md](VALIDACAO_VM.md)) |
+
+Não confundir "implementado no código" com "homologado". Critérios de aceite e dependências: [Roadmap 0.1.1](ROADMAP-0.1.1.md).
 
 ## Auditoria antes da implementação
 

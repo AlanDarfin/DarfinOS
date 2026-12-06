@@ -2,7 +2,7 @@
 
 **🇺🇸 English (default) · [🇧🇷 Português (Brasil)](pt-BR/README.md)**
 
-DarfinOS is an opinionated Arch Linux post-install toolkit with **64 installer stages**, **seven presets**, the **Control Center** terminal interface and **29 experimental Labs projects**. It is not an independently bootable Linux distribution.
+DarfinOS is an opinionated Arch Linux post-install toolkit with **65 installer stages**, **eleven presets**, the **Control Center** terminal interface and **29 experimental Labs projects**. It is not an independently bootable Linux distribution.
 
 Start with the [English README](../README.md), or browse these guides:
 
@@ -16,6 +16,12 @@ Start with the [English README](../README.md), or browse these guides:
 | Validation | [VM acceptance checklist](VALIDACAO_VM.md) | [Checklist da VM](pt-BR/VALIDACAO_VM.md) |
 | Automated testing | [Tests](TESTES.md) | [Testes](pt-BR/TESTES.md) |
 | Publishing | [Releases and development candidates](LANCAMENTO.md) | [Lançamentos](pt-BR/LANCAMENTO.md) |
+| Distribution compatibility | [Distributions](DISTRIBUTIONS.md) | [Distribuições](pt-BR/DISTRIBUTIONS.md) |
+| Typography | [OpenMono](OPENMONO.md) | [OpenMono](pt-BR/OPENMONO.md) |
+| Mobile | [Termux](TERMUX.md) | [Termux](pt-BR/TERMUX.md) |
+| Native Go application | [Go app](go-app.md) | — |
+| Package transactions (experimental) | [Transactions](transactions.md) | — |
+| Release 0.1.1 plan | [Roadmap](ROADMAP-0.1.1.md) | [Roadmap](pt-BR/ROADMAP-0.1.1.md) |
 
 ## Read-only first steps
 

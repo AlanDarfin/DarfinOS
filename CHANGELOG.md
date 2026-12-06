@@ -4,6 +4,14 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · consolidation (December 2026)
+
+- Added a single execution plan, [ROADMAP-0.1.1](docs/ROADMAP-0.1.1.md), with verifiable acceptance criteria, dependencies between stages and an explicit rule: no privileged package operations in 0.1.1.
+- Fixed the last offline failure: the Flatpak/Rofi test now uses temporary local icon themes instead of copying the host's Papirus set.
+- Corrected stage/preset counts across README, documentation index, testing and TUI guides (65 stages, 11 presets, 29 Labs) and completed the built-in preset tables.
+- Added Portuguese guides for distributions, OpenMono, Termux and the 0.1.1 roadmap; linked all new guides from both documentation indexes.
+- Reconciled stale documentation: native parity matrix marked as historical, Go app and December audit point to the current roadmap, and the X11 smoke note no longer claims a failure that CI has already fixed (real 720p hardware validation remains pending).
+
 ## DarfinOS Suite 0.1.0 (December 2026)
 
 - Native Go/Bubble Tea suite with opt-in Darsh, workspace navigation/search, read-only Git and Obsidian discovery.

@@ -59,7 +59,7 @@ GitHub Markdown cannot detect a reader's browser locale or automatically render 
 
 ## What you can customize
 
-DarfinOS currently describes **65 modular stages**, **seven presets**, and **29 Labs entries** (28 upstream projects and the i3 Notebook bundle).
+DarfinOS currently describes **65 modular stages**, **eleven presets**, and **29 Labs entries** (28 upstream projects and the i3 Notebook bundle).
 
 | Area | Modules and examples |
 | --- | --- |
@@ -136,16 +136,20 @@ The installer **requires** an explicit `--only`, `--skip` or `--all`. Running Ba
 
 See [module verification details](docs/MODULOS.md) and the [TUI guide](docs/TUI_V5.md).
 
-### Six built-in presets
+### Eleven built-in presets
 
 | Preset | Purpose |
 | --- | --- |
+| `termux` | Native Android/Termux terminal setup (no sudo, pacman or desktop) |
+| `cachyos` | CachyOS complements; preserves native mirrors, kernel and desktop |
+| `omarchy` | Complements for Omarchy/Hyprland without replacing its stack |
 | `minimal` | Foundation and essential tooling |
 | `desktop` | SonicDE and XLibre desktop |
 | `i3` | Alternative i3 + XLibre session without SonicDE |
 | `retro` | Xfce plus optional Chicago95 themes, icons, cursors and fonts |
 | `workstation` | Window Maker X11 and chezmoi for the optional Workstation 1995 style |
 | `gaming` | Desktop and gaming utilities |
+| `safe` | Conservative selection without high-impact or warning stages |
 | `full` | All conventional stages, including potentially destructive ones, excluding opt-in Labs stages |
 
 Use `python3 DarfinOSInstallScript-TUI.py --list-presets` to list them or `--compare-presets minimal gaming` to inspect the difference.

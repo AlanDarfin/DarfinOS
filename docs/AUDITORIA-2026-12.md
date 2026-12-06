@@ -1,6 +1,6 @@
 # DarfinOS — estabilização de dezembro
 
-Base: `0ae213d` (PR #26). A auditoria de uso, Gruvbox, `--keys` e `--explain` já estavam integrados; testes offline da main aprovados. A integração X11 ainda falhou e as PRs #20 e #25 estavam abertas.
+Base original: `0ae213d` (PR #26). Base atual: `96b3ec0`. A auditoria de uso, Gruvbox, `--keys` e `--explain` estão integrados; testes offline da main aprovados. O smoke X11 do CI está aprovado na base atual; as PRs #20 e #25 continuam para reconciliação pontual (sem merge integral).
 
 ## Mudanças deste lote
 
@@ -20,7 +20,7 @@ Auditoria de uso permanece somente leitura; não executar remoções automaticam
 ## Pendências
 
 - Comparar e integrar PRs #20 e #25 sem regredir o código recuperado; teste real Android.
-- Corrigir smoke X11 (falha no job i3 Notebook; identificar asserção exata antes de modificar fixtures).
+- Confirmar o smoke X11 na revisão final: o job do i3 Notebook passou no CI atual com as asserções OpenMono; a validação em monitor 720p físico continua pendente (Etapa 4 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)).
 - Cache de detecção com invalidação por ambiente e script, preset seguro, inventário Termux derivado da fonte, checksum do bootstrap, contagens automáticas e auditoria de telas menores.
 - Validação em VMs Arch/CachyOS/Omarchy e Termux nativo.
 

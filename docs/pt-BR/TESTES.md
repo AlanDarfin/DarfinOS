@@ -113,7 +113,7 @@ pendentes do roteiro em [VALIDACAO_VM.md](VALIDACAO_VM.md).
 
 ## Checagens conservadoras de módulos
 
-A suíte testa os estados de módulos detectáveis, a consulta de 64 módulos sem
+A suíte testa os estados de módulos detectáveis, a consulta de 65 módulos sem
 sudo, a opção `--reinstall`, a omissão automática com `STEP_ALREADY` e a
 retomada que entende `ALREADY`. O preset `retro` acrescenta Xfce e Chicago95.
 O smoke em contêiner Arch não executa a instalação gráfica ou o clone upstream;

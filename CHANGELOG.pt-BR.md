@@ -4,6 +4,14 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## 0.1.1 em preparação · consolidação (dezembro 2026)
+
+- Criado o plano único de execução, [ROADMAP-0.1.1](docs/ROADMAP-0.1.1.md), com critérios de aceite verificáveis, dependências entre etapas e regra explícita: nenhuma operação privilegiada de pacotes na 0.1.1.
+- Corrigida a última falha offline: o teste Flatpak/Rofi agora usa temas de ícone temporários em vez de copiar o Papirus do sistema.
+- Contagens de etapas/presets corrigidas no README, índice de docs, guias de testes e TUI (65 etapas, 11 presets, 29 Labs); tabela de presets completada.
+- Adicionados guias em português para distribuições, OpenMono, Termux e roadmap 0.1.1, todos linkados nos dois índices.
+- Documentação defasada reconciliada: matriz de paridade marcada como histórica, app Go e auditoria de dezembro apontando para o roadmap atual, e nota do smoke X11 sem afirmar falha já corrigida no CI (validação em monitor 720p real continua pendente).
+
 ## DarfinOS Suite 0.1.0 (dezembro 2026)
 
 - Suíte Go/Bubble Tea com Darsh opt-in, workspace com navegação/busca, Git somente leitura e descoberta do Obsidian.
