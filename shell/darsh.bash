@@ -31,7 +31,7 @@ alias dfn='darfinos'
 mkcd() { [[ $# == 1 ]] || return 2; mkdir -p -- "$1" && builtin cd -- "$1"; }
 take() { mkcd "$@"; }
 c() { builtin cd "$@" && command ls -F; }
-up() { local n="${1:-1}"; [[ "$n" =~ ^[0-9]+$ ]] || { printf 'up: use um número inteiro.\n' >&2; return 2; }; while (( n > 0 )); do builtin cd .. || return; ((n-=1)); done; }
+up() { local n="${1:-1}"; [[ "$n" =~ ^[0-9]+$ ]] || { printf 'up: use um número inteiro.\n' >&2; return 2; }; while (( n > 0 )); do builtin cd .. || return; n=$((n - 1)); done; }
 dweb() {
   [[ $# -le 1 ]] || { printf 'Uso: dweb [URL]\n' >&2; return 2; }
   local target="${1:-https://example.org}"
