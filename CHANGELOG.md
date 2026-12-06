@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Added an automated Arch/systemd compatibility matrix for the eight portable presets, including rejection of distro-specific profiles on incompatible targets.
+- Added an automated Arch/systemd compatibility matrix for the eight portable presets, including rejection of distro-specific profiles on incompatible targets. Readiness now fails closed when init detection is missing or declared executable dependencies are absent.
 - Hardened portable JSON import against duplicate keys inside nested distribution targets.
 - Hardened the embedded Darsh terminal output filter against raw/UTF-8 C1 controls while preserving split UTF-8 text.
 
