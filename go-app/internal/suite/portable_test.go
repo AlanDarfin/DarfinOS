@@ -14,8 +14,10 @@ func TestPortableRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Schema != 2 || len(p.PackageManagers) == 0 || len(p.InitSystems) == 0 ||
-		len(p.Dependencies) == 0 || len(p.Preferences) == 0 {
+	if p.Schema != PortableSchema || len(p.Targets) != 2 ||
+		len(p.Targets[0].RequiredPackages) == 0 || len(p.Targets[0].Dependencies) == 0 ||
+		p.Targets[0].PackageManager != "pacman" || len(p.Targets[0].InitSystems) == 0 ||
+		len(p.Preferences) == 0 {
 		t.Fatalf("incomplete portable schema: %+v", p)
 	}
 	b, err := EncodePortable(p)
@@ -38,6 +40,7 @@ func TestPortableRoundTrip(t *testing.T) {
 		strings.Replace(string(b), ".config/i3/config", "/etc/passwd", 1),
 		strings.Replace(string(b), "\"services\": []", "\"services\": null", 1),
 		strings.Replace(string(b), "\"init_systems\": [", "\"init_systems\": null, \"x\": [", 1),
+		strings.Replace(string(b), "\"distribution\": \"arch\"", "\"distribution\": \"ubuntu\"", 1),
 		string(b) + "{}",
 		strings.Repeat(" ", maxPortableSize+1),
 	}
@@ -47,14 +50,16 @@ func TestPortableRoundTrip(t *testing.T) {
 		}
 	}
 	for name, mutate := range map[string]func(*PortableProfile){
-		"package": func(p *PortableProfile) { p.Packages = append(p.Packages, "evil") },
-		"manager": func(p *PortableProfile) { p.PackageManagers = []string{"apt"} },
-		"init": func(p *PortableProfile) { p.InitSystems = []string{"evil-init"} },
-		"dependency": func(p *PortableProfile) { p.Dependencies = []string{"curl | sh"} },
+		"package": func(p *PortableProfile) { p.Targets[0].RequiredPackages = append(p.Targets[0].RequiredPackages, "evil") },
+		"manager": func(p *PortableProfile) { p.Targets[0].PackageManager = "apt" },
+		"init": func(p *PortableProfile) { p.Targets[0].InitSystems = []string{"evil-init"} },
+		"dependency": func(p *PortableProfile) { p.Targets[0].Dependencies = []string{"curl | sh"} },
+		"service": func(p *PortableProfile) { p.Targets[0].Services = []string{"enable-anything"} },
 		"preference": func(p *PortableProfile) { p.Preferences = []string{"../../etc/passwd"} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			altered := p
+			altered.Targets = append([]PortableTarget(nil), p.Targets...)
 			mutate(&altered)
 			raw, _ := json.Marshal(altered)
 			if _, err := DecodePortable(raw); err == nil {
@@ -63,7 +68,6 @@ func TestPortableRoundTrip(t *testing.T) {
 		})
 	}
 }
-
 
 func TestEveryPortableCatalogEntryRoundTrips(t *testing.T) {
 	for _, id := range PortableIDs() {
@@ -83,11 +87,16 @@ func TestEveryPortableCatalogEntryRoundTrips(t *testing.T) {
 			if decoded.Profile != id || decoded.Schema != PortableSchema {
 				t.Fatalf("unexpected decoded profile: %+v", decoded)
 			}
-			if decoded.PackageManagers == nil || decoded.InitSystems == nil ||
-				decoded.Packages == nil || decoded.Dependencies == nil ||
-				decoded.Services == nil || decoded.Files == nil ||
-				decoded.Preferences == nil || decoded.Actions == nil {
+			if decoded.Compatible == nil || decoded.Targets == nil ||
+				decoded.Files == nil || decoded.Preferences == nil || decoded.Actions == nil {
 				t.Fatal("schema collections must be explicit arrays, never null")
+			}
+			for _, target := range decoded.Targets {
+				if target.Distribution == "" || target.PackageManager == "" ||
+					target.InitSystems == nil || target.RequiredPackages == nil ||
+					target.Dependencies == nil || target.Services == nil {
+					t.Fatalf("incomplete distro target: %+v", target)
+				}
 			}
 		})
 	}
