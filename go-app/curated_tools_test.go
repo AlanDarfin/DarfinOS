@@ -61,6 +61,10 @@ func TestBrowshToolValidatesURLAndUsesFixedArguments(t *testing.T) {
 	if e := os.WriteFile(exe, []byte("#!/bin/sh\nexit 0\n"), 0700); e != nil {
 		t.Fatal(e)
 	}
+	firefox := filepath.Join(dir, "firefox")
+	if e := os.WriteFile(firefox, []byte("#!/bin/sh\nexit 0\n"), 0700); e != nil {
+		t.Fatal(e)
+	}
 	c, e := workspaceToolCommand([]string{"browsh", "https://example.org/path?q=1"})
 	if e != nil || len(c.Args) != 3 || c.Args[1] != "--startup-url" || c.Args[2] != "https://example.org/path?q=1" {
 		t.Fatal(c, e)
