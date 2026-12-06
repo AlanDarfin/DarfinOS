@@ -162,7 +162,7 @@ type model struct {
 	darsh                              *darshRunner
 	native                             *nativePanel
 	nativeOpen                         bool
-	art, smallArt                      string
+	art, smallArt, artBackend         string
 	prefs                              uiPrefs
 }
 type recommendationsMsg struct{ count int }
@@ -211,6 +211,12 @@ func (m model) pageSize() int {
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if a, ok := msg.(artMsg); ok {
 		m.art, m.smallArt = a.text, a.small
+		m.artBackend = ""
+		if a.chafa {
+			m.artBackend = "CHAFA"
+		} else if a.text != "" {
+			m.artBackend = "ASCII"
+		}
 		return m, nil
 	}
 	if m.native != nil {
