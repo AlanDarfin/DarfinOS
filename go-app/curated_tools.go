@@ -23,7 +23,7 @@ var workspaceTools = map[string]workspaceTool{
 
 func workspaceToolCommand(args []string) (*exec.Cmd, error) {
 	if len(args) == 0 {
-		return nil, fmt.Errorf("use gitui, lnav ARQUIVO ou jless ARQUIVO")
+		return nil, fmt.Errorf("use gitui, lnav ARQUIVO, jless ARQUIVO ou browsh [URL]")
 	}
 	tool, ok := workspaceTools[args[0]]
 	if !ok || tool.file && len(args) != 2 || tool.url && len(args) > 2 || !tool.file && !tool.url && len(args) != 1 {
