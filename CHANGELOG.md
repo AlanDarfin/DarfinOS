@@ -4,6 +4,11 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · Go PTY layer (December 2026)
+
+- Added `internal/install/pty.go`: Linux PTY session with a dedicated event FD, process-group signals, terminal echo and a sudo-password detector that never reads passwords from the event stream.
+- Go test helper process verifies event ordering, prompt detection, stdin echo and exit; roadmap G2 marked done.
+
 ## 0.1.1 in preparation · Go event contract (December 2026)
 
 - New `go-app/internal/install` package: versioned parser and reducer for the Bash protocol (`STEP_*`, `PKG:*`, `PROMPT_*`), preserving `STEP_ALREADY` and ignoring malformed lines.

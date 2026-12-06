@@ -4,6 +4,11 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## 0.1.1 em preparação · camada PTY em Go (dezembro 2026)
+
+- Adicionado `internal/install/pty.go`: sessão PTY em Linux com FD de eventos separado, sinais para o grupo de processos, eco do terminal e detector de senha sudo que nunca lê senhas do canal de eventos.
+- Teste Go com processo auxiliar verifica ordem dos eventos, detecção do prompt, eco de stdin e código de saída; roadmap G2 marcado como concluído.
+
 ## 0.1.1 em preparação · contrato de eventos Go (dezembro 2026)
 
 - Novo pacote `go-app/internal/install`: parser e redutor versionados do protocolo Bash (`STEP_*`, `PKG:*`, `PROMPT_*`), preservando `STEP_ALREADY` e ignorando linhas malformadas.
