@@ -77,8 +77,18 @@ func PlanPortable(p PortableProfile, platform Platform) (PortablePlan, error) {
 	if target.PackageManager != "" && !platform.Tools[target.PackageManager] && target.PackageManager != platform.ID {
 		unmet = append(unmet, "gerenciador de pacotes ausente: "+target.PackageManager)
 	}
-	if len(target.InitSystems) > 0 && platform.Init != "" && !stringsContain(target.InitSystems, platform.Init) && !stringsContain(target.InitSystems, "any") {
-		unmet = append(unmet, "init "+platform.Init+" não suportado (requer "+strings.Join(target.InitSystems, ",")+")")
+	if len(target.InitSystems) > 0 && !stringsContain(target.InitSystems, "any") {
+		switch {
+		case platform.Init == "":
+			unmet = append(unmet, "init não detectado (requer "+strings.Join(target.InitSystems, ",")+")")
+		case !stringsContain(target.InitSystems, platform.Init):
+			unmet = append(unmet, "init "+platform.Init+" não suportado (requer "+strings.Join(target.InitSystems, ",")+")")
+		}
+	}
+	for _, dependency := range sortedCopy(target.Dependencies) {
+		if !platform.Tools[dependency] {
+			unmet = append(unmet, "dependência ausente: "+dependency)
+		}
 	}
 
 	diff := []string{}
