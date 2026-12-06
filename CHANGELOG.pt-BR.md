@@ -9,6 +9,16 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## 0.1.1 em preparação · perfis portáteis e Darsh (dezembro 2026)
+
+- Schema v2 de perfis portáteis com alvos por distribuição, gerenciador de pacotes, init, pacotes necessários, dependências, serviços, desktop, arquivos gerenciados e preferências.
+- `darfinos native portable-plan PERFIL` gera prévia somente leitura com distribuição efetiva, pré-requisitos, diff, revisão e IDs de ações nativas. O plano nunca autoriza execução.
+- Importação JSON rejeita campos desconhecidos/ausentes, valores nulos, adulteração e chaves duplicadas inclusive dentro dos alvos de distribuição.
+- Aplicação e reversão transacionais disponíveis apenas para os três perfis nativos revisados; onze perfis legados continuam somente prévia. Instalação privilegiada de pacotes não é habilitada.
+- Matriz automatizada P4 cobre minimal/desktop/i3/retro/workstation/gaming/full/safe em Arch/systemd. Homologação manual em VM permanece pendente.
+- Terminal embutido do Darsh filtra controles OSC/DCS/CSI e C1, preservando cores SGR e texto UTF-8 fragmentado.
+
+
 ## 0.1.1 em preparação · opt-in sudo experimental (dezembro 2026)
 
 - Adicionada rota privilegiada explícita e desligada por padrão: `DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-plan|sudo-apply install|upgrade|remove ...`.
