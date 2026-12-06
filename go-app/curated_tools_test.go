@@ -80,6 +80,17 @@ func TestBrowshToolValidatesURLAndUsesFixedArguments(t *testing.T) {
 	}
 }
 
+func TestDarfinOSUpdateShorthandIsAllowed(t *testing.T) {
+	if !legacyCLIAllowed([]string{"update"}) {
+		t.Fatal("darfinos update must be a supported shorthand")
+	}
+	for _, args := range [][]string{{"update", "unknown"}, {"update", "install", "--force"}} {
+		if legacyCLIAllowed(args) {
+			t.Fatalf("unexpected updater arguments accepted: %v", args)
+		}
+	}
+}
+
 func TestScopedEnergyDispatch(t *testing.T) {
 	if !legacyCLIAllowed([]string{"performance", "energy", "performance", "--", "game"}) {
 		t.Fatal("explicit temporary profile blocked")
