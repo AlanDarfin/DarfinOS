@@ -45,6 +45,9 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído nesta rodada.
 | W3 | `[ ]` Histórico privado em ambiente real | Teste em máquina real confirma isolamento e não exportação de histórico | W1 |
 | W4 | `[x]` FZF/Zoxide com fallback validado | Inicialização funciona com e sem as ferramentas; fallback não trava o shell | W1 |
 | W5 | `[x]` Workspace em Go + Obsidian/Git seguros | Operações de escrita do Obsidian exigem confirmação; Git permanece somente leitura | G5 |
+| W6 | `[x]` Arte adaptativa do dashboard | Chafa real validado no CI; fallback ASCII, limites de saída, tamanho mínimo e status do backend cobertos por testes | W1 |
+| W7 | `[x]` Browsh opcional no Workspace | Launcher desktop com Firefox detectado, URL HTTP(S) validada e argumentos fixos; instalação AUR/manual não executada pela suíte | W5 |
+| W8 | `[x]` Atalho do atualizador e comandos Darsh | `darfinos update` normaliza para install autenticado; `dweb` rejeita esquemas não web/credenciais; helpers e completions cobertos por CI | W1 |
 
 ## Etapa 3 · Perfis portáteis completos
 
