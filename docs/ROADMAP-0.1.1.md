@@ -50,7 +50,7 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído nesta rodada.
 
 | ID | Tarefa | Critério de aceite | Depende |
 | --- | --- | --- | --- |
-| P1 | `[ ]` Esquema de perfil de máquina | JSON versionado cobre pacotes, dependências, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro | D2 |
+| P1 | `[~]` Esquema de perfil de máquina | `PortableSchema 2` declara targets tipados por distro com gerenciador, init, pacotes, dependências e serviços; perfil inclui desktop, arquivos relativos e preferências. CI do PR #63 pendente | D2 |
 | P2 | `[ ]` Import/export de planos completos | Diff legível antes de aplicar; perfis atuais continuam importáveis | P1 |
 | P3 | `[ ]` Aplicação e reversão transacionais de preset | Prévia → confirmação → aplicação → desfazer, com teste offline | P1, P2 |
 | P4 | `[ ]` Homologar presets minimal/desktop/i3/retro/workstation/gaming/full/safe | Cada preset gera plano coerente e compatível em Arch; resultados registrados | G5, P3 |
