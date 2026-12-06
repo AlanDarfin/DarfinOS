@@ -109,7 +109,7 @@ func TestBrowshRequiresFirefox(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PATH", dir)
 	exe := filepath.Join(dir, "browsh")
-	if err := os.WriteFile(exe, []byte("#!/bin/sh\\nexit 0\\n"), 0700); err != nil {
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := workspaceToolCommand([]string{"browsh"}); err == nil {
