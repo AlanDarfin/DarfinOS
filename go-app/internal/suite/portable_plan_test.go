@@ -45,6 +45,62 @@ func TestPlanPortableCompleteAndUnmet(t *testing.T) {
 	}
 }
 
+
+func TestP4ArchPresetCompatibilityMatrix(t *testing.T) {
+	// P4's first automated gate: every requested preset must resolve to a
+	// coherent Arch/systemd plan without turning metadata into execution.
+	presets := []string{"minimal", "desktop", "i3", "retro", "workstation", "gaming", "full", "safe"}
+	platform := Platform{
+		ID: "arch", Init: "systemd",
+		Tools: map[string]bool{"pacman": true},
+	}
+	for _, id := range presets {
+		t.Run(id, func(t *testing.T) {
+			profile, err := Portable(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			plan, err := PlanPortable(profile, platform)
+			if err != nil {
+				t.Fatalf("Arch plan rejected: %v", err)
+			}
+			if !plan.PrerequisitesMet || len(plan.Unmet) != 0 {
+				t.Fatalf("unexpected unmet prerequisites: %+v", plan.Unmet)
+			}
+			if plan.Executable {
+				t.Fatal("portable metadata must never authorize execution")
+			}
+			if plan.Distribution != "arch" || plan.TargetDistribution != "arch" {
+				t.Fatalf("wrong target selected: %+v", plan)
+			}
+			if plan.PackageManager != "pacman" || len(plan.InitSystems) == 0 {
+				t.Fatalf("incomplete platform requirements: %+v", plan)
+			}
+		})
+	}
+}
+
+func TestP4RejectsDistroSpecificPresetOnWrongDistribution(t *testing.T) {
+	for _, tc := range []struct {
+		profile string
+		distro  string
+	}{
+		{profile: "cachyos", distro: "arch"},
+		{profile: "omarchy", distro: "cachyos"},
+		{profile: "termux", distro: "arch"},
+	} {
+		t.Run(tc.profile+"-on-"+tc.distro, func(t *testing.T) {
+			profile, err := Portable(tc.profile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := PlanPortable(profile, Platform{ID: tc.distro, Tools: map[string]bool{}}); err == nil {
+				t.Fatal("incompatible distribution accepted")
+			}
+		})
+	}
+}
+
 func TestPlanPortableRoundTripEveryCatalogEntry(t *testing.T) {
 	for _, id := range PortableIDs() {
 		p, err := Portable(id)
