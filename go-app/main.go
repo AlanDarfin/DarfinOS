@@ -750,7 +750,12 @@ func run(args []string) int {
 		case "performance":
 			r = route{"", "darfinos_profiles.py", args[1:], true}
 		case "update":
-			r = route{"", "darfinos_update.py", args[1:], true}
+			updateArgs := args[1:]
+			// The obvious command updates the app; "check" remains read-only.
+			if len(updateArgs) == 0 {
+				updateArgs = []string{"install"}
+			}
+			r = route{"", "darfinos_update.py", updateArgs, true}
 		case "recommended":
 			r = route{"", "darfinos_recommended.py", args[1:], true}
 		case "doctor":
