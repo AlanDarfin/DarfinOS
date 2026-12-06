@@ -26,6 +26,7 @@ type darshRunner struct {
 	height  int
 	prefs   uiPrefs
 	history bool
+	sanitizer terminalSanitizer
 }
 
 type darshOutputMsg struct {
@@ -111,6 +112,111 @@ func splitPTYOutput(pending string, chunk string) ([]string, string) {
 	return lines, parts[len(parts)-1]
 }
 
+
+// terminalSanitizer keeps printable text and SGR color formatting while
+// dropping cursor control, clipboard OSC, hyperlinks, and other terminal
+// control strings. State survives PTY read boundaries.
+type terminalSanitizer struct {
+	state uint8
+	csi   string
+}
+
+const (
+	terminalText uint8 = iota
+	terminalEscape
+	terminalCSI
+	terminalOSC
+	terminalOSCEscape
+	terminalString
+	terminalStringEscape
+	terminalDiscardCSI
+)
+
+func validSGRParams(params string) bool {
+	for i := 0; i < len(params); i++ {
+		c := params[i]
+		if (c < '0' || c > '9') && c != ';' && c != ':' {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *terminalSanitizer) Write(chunk string) string {
+	var out strings.Builder
+	for i := 0; i < len(chunk); i++ {
+		c := chunk[i]
+		switch s.state {
+		case terminalText:
+			switch {
+			case c == 0x1b:
+				s.state = terminalEscape
+			case c == '\n' || c == '\t':
+				out.WriteByte(c)
+			case c >= 0x20 && c != 0x7f:
+				out.WriteByte(c)
+			}
+		case terminalEscape:
+			switch c {
+			case '[':
+				s.csi = ""
+				s.state = terminalCSI
+			case ']':
+				s.state = terminalOSC
+			case 'P', '^', '_', 'X':
+				s.state = terminalString
+			default:
+				s.state = terminalText
+			}
+		case terminalCSI:
+			if c >= 0x40 && c <= 0x7e {
+				if c == 'm' && validSGRParams(s.csi) {
+					out.WriteString("\x1b[")
+					out.WriteString(s.csi)
+					out.WriteByte(c)
+				}
+				s.csi = ""
+				s.state = terminalText
+			} else if c == 0x1b {
+				s.csi = ""
+				s.state = terminalEscape
+			} else if len(s.csi) < 128 {
+				s.csi += string(c)
+			} else {
+				s.csi = ""
+				s.state = terminalDiscardCSI
+			}
+		case terminalDiscardCSI:
+			if c >= 0x40 && c <= 0x7e {
+				s.state = terminalText
+			}
+		case terminalOSC:
+			if c == 0x07 {
+				s.state = terminalText
+			} else if c == 0x1b {
+				s.state = terminalOSCEscape
+			}
+		case terminalOSCEscape:
+			if c == '\\' || c == 0x07 {
+				s.state = terminalText
+			} else if c != 0x1b {
+				s.state = terminalOSC
+			}
+		case terminalString:
+			if c == 0x1b {
+				s.state = terminalStringEscape
+			}
+		case terminalStringEscape:
+			if c == '\\' {
+				s.state = terminalText
+			} else if c != 0x1b {
+				s.state = terminalString
+			}
+		}
+	}
+	return out.String()
+}
+
 // darshKeyBytes translates Bubble Tea keys into the byte sequences expected by
 // a normal interactive terminal. This keeps readline shortcuts and navigation
 // working instead of forwarding only printable characters.
@@ -156,7 +262,8 @@ func darshKeyBytes(key tea.KeyMsg) ([]byte, bool) {
 func (r darshRunner) update(msg tea.Msg) (darshRunner, tea.Cmd, bool) {
 	switch v := msg.(type) {
 	case darshOutputMsg:
-		lines, pending := splitPTYOutput(r.pending, v.line)
+		clean := r.sanitizer.Write(v.line)
+		lines, pending := splitPTYOutput(r.pending, clean)
 		// A child can emit an unbroken stream (for example, a progress
 		// indicator). Bound the unfinished line just like the visible history.
 		if len(pending) > 16*1024 {
