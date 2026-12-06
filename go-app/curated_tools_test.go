@@ -84,6 +84,12 @@ func TestDarfinOSUpdateShorthandIsAllowed(t *testing.T) {
 	if !legacyCLIAllowed([]string{"update"}) {
 		t.Fatal("darfinos update must be a supported shorthand")
 	}
+	if got := updaterArgs(nil); len(got) != 1 || got[0] != "install" {
+		t.Fatalf("bare update must apply the authenticated update: %v", got)
+	}
+	if got := updaterArgs([]string{"check"}); len(got) != 1 || got[0] != "check" {
+		t.Fatalf("explicit check must remain read-only: %v", got)
+	}
 	for _, args := range [][]string{{"update", "unknown"}, {"update", "install", "--force"}} {
 		if legacyCLIAllowed(args) {
 			t.Fatalf("unexpected updater arguments accepted: %v", args)
