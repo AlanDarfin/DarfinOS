@@ -36,7 +36,7 @@ darfinos
 
 O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. A CI compila binários Linux e Android amd64/arm64, com procedência GitHub/Sigstore na main; a chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
 
-Veja [comandos e recuperação](docs/go-app.md), [paridade nativa](docs/native-parity.md) e [homologação do helper experimental](docs/system-helper-homologation.md). Darsh e workspace são nativos; operações de pacotes no host permanecem somente prévia. O helper opcional não é instalado automaticamente.
+Veja [comandos e recuperação](docs/go-app.md), [paridade nativa](docs/native-parity.md) e [homologação do helper experimental](docs/system-helper-homologation.md). Darsh e workspace são nativos; operações de pacotes no host permanecem somente prévia. O helper opcional não é instalado automaticamente. Os perfis portáteis usam schema v2 com pré-requisitos por distribuição: `darfinos native portable-list` lista o catálogo e `darfinos native portable-plan PERFIL` mostra um plano somente leitura. Três perfis nativos permitem aplicação revisada e desfazer de arquivos gerenciados; os outros onze permanecem somente prévia. O plano nunca instala pacotes nem ativa serviços. O terminal embutido do Darsh filtra controles de terminal perigosos sem corromper UTF-8 ou cores SGR.
 
 ### Instalar ou substituir o aplicativo DarfinOS
 
