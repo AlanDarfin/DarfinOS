@@ -17,7 +17,7 @@ func TestPlanPortableCompleteAndUnmet(t *testing.T) {
 		}},
 		Desktop: "i3", Files: []string{"i3/config"}, Preferences: []string{"tema=gruvbox"},
 	}
-	platform := Platform{ID: "arch", Init: "systemd", Tools: map[string]bool{"pacman": true}}
+	platform := Platform{ID: "arch", Init: "systemd", Tools: map[string]bool{"pacman": true, "xorg-xinit": true}}
 	plan, err := PlanPortable(p, platform)
 	if err != nil {
 		t.Fatal(err)
@@ -47,6 +47,27 @@ func TestPlanPortableCompleteAndUnmet(t *testing.T) {
 	}
 }
 
+
+
+func TestPlanPortableFailsClosedWhenInitOrDependencyIsUnknown(t *testing.T) {
+	profile := PortableProfile{
+		Schema: PortableSchema, Kind: "darfinos-profile", Profile: "probe", Revision: 1,
+		Compatible: []string{"arch"},
+		Targets: []PortableTarget{{
+			Distribution: "arch", PackageManager: "pacman",
+			InitSystems: []string{"systemd"}, Dependencies: []string{"i3"},
+			RequiredPackages: []string{}, Services: []string{},
+		}},
+		Files: []string{}, Preferences: []string{}, Actions: []string{},
+	}
+	plan, err := PlanPortable(profile, Platform{ID: "arch", Tools: map[string]bool{"pacman": true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.PrerequisitesMet || len(plan.Unmet) != 2 {
+		t.Fatalf("unknown init/dependency must block readiness: %+v", plan)
+	}
+}
 
 func TestP4ArchPresetCompatibilityMatrix(t *testing.T) {
 	// P4's first automated gate: every requested preset must resolve to a
