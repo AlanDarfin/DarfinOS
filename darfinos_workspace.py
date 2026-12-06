@@ -24,7 +24,7 @@ TOOLS={
  "tmux":("Tmux","Multiplexador","tmux","tmux"),
  "monitor":("Btop","CPU, memória, processos","btop","btop"),
  "web":("Lynx","Navegação textual; não substitui todo navegador moderno","lynx","lynx"),
- "browsh":("Browsh","Navegador interativo no terminal; requer Firefox e instalação opcional (AUR/manual)","browsh-bin",None),
+ "browsh":("Browsh","Navegador interativo no terminal; requer Firefox e instalação opcional (AUR/manual)","browsh",None),
  "rss":("Newsboat","Leitor RSS","newsboat","newsboat"),
  "calendar":("Calcurse","Agenda local","calcurse","calcurse"),
  "tasks":("Taskwarrior","Tarefas","task","taskwarrior"),
@@ -48,7 +48,7 @@ def inventory():
     # A manually installed release binary is usable even without a pacman record.
     installed=set(installed)
     if shutil.which("browsh"):
-        installed.add("browsh-bin")
+        installed.add("browsh")
     # Use exactly the native package candidates already filtered by Suite.
     return dist,available,installed
 
