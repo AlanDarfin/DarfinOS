@@ -3,6 +3,7 @@
 - Matriz automatizada P4 valida os oito presets em Arch/systemd e rejeita distribuições incompatíveis; a prontidão também falha de forma segura quando o init não é detectado ou dependências executáveis estão ausentes. Homologação manual em VM permanece pendente.
 - O terminal embutido do Darsh filtra controles C1 crus e em UTF-8, preservando texto UTF-8 fragmentado e cores SGR.
 
+- Reforçado o `dweb` do Darsh: rejeita esquemas fora de HTTP/HTTPS, URLs com credenciais e endereços longos antes de abrir qualquer navegador; Lynx/w3m aparecem no diagnóstico `dtools`.
 - Browsh opcional no Workspace, com validação estrita de URL HTTP/HTTPS e argumentos fixos; dependência do Firefox e limite de instalação AUR/manual documentados.
 - `darfinos update` passa a ser o atalho para atualizar o app pelo canal autenticado; `update check` continua somente leitura. Atualização de pacotes do sistema permanece separada.
 - Darsh ganhou atalhos de navegação (`up`, `ll`, `la`, `lt`, `dweb`), fallback Eza/navegadores e autocompletar ampliado.
