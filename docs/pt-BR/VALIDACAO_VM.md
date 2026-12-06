@@ -49,6 +49,14 @@ Restaurar snapshot ou criar nova VM antes das etapas mais arriscadas.
 - [ ] Documentar logs e versões efetivas para XLibre, SonicDE, Arch-Update e Topgrade.
 - [ ] Restaurar snapshot e verificar que o sistema anterior inicializa.
 
+## 4.1 Perfis portáveis e sudo experimental (Etapa 3/4)
+
+- [ ] `darfinos native portable-plan <perfil>` gera `schema:2`, alvo por distro correto, `prerequisites_met`, `diff` legível e `executable:false`.
+- [ ] Round-trip exportar→importar numa VM limpa preserva identidade do perfil e rejeita JSON adulterado.
+- [ ] Aplicação transacional de arquivos gerenciados é revisada e `undo` restaura o estado anterior; aplicação parcial é reportada honestamente.
+- [ ] Mudanças de pacote/serviço não são implícitas no plano. Com `DARFINOS_ALLOW_SUDO=1`, verifique `sudo-plan` com argv exato, `EXECUTAR`, nenhuma senha capturada e ausência de rollback automático.
+- [ ] Registrar evidência (VM, perfil, plano, log) antes de marcar P4/V-* como concluídos no `ROADMAP-0.1.1.md`.
+
 ## 5. Critério para lançamento estável
 
 Somente publicar v0.1.0 após:
