@@ -15,24 +15,31 @@ import (
 const PortableSchema = 2
 const maxPortableSize = 16 * 1024
 
-// A portable profile describes declarative intent, not a local plan or
-// authorization. It never contains machine identifiers, file contents,
-// absolute paths, credentials, or locally detected package inventories.
-type PortableProfile struct {
-	Schema          int      `json:"schema"`
-	Kind            string   `json:"kind"`
-	Profile         string   `json:"profile"`
-	Revision        int      `json:"revision"`
-	Compatible      []string `json:"compatible"`
-	PackageManagers []string `json:"package_managers"`
+// PortableTarget contains declarative prerequisites for exactly one distro.
+// Every field is data resolved against the destination's local catalog.
+type PortableTarget struct {
+	Distribution    string   `json:"distribution"`
+	PackageManager  string   `json:"package_manager"`
 	InitSystems     []string `json:"init_systems"`
-	Desktop         string   `json:"desktop"`
-	Packages        []string `json:"required_packages"`
+	RequiredPackages []string `json:"required_packages"`
 	Dependencies    []string `json:"dependencies"`
 	Services        []string `json:"services"`
-	Files           []string `json:"managed_files"`
-	Preferences     []string `json:"preferences"`
-	Actions         []string `json:"actions"`
+}
+
+// A portable profile describes intent, not a local plan or authorization.
+// It never contains machine identifiers, file contents, absolute paths,
+// credentials, shell commands, or locally detected package inventories.
+type PortableProfile struct {
+	Schema      int                `json:"schema"`
+	Kind        string             `json:"kind"`
+	Profile     string             `json:"profile"`
+	Revision    int                `json:"revision"`
+	Compatible  []string           `json:"compatible"`
+	Targets     []PortableTarget   `json:"targets"`
+	Desktop     string             `json:"desktop"`
+	Files       []string           `json:"managed_files"`
+	Preferences []string           `json:"preferences"`
+	Actions     []string           `json:"actions"`
 }
 
 // The legacy IDs describe intent only. Their steps and package sources are
@@ -46,41 +53,49 @@ func PortableIDs() []string {
 	return append([]string{ProfileID, StarshipProfileID, NotebookProfileID}, legacyPortableIDs...)
 }
 
+func portableTarget(distro, manager string, init, packages, dependencies []string) PortableTarget {
+	return PortableTarget{
+		Distribution: distro, PackageManager: manager,
+		InitSystems: init, RequiredPackages: packages,
+		Dependencies: dependencies, Services: []string{},
+	}
+}
+
+func archTargets(packages, dependencies []string) []PortableTarget {
+	return []PortableTarget{
+		portableTarget("arch", "pacman", []string{"systemd"}, packages, dependencies),
+		portableTarget("cachyos", "pacman", []string{"systemd"}, packages, dependencies),
+	}
+}
+
 func Portable(id string) (PortableProfile, error) {
 	base := PortableProfile{
 		Schema: PortableSchema, Kind: "darfinos-profile", Profile: id,
-		Revision: 1, PackageManagers: []string{}, InitSystems: []string{},
-		Packages: []string{}, Dependencies: []string{}, Services: []string{},
+		Revision: 1, Compatible: []string{}, Targets: []PortableTarget{},
 		Files: []string{}, Preferences: []string{}, Actions: []string{},
 	}
 
 	switch id {
 	case NotebookProfileID:
 		base.Compatible = []string{"arch", "cachyos"}
-		base.PackageManagers = []string{"pacman"}
-		base.InitSystems = []string{"systemd"}
+		base.Targets = archTargets(
+			[]string{"i3-wm", "polybar", "rofi", "dunst", "xterm", "python", "i3status-rust", "xdotool", "feh"},
+			[]string{"i3", "polybar", "polybar-msg", "rofi", "dunst", "xterm", "python3", "i3status-rs", "xdotool", "feh"},
+		)
 		base.Desktop = "i3"
-		base.Packages = []string{"i3-wm", "polybar", "rofi", "dunst", "xterm", "python", "i3status-rust", "xdotool", "feh"}
-		base.Dependencies = []string{"i3", "polybar", "polybar-msg", "rofi", "dunst", "xterm", "python3", "i3status-rs", "xdotool", "feh"}
 		base.Files = notebookPaths()
 		base.Preferences = []string{"desktop.layout.i3-notebook", "desktop.theme.darfinos-notebook"}
 		base.Actions = []string{NotebookActionID}
 	case StarshipProfileID:
 		base.Compatible = []string{"arch", "cachyos"}
-		base.PackageManagers = []string{"pacman"}
-		base.InitSystems = []string{"systemd"}
-		base.Packages = []string{"starship", "python"}
-		base.Dependencies = []string{"starship", "python3"}
+		base.Targets = archTargets([]string{"starship", "python"}, []string{"starship", "python3"})
 		base.Files = []string{".config/starship.toml"}
 		base.Preferences = []string{"terminal.prompt.starship-gruvbox"}
 		base.Actions = []string{StarshipActionID}
 	case ProfileID:
 		base.Compatible = []string{"arch", "cachyos"}
-		base.PackageManagers = []string{"pacman"}
-		base.InitSystems = []string{"systemd"}
+		base.Targets = archTargets([]string{"i3-wm", "i3status", "dmenu"}, []string{"i3", "i3status", "dmenu_run", "i3-sensible-terminal"})
 		base.Desktop = "i3"
-		base.Packages = []string{"i3-wm", "i3status", "dmenu"}
-		base.Dependencies = []string{"i3", "i3status", "dmenu_run", "i3-sensible-terminal"}
 		base.Files = []string{".config/i3/config"}
 		base.Preferences = []string{"desktop.layout.i3-compact"}
 		base.Actions = []string{ActionID}
@@ -89,23 +104,31 @@ func Portable(id string) (PortableProfile, error) {
 			if id != candidate {
 				continue
 			}
-			base.Compatible = []string{"arch", "cachyos", "omarchy", "artix"}
 			switch id {
 			case "termux":
 				base.Compatible = []string{"termux"}
-				base.PackageManagers = []string{"pkg"}
+				base.Targets = []PortableTarget{
+					portableTarget("termux", "pkg", []string{}, []string{}, []string{}),
+				}
 			case "cachyos", "omarchy":
 				base.Compatible = []string{id}
-				base.PackageManagers = []string{"pacman"}
-				base.InitSystems = []string{"systemd"}
-			case "safe":
-				base.Compatible = append(base.Compatible, "termux")
+				base.Targets = []PortableTarget{
+					portableTarget(id, "pacman", []string{"systemd"}, []string{}, []string{}),
+				}
+			default:
+				base.Compatible = []string{"arch", "cachyos", "omarchy", "artix"}
+				base.Targets = []PortableTarget{
+					portableTarget("arch", "pacman", []string{"systemd"}, []string{}, []string{}),
+					portableTarget("cachyos", "pacman", []string{"systemd"}, []string{}, []string{}),
+					portableTarget("omarchy", "pacman", []string{"systemd"}, []string{}, []string{}),
+					portableTarget("artix", "pacman", []string{"openrc", "runit", "s6", "dinit"}, []string{}, []string{}),
+				}
+				if id == "safe" {
+					base.Compatible = append(base.Compatible, "termux")
+					base.Targets = append(base.Targets,
+						portableTarget("termux", "pkg", []string{}, []string{}, []string{}))
+				}
 			}
-			base.Packages = []string{}
-			base.Dependencies = []string{}
-			base.Services = []string{}
-			base.Files = []string{}
-			base.Preferences = []string{}
 			base.Actions = []string{"catalog.preset." + id}
 			return base, nil
 		}
@@ -143,7 +166,7 @@ func DecodePortable(b []byte) (PortableProfile, error) {
 	}
 
 	// Reject duplicate keys and nulls, including duplicate known fields.
-	// The schema is flat and every collection is an array of strings.
+	// The schema is flat except for a fixed array of typed distro targets.
 	d := json.NewDecoder(bytes.NewReader(b))
 	start, err := d.Token()
 	if err != nil || start != json.Delim('{') {
@@ -185,17 +208,18 @@ func DecodePortable(b []byte) (PortableProfile, error) {
 	if err = d.Decode(&p); err != nil {
 		return p, err
 	}
-	required := []string{
-		"schema", "kind", "profile", "revision", "compatible",
-		"package_managers", "init_systems", "desktop", "required_packages",
-		"dependencies", "services", "managed_files", "preferences", "actions",
-	}
+	required := []string{"schema", "kind", "profile", "revision", "compatible", "targets", "desktop", "managed_files", "preferences", "actions"}
 	if len(fields) != len(required) {
 		return p, fmt.Errorf("campos obrigatórios ausentes ou extras")
 	}
 	for _, key := range required {
 		if _, ok := fields[key]; !ok {
 			return p, fmt.Errorf("campo obrigatório ausente: %s", key)
+		}
+	}
+	for i, target := range p.Targets {
+		if target.InitSystems == nil || target.RequiredPackages == nil || target.Dependencies == nil || target.Services == nil {
+			return p, fmt.Errorf("target %d contém coleção nula", i)
 		}
 	}
 	return p, ValidatePortable(p)
@@ -270,8 +294,8 @@ func ReviewPortable(ctx context.Context, engine Engine, p PortableProfile) (Plan
 		return Plan{}, err
 	}
 	// Applicability, file fingerprints, template, validation and token are
-	// recalculated by the destination engine. Package lists are prerequisites,
-	// never an instruction to install anything.
+	// recalculated by the destination engine. Target package lists are
+	// prerequisites, never instructions to install anything.
 	if _, ok := Profile(p.Profile); !ok {
 		return Plan{}, fmt.Errorf("perfil de catálogo: somente revisão; use review-profile")
 	}
