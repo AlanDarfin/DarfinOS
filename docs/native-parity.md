@@ -14,7 +14,7 @@ As seções abaixo registram a auditoria original e continuam úteis como histó
 | Starship Gruvbox nativo | #56 | Implementado com prévia e desfazer |
 | i3 Notebook nativo (aplicar/recuperar grupos de arquivos) | #57 | Implementado; validação em monitor 720p físico pendente |
 | Monitor de instalação e PTY em Go | #58/#59 | Implementado: eventos `STEP_*`/`PKG:*`/`PROMPT_*` no monitor e PTY com FD separado; executor Go com confirmação explícita (Etapa 1) |
-| Terminal embutido no Darsh / Workspace completo | — | Pendente (Etapa 2) |
+| Terminal embutido no Darsh | #60/#61 | Implementado no Bubble Tea com PTY, entrada de teclas e buffer limitado; sanitização de controles terminais em revisão no #62 |
 | Execução privilegiada de pacotes com libalpm | — | Experimental, fora da 0.1.1 (Etapa 5) |
 | Homologação em VM e Android físico | — | Pendente (Etapa 4; ver [VALIDACAO_VM.md](VALIDACAO_VM.md)) |
 
@@ -50,7 +50,7 @@ Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqu
 | Histórico e recuperação nativos | internal/suite | usuário | mesma política do preset | runner_test | N |
 | Repositórios e workspace | darfinos_workspace / Suite inventory | usuário para leitura; sudo para pacote | host/subset mobile | test_workspace | L/B |
 | Obsidian CLI | darfinos_workspace | usuário | desktop registrado | test_workspace (bloqueio mobile) | status/help L; escrita B |
-| Darsh | shell/darsh.bash | usuário | perfil opt-in | bash -n | CLI explícito; menu B, desinstalação pendente |
+| Darsh | shell/darsh.bash + PTY Go | usuário | perfil opt-in | bash -n, CI PTY | CLI e terminal embutido Go (#60/#61); sanitização da saída em revisão (#62) |
 | Termux mobile-home/X11/PRoot/config | darfinos_mobile / Suite / termux.sh | usuário Android | auxiliar, sem host Arch | test_termux, test_mobile_home, test_mobile_x11 | L/B; Android físico pendente |
 | Bootstrap/atualização do app | darfinos_update / installer | usuário | snapshots gerenciados | test_go_update | preservado, startup exige opt-in DARFINOS_AUTO_UPDATE=1 |
 | Integrações desktop/completion | darfinos_integration | usuário | desktop/shell | go frontend / completion | consulta preservada; instalação B |
@@ -226,7 +226,7 @@ Mapeamento dos símbolos de nível superior de DarfinOSInstallScript-TUI.py. As 
 
 ## Fluxo e próxima fatia
 
-Detectar → Planejar (sem escrita persistente) → Revisar → Revalidar → Executar (backup + commit atômico) → Verificar hash → Registrar. Recuperação é um novo plano. Cancelamento aceito antes de commit; não mata escrita em curso. Históricos contêm hashes e eventos sem conteúdo de configuração; backup separado, privado. Sem transação pacman. Não há PTY embutido nesta fatia, portanto qualquer ação que depende dele está B. A próxima fatia é o planejador nativo de pacotes com origem/dependências/conflitos, lock exclusivo e instalação integral revisável; só liberar depois de validação em VM Arch/CachyOS. Não marcar Artix, Omarchy, PRoot ou Termux como homologados.
+Detectar → Planejar (sem escrita persistente) → Revisar → Revalidar → Executar (backup + commit atômico) → Verificar hash → Registrar. Recuperação é um novo plano. Cancelamento aceito antes de commit; não mata escrita em curso. Históricos contêm hashes e eventos sem conteúdo de configuração; backup separado, privado. Sem transação pacman. O Darsh agora possui PTY embutido (#60/#61); o monitor do instalador continua preservando seu fluxo separado de prompts arbitrários. A sanitização de controles da saída PTY do Darsh segue em revisão no #62. A próxima fatia é o planejador nativo de pacotes com origem/dependências/conflitos, lock exclusivo e instalação integral revisável; só liberar depois de validação em VM Arch/CachyOS. Não marcar Artix, Omarchy, PRoot ou Termux como homologados.
 
 ## Evidência de execução intermediária
 
