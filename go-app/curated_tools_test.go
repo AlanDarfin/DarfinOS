@@ -58,7 +58,7 @@ func TestBrowshToolValidatesURLAndUsesFixedArguments(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PATH", dir)
 	exe := filepath.Join(dir, "browsh")
-	if e := os.WriteFile(exe, []byte("#!/bin/sh\\nexit 0\\n"), 0700); e != nil {
+	if e := os.WriteFile(exe, []byte("#!/bin/sh\nexit 0\n"), 0700); e != nil {
 		t.Fatal(e)
 	}
 	c, e := workspaceToolCommand([]string{"browsh", "https://example.org/path?q=1"})
