@@ -1,3 +1,9 @@
+## Unreleased
+
+- Added an automated Arch/systemd compatibility matrix for the eight portable presets, including rejection of distro-specific profiles on incompatible targets.
+- Hardened portable JSON import against duplicate keys inside nested distribution targets.
+- Hardened the embedded Darsh terminal output filter against raw/UTF-8 C1 controls while preserving split UTF-8 text.
+
 # DarfinOS development history
 
 **🇺🇸 English (default) · [🇧🇷 Português (Brasil)](CHANGELOG.pt-BR.md)**
