@@ -4,6 +4,7 @@
 - Hardened portable JSON import against duplicate keys inside nested distribution targets.
 - Hardened the embedded Darsh terminal output filter against raw/UTF-8 C1 controls while preserving split UTF-8 text.
 
+- Hardened Darsh `dweb` to reject non-HTTP(S), credential-bearing and oversized URLs before launching any browser; added Lynx/w3m to `dtools` diagnostics.
 - Added the optional Browsh workspace launcher with strict HTTP(S)-only URL validation and fixed arguments; documented its Firefox dependency and AUR/manual install boundary.
 - Added `darfinos update` as the concise authenticated app-update command; `update check` remains read-only. System package upgrades stay separate.
 - Improved Darsh navigation helpers (`up`, `ll`, `la`, `lt`, `dweb`) with Eza and browser fallbacks; expanded tool diagnostics and shell completions.
