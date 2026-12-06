@@ -5,6 +5,7 @@ import (
  "os"
  "path/filepath"
  "testing"
+ "strings"
  "github.com/AlanDarfin/DarfinOS/go-app/internal/workspace"
  tea "github.com/charmbracelet/bubbletea"
 )
@@ -35,4 +36,13 @@ func TestWorkspaceRouteAndNavigation(t *testing.T){
  if p.query!="notes"||cmd==nil{t.Fatal("search not submitted")}
  p,_,_=p.update(cmd())
  _,_,closed=p.update(tea.KeyMsg{Type:tea.KeyEsc});if !closed{t.Fatal("return failed")}
+}
+
+func TestWorkspaceFilePreview(t *testing.T){
+ dir:=t.TempDir();file:=filepath.Join(dir,"notes.txt");if e:=os.WriteFile(file,[]byte("test\n"+strings.Repeat("x",20000)),0600);e!=nil{t.Fatal(e)}
+ result:=previewWorkspace(file)().(workspacePreview);if result.err!=nil||!strings.Contains(result.text,"16 KiB"){t.Fatal(result.err)}
+ link:=filepath.Join(dir,"link");if e:=os.Symlink(file,link);e!=nil{t.Fatal(e)}
+ if result:=previewWorkspace(link)().(workspacePreview);result.err==nil{t.Fatal("symlink opened")}
+ binary:=filepath.Join(dir,"bin");if e:=os.WriteFile(binary,[]byte{0,1,2},0600);e!=nil{t.Fatal(e)}
+ if result:=previewWorkspace(binary)().(workspacePreview);result.err==nil{t.Fatal("binary opened")}
 }

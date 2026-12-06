@@ -279,3 +279,28 @@ PRs #34–49 reunidos preservando os commits originais. CI integrado e da main e
 ## Homologação e release 0.1.0
 
 Em 04/12/2026 o mantenedor informou que a homologação foi concluída com sucesso e autorizou release regular. Evidência reportada pelo mantenedor, sem logs independentes anexados. A publicação exige CI completo no SHA da main. O helper continua somente leitura; canal Ed25519 independente não provisionado. Não há backend produtivo de commit.
+
+## Próxima etapa — paridade total orientada ao aplicativo
+
+Base 164f769: todos os 12 workflows main aprovados. Auditoria confirma que catálogo não equivale a execução. A interface Go é o produto principal; os scripts originais serão preservados como backends enquanto migram, sem abrir curses como atalho. Critério de conclusão: para cada ID do manifesto, comando e fluxo da TUI original, seleção/validação/revisão/execução/resultado/recuperação dentro da Suite, ou bloqueio explícito por incompatibilidade real. Não remover funcionalidades para obter paridade artificial.
+
+| Entrega | Estado nesta branch | Pendente |
+|---|---|---|
+| Dashboard e aparência | seis categorias desktop, quatro mobile, fundo, arte Chafa responsiva, preferências, CLI | validação visual real em terminais, wallpaper customizado |
+| Presets e módulos | todos os presets declarados, compatibilidade, detalhes, comparação, status via verificador Bash, auditoria, perfis Go e leitura dos antigos | execução das 65 etapas, reinstalação, opções específicas, export/import de arquivos externos |
+| Labs | catálogo upstream/risco e planos de módulos | execução assistida e guias completos |
+| Temas | aplicação dos perfis existentes e restauração com prévia/backup via Go | seleção individual de arquivos, cor custom, paleta por imagem, backup ZIP e restauração genérica |
+| Histórico | monitor existente e plano de recuperação validado por hash | execução/resume com eventos, prompts, cancelamento, logs |
+| Serviços | inventário e planos start/stop por init, relatório de sistema | autorização e execução, hostname/timezone/locale/keymap, timer |
+| Pacotes/Indie/Desktop | prévia nativa e catálogo | execução produtiva libalpm, AUR, Flatpak, dependências, serviços, workflows e tweaks; não delegar a TUI antiga |
+| Termux | menu próprio, perfis, inventário PRoot e recursos/diagnósticos | instalação, configuração e controle de PRoot/X11, Mobile Home completo, funções pendentes do PR #25; testar dispositivo físico |
+| Manutenção | diagnóstico e auditoria de uso | Topgrade, Arch-Update, recuperação completa, integração desktop e shell, notificações |
+| Distribuição | binário regular 0.1.0 não alterado | instalador com atualização autenticada em lugar, release nova e documentação/site após CI |
+
+PR #20: reflow/inspeção antiga já reconciliados; #25: funções de Termux ainda requerem análise por delta, sem cherry-pick indiscriminado. PRs antigos #34–49 já integram main via #50; não reaplicar. A homologação anterior reportada pelo mantenedor não cobre novos fluxos. Nenhum commit de pacotes no host é habilitado nesta entrega.
+
+## Refinamento de UX — referências e dependências
+
+Referências consultadas: https://aashish-k.medium.com/8-beautiful-tui-apps-that-made-me-forget-guis-exist-28e22568464b (Lazygit: painéis e atalhos; Btop: dashboard; Yazi: prévias; K9s: filtros; Glow: leitura), https://github.com/rothgar/awesome-tuis (organização por categoria), https://www.reddit.com/r/linux/comments/1j3mgsx/what_are_folks_favorite_tui_apps/ (navegação e prévias em gerenciadores). Implementação original; não copia código ou ativos dessas ferramentas.
+
+Chezmoi deixou de ser obrigatório para renderizar os templates internos de cor e para i3-compacto. Chafa recebe PNG gerado do banner PPM, saída SGR validada e fallback interno; teste real Chafa passou em cc26a79. Busca global de ações, contexto/inspeção em painel lateral, prévia explícita de texto no workspace (16 KiB, recusa binários e links finais), gerenciamento revisado do launcher Darsh. Próximos lotes: backup ZIP/importação/restauração geral, seleção por arquivo e cor dos temas, ações Termux e configuração de sistema, executor legado estruturado sem TUI externa, homologação do helper produtivo. Nenhuma mutação privilegiada liberada.

@@ -122,6 +122,12 @@ func query(root string,r route) tea.Cmd {
 type model struct {
  root string
  items []route
+ grouped, mobile bool
+ section int
+ homeCursor int
+ paletteInput string
+ paletteOrigin int
+ paletteCursor int
  cursor, top, offset, width, height int
  output, notice, reportTitle string
  viewing,busy bool
@@ -130,14 +136,14 @@ type model struct {
  monitor *runMonitor
  native *nativePanel
  nativeOpen bool
- art string
+ art, smallArt string
  prefs uiPrefs
 }
 type recommendationsMsg struct { count int }
 func (m model) Init() tea.Cmd { if m.nativeOpen {return nil}; if m.modules!=nil {return loadCatalog(m.root,m.modules.kind)}; if m.root=="" { return nil }; return tea.Batch(loadArt(m.root),func() tea.Msg { raw,err:=bridge(m.root,"store-catalog","recommended"); if err!=nil { return recommendationsMsg{} }; var catalog moduleCatalog; if json.Unmarshal(raw,&catalog)!=nil { return recommendationsMsg{} }; count:=0; for _,s:=range catalog.Steps { if s.Blocked=="" && s.Status!="installed" { count++ } }; return recommendationsMsg{count} }) }
-func (m model) pageSize() int { if m.prefs.compact(m.width,m.height) { return max(1,m.height-4) }; return max(1,m.height-6) }
+func (m model) pageSize() int { n:=m.height-6; if m.prefs.compact(m.width,m.height){n=m.height-4};if m.showSmallArt(){n-=4};if m.section==-2&&!m.viewing{n--};return max(1,n) }
 func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
- if a,ok:=msg.(artMsg);ok {m.art=a.text;return m,nil}
+ if a,ok:=msg.(artMsg);ok {m.art,m.smallArt=a.text,a.small;return m,nil}
  if m.native!=nil {
   if key,ok:=msg.(tea.KeyMsg);ok && m.native.running && (key.String()=="ctrl+c" || (!m.nativeOpen&&key.String()=="q")) {m.notice="Operação ativa; volte ao instalador para acompanhar.";return m,nil}
   if m.nativeOpen || isNativeMsg(msg) {next,cmd,closed:=m.native.update(msg);m.native=&next;if closed {m.nativeOpen=false;m.width,m.height=next.width,next.height};return m,cmd}
@@ -161,7 +167,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
  case tea.WindowSizeMsg:
   m.width,m.height=v.Width,v.Height
  case tea.MouseMsg:
-  if m.busy || m.height<4 || m.width<16 { return m,nil }; switch v.Button { case tea.MouseButtonWheelUp: if m.viewing { m.offset=max(0,m.offset-3) } else { m.cursor=max(0,m.cursor-3) }; case tea.MouseButtonWheelDown: if m.viewing { m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+3) } else { m.cursor=min(len(m.items)-1,m.cursor+3) }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && !m.viewing { start:=3; if m.prefs.compact(m.width,m.height) { start=1 }; index:=m.top+v.Y-start; if (!m.showArt() || v.X<m.width-30) && v.Y>=start && index<len(m.items) && index<m.top+m.pageSize() { m.cursor=index; return m.Update(tea.KeyMsg{Type:tea.KeyEnter}) } } }
+  if m.busy || m.height<4 || m.width<16 { return m,nil }; switch v.Button { case tea.MouseButtonWheelUp: if m.viewing { m.offset=max(0,m.offset-3) } else { m.cursor=max(0,m.cursor-3) }; case tea.MouseButtonWheelDown: if m.viewing { m.offset=min(max(0,len(m.lines())-m.pageSize()),m.offset+3) } else { m.cursor=max(0,min(len(m.items)-1,m.cursor+3)) }; case tea.MouseButtonLeft: if v.Action==tea.MouseActionPress && !m.viewing { start:=3; if m.prefs.compact(m.width,m.height) { start=1 };if m.showSmallArt(){start+=4};if m.section==-2{start++}; index:=m.top+v.Y-start; if v.X<m.menuWidth() && v.Y>=start && index<len(m.items) && index<m.top+m.pageSize() { m.cursor=index; return m.Update(tea.KeyMsg{Type:tea.KeyEnter}) } } }
  case result:
   m.busy=false
   m.output=v.text
@@ -171,6 +177,7 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
   if v.err!=nil { m.notice="Processo encerrado: "+safeText(v.err.Error()) } else { m.notice="Processo concluído." }
  case tea.KeyMsg:
   key:=v.String()
+  if m.section==-2&&!m.viewing&&!m.busy{switch key{case "esc":m.closePalette();return m,nil;case "backspace":r:=[]rune(m.paletteInput);if len(r)>0{m.paletteInput=string(r[:len(r)-1]);m.filterPalette()};return m,nil;case " ":m.paletteInput+=" ";m.filterPalette();return m,nil;case "enter","up","down","pgup","pgdown","home","end","ctrl+c":default:if v.Type==tea.KeyRunes&&len([]rune(m.paletteInput))+len(v.Runes)<=120{m.paletteInput+=string(v.Runes);m.filterPalette()};return m,nil}}
   if key=="ctrl+c" || key=="q" { return m,tea.Quit }
   if m.busy { return m,nil }
   if m.height<4 || m.width<16 { return m,nil }
@@ -187,23 +194,31 @@ func (m model) Update(msg tea.Msg) (tea.Model,tea.Cmd) {
    return m,nil
   }
   switch key {
+  case "/":if m.grouped&&m.section!=-2{m.paletteOrigin,m.paletteCursor=m.section,m.cursor;m.section=-2;m.paletteInput="";m.filterPalette();return m,nil}
+  case "?":m.viewing=true;m.reportTitle="Ajuda";m.offset=0;m.output=dashboardHelp();return m,nil
+  case "esc","backspace":if m.grouped&&m.section>=0{m.items=sectionRoutes(m.mobile);m.cursor,m.top=m.homeCursor,0;m.section=-1;m.notice=""}
+  case "b":if m.prefs.Background=="terminal"{m.prefs.Background="solid"}else{m.prefs.Background="terminal"};m.notice=saveNotice(m.prefs)
+  case "a":if m.prefs.Art=="off"{m.prefs.Art="auto"}else{m.prefs.Art="off"};m.notice=saveNotice(m.prefs)
   case "i": m.prefs.Icons=cycle(iconModes,m.prefs.iconMode()); m.notice=saveNotice(m.prefs)
   case "t": m.prefs.Theme=nextTheme(m.prefs.Theme); m.notice=saveNotice(m.prefs)
   case "c": m.prefs.Layout=nextLayout(m.prefs.Layout); m.notice=saveNotice(m.prefs)
   case "home": m.cursor=0
-  case "end": m.cursor=len(m.items)-1
+  case "end": m.cursor=max(0,len(m.items)-1)
   case "pgup": m.cursor=max(0,m.cursor-m.pageSize())
-  case "pgdown": m.cursor=min(len(m.items)-1,m.cursor+m.pageSize())
+  case "pgdown": m.cursor=max(0,min(len(m.items)-1,m.cursor+m.pageSize()))
   case "up","k": m.cursor=max(0,m.cursor-1)
-  case "down","j": m.cursor=min(len(m.items)-1,m.cursor+1)
+  case "down","j": m.cursor=max(0,min(len(m.items)-1,m.cursor+1))
   case "enter":
    if len(m.items)==0{return m,nil};r:=m.items[m.cursor]
    m.notice=""
-   if r.file=="" && len(r.args)==0 {if m.native==nil {s,e:=suite.New(m.root);if e!=nil{m.notice=e.Error();return m,nil};p:=newNativePanel(s,m.width,m.height,m.prefs);m.native=&p};m.native.width,m.native.height,m.native.prefs=m.width,m.height,m.prefs;m.nativeOpen=true;return m,nil}
+   if m.grouped&&m.section==-1 {m.homeCursor=m.cursor;m.section=m.cursor;m.items=sections(m.mobile)[m.section].items;m.cursor,m.top=0,0;return m,nil}
+   if r.file==""&&len(r.args)>0&&(r.args[0]=="presets-all"||r.args[0]=="profiles-saved") {child:=newModules(m.root,m.width,m.height);child.prefs=m.prefs;child.openPresets=r.args[0]=="presets-all";child.openProfiles=r.args[0]=="profiles-saved";child.defaultPreset=true;m.modules=&child;return m,loadCatalog(m.root,"")}
+   if r.file=="" && (len(r.args)==0||r.args[0]=="native-history") {if m.native==nil {s,e:=suite.New(m.root);if e!=nil{m.notice=e.Error();return m,nil};p:=newNativePanel(s,m.width,m.height,m.prefs);m.native=&p};m.native.width,m.native.height,m.native.prefs=m.width,m.height,m.prefs;m.nativeOpen=true;if len(r.args)>0&&r.args[0]=="native-history"&&!m.native.running&&!m.native.busy{m.native.busy=true;return m,m.native.historyCmd()};return m,nil}
    if r.file=="" && len(r.args)>0 && r.args[0]=="workspace-native" {p:=newWorkspacePanel(m.width,m.height,m.prefs);m.workspace=&p;return m,p.load()}
+   if r.file==""&&len(r.args)>0&&r.args[0]=="suite-dependencies"{m.viewing=true;m.reportTitle=r.title;m.offset=0;m.output=dependencyReport().text;return m,nil}
    if r.file=="" && len(r.args)>0 && r.args[0]=="workspace-obsidian" {m.busy=true;m.viewing=true;m.reportTitle=r.title;m.offset=0;return m,func()tea.Msg{return workspaceObsidianReport()}}
    if r.file=="" && len(r.args)>0 && r.args[0]=="darsh-status" {m.busy=true;m.viewing=true;m.reportTitle=r.title;m.offset=0;m.output="Consultando Darsh...";return m,func()tea.Msg{return darshStatus(m.root)}}
-   if r.file=="" && len(r.args)>0 && r.args[0]=="runs" { monitor:=newRunMonitor(m.width,m.height,m.prefs); m.monitor=&monitor; return m,monitor.refresh() }
+   if r.file=="" && len(r.args)>0 && r.args[0]=="runs" { monitor:=newRunMonitor(m.width,m.height,m.prefs);monitor.root=m.root; m.monitor=&monitor; return m,monitor.refresh() }
    if r.file=="" { child:=newModules(m.root,m.width,m.height); child.prefs=m.prefs; if len(r.args)>0 && r.args[0]!="legacy-catalog" { child.kind=r.args[0] }; child.defaultPreset=child.kind==""; m.modules=&child; return m,loadCatalog(m.root,child.kind) }
    if r.interactive {m.notice="Indisponível: interação ainda não migrada; nenhum terminal externo foi aberto.";return m,nil}
    m.busy=true
@@ -231,7 +246,8 @@ func fit(s string,w int) string {
  return lipgloss.NewStyle().MaxWidth(w).Render(s)
 }
 
-func (m model) View() string {
+func (m model) View() string {return paintSurface(m.rawView(),m.width,m.height,m.prefs)}
+func (m model) rawView() string {
  if m.nativeOpen && m.native!=nil{return m.native.view()}
  if m.workspace!=nil { return m.workspace.view() }
  if m.monitor!=nil { return m.monitor.view() }
@@ -242,10 +258,11 @@ func (m model) View() string {
  muted:=colors.muted()
  selected:=colors.selected()
  var b strings.Builder
- heading:="Central de controle"; if m.viewing && m.reportTitle!="" {heading=m.reportTitle}; b.WriteString(title.Render(fit(m.prefs.iconPrefix("bolt")+"DarfinOS | "+heading,w))+"\n")
+ heading:="Suite";if m.section==-2{heading="Buscar ações"};if m.grouped&&m.section>=0&&m.section<len(sections(m.mobile)){heading=sections(m.mobile)[m.section].title}; if m.viewing && m.reportTitle!="" {heading=m.reportTitle}; b.WriteString(title.Render(fit(m.prefs.iconPrefix("bolt")+"DarfinOS | "+heading,w))+"\n")
  if m.height<4 { return b.String()+fit("Amplie o terminal · q sair",w) }
  compact:=m.prefs.compact(m.width,m.height)
- if !compact { b.WriteString(muted.Render(fit("Seu Arch, minhas regras.",w))+"\n\n") }
+ if !compact { subtitle:="Seu Arch, minhas regras.";if m.grouped&&m.section>=0{subtitle="Suite / "+heading};b.WriteString(muted.Render(fit(subtitle,w))+"\n\n") }
+ if m.showSmallArt(){b.WriteString(m.smallArt+"\n")};if m.section==-2&&!m.viewing{b.WriteString(title.Render(fit("/ "+m.paletteInput+"▏",w))+"\n")}
  if m.viewing {
   lines:=m.lines()
   start:=min(m.offset,max(0,len(lines)-m.pageSize()))
@@ -253,15 +270,15 @@ func (m model) View() string {
  } else {
   start:=min(m.top,max(0,len(m.items)-1))
   var menu strings.Builder
-  menuWidth:=w; if m.showArt(){menuWidth=w-30}
+  menuWidth:=m.menuWidth()
   for i:=start;i<min(len(m.items),start+m.pageSize());i++ {
-   label:=m.prefs.iconPrefix(routeIcon(m.items[i]))+m.items[i].title
-   if i==m.cursor { menu.WriteString(selected.Render(fit(m.prefs.cursorPrefix(true)+label,menuWidth))+"\n") } else { menu.WriteString(fit(m.prefs.cursorPrefix(false)+label,menuWidth)+"\n") }
+   label:=m.prefs.iconPrefix(routeIcon(m.items[i]))+m.items[i].title;if m.grouped&&m.section==-1{label+="  ›"}
+   if i==m.cursor { menu.WriteString(selected.Width(menuWidth).Render(fit(m.prefs.cursorPrefix(true)+label,menuWidth))+"\n") } else { menu.WriteString(fit(m.prefs.cursorPrefix(false)+label,menuWidth)+"\n") }
   }
-  if m.showArt(){b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top,lipgloss.NewStyle().Width(menuWidth).Render(strings.TrimSuffix(menu.String(),"\n")),m.art)+"\n")}else{b.WriteString(menu.String())}
+  if len(m.items)==0{menu.WriteString("Nenhuma ação encontrada.\n")};if m.splitMenu(){b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top,lipgloss.NewStyle().Width(menuWidth).Render(strings.TrimSuffix(menu.String(),"\n")),m.contextPane(w-menuWidth))+"\n")}else{b.WriteString(menu.String())}
  }
  if !compact { b.WriteString("\n") }; b.WriteString(muted.Render(fit(safeText(strings.ReplaceAll(m.notice,"\n"," ")),w))+"\n")
- footer:="↑↓ Enter · T tema · C layout · I ícones · Q sair"; if m.viewing { footer="↑↓ rolar · Esc voltar · Q sair" }; if w<42 && !m.viewing { footer="↑↓ Enter T/C/I Q" }; b.WriteString(muted.Render(fit(footer,w)))
+ footer:="↑↓ Enter · / buscar · ? ajuda · Esc voltar · T/B/A/C/I · Q"; if m.viewing { footer="↑↓ rolar · Esc voltar · Q sair" }; if w<42 && !m.viewing { footer="↑↓ Enter / ? Esc T B A Q" };if m.section==-2&&!m.viewing{footer="Digite para buscar · Enter abrir · Esc voltar"}; b.WriteString(muted.Render(fit(footer,w)))
  return b.String()
 }
 
@@ -280,8 +297,7 @@ func run(args []string) int {
  if len(args)>0 && args[0]=="darsh" {return darshCLI(root,args[1:])}
  if _,err=exec.LookPath("python3");err!=nil { fmt.Fprintln(os.Stderr,"Python 3 é necessário para o backend.");return 1 }
  if len(args)>0 && args[0]=="native" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};return nativeCLI(s,args[1:])}
- if len(args)==1 && args[0]=="tui" && isMobile(){child:=newModules(root,80,24);child.kind="mobile";child.prefs=loadPrefs();_,err=tea.NewProgram(model{root:root,items:routes(true),width:80,height:24,prefs:child.prefs,modules:&child},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil{fmt.Fprintln(os.Stderr,err);return 1};return 0}
- if len(args)==1 && args[0]=="tui" {s,e:=suite.New(root);if e!=nil{fmt.Fprintln(os.Stderr,e);return 1};p:=newNativePanel(s,80,24,loadPrefs());_,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,prefs:p.prefs,native:&p,nativeOpen:true},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil {fmt.Fprintln(os.Stderr,err);return 1};return 0 }
+ if len(args)==1&&args[0]=="tui"{mobile:=isMobile();_,err=tea.NewProgram(model{root:root,items:sections(mobile)[0].items,grouped:true,mobile:mobile,section:0,width:80,height:24,prefs:loadPrefs()},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run();if err!=nil{fmt.Fprintln(os.Stderr,err);return 1};return 0}
  if len(args)>0 {
   if !legacyCLIAllowed(args) {fmt.Fprintln(os.Stderr,"Operação ainda indisponível no motor nativo; use darfinos native help.");return 2}
   var r route
@@ -324,7 +340,7 @@ func run(args []string) int {
    }
   }
  }
- _,err=tea.NewProgram(model{root:root,items:routes(isMobile()),width:80,height:24,notice:notice,prefs:loadPrefs()},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run()
+ _,err=tea.NewProgram(model{root:root,items:sectionRoutes(isMobile()),grouped:true,mobile:isMobile(),section:-1,width:80,height:24,notice:notice,prefs:loadPrefs()},tea.WithAltScreen(),tea.WithMouseCellMotion()).Run()
  if err!=nil { fmt.Fprintln(os.Stderr,err);return 1 }
  return 0
 }

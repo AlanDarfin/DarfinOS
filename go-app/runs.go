@@ -37,7 +37,8 @@ func readRun(dir,name string)(runRecord,error) {
 }
 type runTick struct { id int64 }
 type runSnapshot struct { id int64; names []string; name string; record runRecord; err error }
-type runMonitor struct { width,height,offset,index int; id int64; prefs uiPrefs; dir,name string; names []string; record runRecord; err error }
+type recoveryMsg struct{id int64;text string;err error}
+type runMonitor struct { root,recovery string;recovering bool; width,height,offset,index int; id int64; prefs uiPrefs; dir,name string; names []string; record runRecord; err error }
 func newRunMonitor(w,h int,p uiPrefs) runMonitor {
  home,_:=os.UserHomeDir();return runMonitor{width:w,height:h,prefs:p,dir:filepath.Join(home,".local/state/darfinos-tui/runs"),id:time.Now().UnixNano()}
 }
@@ -54,14 +55,17 @@ func (m runMonitor) tick() tea.Cmd { return tea.Tick(time.Second,func(time.Time)
 func (m runMonitor) update(msg tea.Msg)(runMonitor,tea.Cmd,bool) {
  switch v:=msg.(type) {
  case tea.WindowSizeMsg: m.width,m.height=v.Width,v.Height
- case runTick: if v.id==m.id{return m,m.refresh(),false}
+ case runTick: if v.id==m.id{if m.recovering||m.recovery!=""{return m,m.tick(),false};return m,m.refresh(),false}
+ case recoveryMsg:if v.id==m.id{m.recovering=false;m.offset=0;m.recovery=v.text;if v.err!=nil{m.recovery=safeText(v.err.Error())}}
  case runSnapshot:
   if v.id!=m.id{return m,nil,false}
   m.names,m.name,m.record,m.err=v.names,v.name,v.record,v.err
   for i,n:=range m.names {if n==m.name {m.index=i;break}}
   return m,m.tick(),false
  case tea.KeyMsg:
+  if m.recovering{return m,nil,false};if m.recovery!=""{switch v.String(){case "esc","q","ctrl+c":m.recovery="";m.offset=0;case "up","k":m.offset=max(0,m.offset-1);case "down","j":m.offset++;case "end":m.offset=100000};return m,nil,false}
   switch v.String(){
+  case "r":if m.root!=""&&m.name!=""{m.recovering=true;return m,m.recoveryCmd(),false}
   case "esc","q","ctrl+c":return m,nil,true
   case "up","k":m.offset=max(0,m.offset-1)
   case "down","j":m.offset=min(max(0,len(m.record.Selected)-max(1,m.height-5)),m.offset+1)
@@ -76,6 +80,8 @@ func (m runMonitor) view() string {
  var b strings.Builder
  b.WriteString(p.title().Render(fit(m.prefs.iconPrefix("history")+"Progresso e histórico",w))+"\n")
  if m.height<5 {return b.String()+fit("Esc voltar",w)}
+ if m.recovering{return b.String()+fit("Calculando prévia de recuperação...",w)}
+ if m.recovery!=""{lines:=model{width:w,output:m.recovery}.lines();page:=max(1,m.height-2);start:=min(m.offset,max(0,len(lines)-page));for _,line:=range lines[start:min(len(lines),start+page)]{b.WriteString(fit(line,w)+"\n")};return b.String()+fit("↑↓ ler · Esc volta",w)}
  if m.err!=nil{return b.String()+fit(safeText(m.err.Error()),w)+"\nEsc voltar"}
  if len(m.record.Selected)==0{return b.String()+fit("Nenhuma execução registrada.",w)+"\nEsc voltar"}
  done,failed:=0,0
@@ -87,6 +93,8 @@ func (m runMonitor) view() string {
  for _,name:=range m.record.Selected[start:min(total,start+max(1,m.height-5))]{
   b.WriteString(fit(m.prefs.iconPrefix(runIcon(m.record.Statuses[name]))+safeText(m.record.Statuses[name]+" "+name),w)+"\n")
  }
- b.WriteString(p.muted().Render(fit("←→ Execução · ↑↓ Rolar · Esc",w)))
+ b.WriteString(p.muted().Render(fit("←→ Execução · R recuperação · Esc",w)))
  return b.String()
 }
+
+func(m runMonitor)recoveryCmd()tea.Cmd{return func()tea.Msg{raw,e:=bridge(m.root,"recovery-plan",m.name);if e!=nil{return recoveryMsg{id:m.id,err:e}};var v struct{Selected []string;Warning,Note string};if e=json.Unmarshal(raw,&v);e!=nil{return recoveryMsg{id:m.id,err:e}};return recoveryMsg{id:m.id,text:v.Warning+"\n"+v.Note+"\n\n"+strings.Join(v.Selected,"\n")}}}

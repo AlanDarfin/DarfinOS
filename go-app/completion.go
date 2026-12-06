@@ -11,7 +11,7 @@ const bashCompletion = `_darfinos_complete() {
     packages) words="readiness authorize-capabilities review-authorized config search installed plan help" ;;
     native) words="plan apply history undo-plan undo" ;;
     update) words="check install rollback pause resume" ;;
-    ui) words="theme layout icons" ;;
+    ui) words="theme layout icons background art" ;;
     performance) words="list plan apply game energy" ;;
     integrate) words="desktop bash fish zsh" ;;
     completion) words="bash fish zsh" ;;
@@ -22,6 +22,8 @@ const bashCompletion = `_darfinos_complete() {
       "ui theme") words="gruvbox darfinos breeze gruvbox-light mono" ;;
       "ui layout") words="auto compact standard" ;;
       "ui icons") words="nerd ascii off" ;;
+      "ui background") words="solid terminal" ;;
+      "ui art") words="auto off" ;;
       "performance plan"|"performance apply") words="balanced gaming laptop workstation minimal" ;;
       "performance energy") words="performance power-saver" ;;
     esac
@@ -36,7 +38,7 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list sear
 complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'plan apply history undo-plan undo'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
-complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons'
+complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons background art'
 complete -c darfinos -f -n '__fish_seen_subcommand_from icons' -a 'nerd ascii off'
 complete -c darfinos -f -n '__fish_seen_subcommand_from performance' -a 'list plan apply game energy balanced gaming laptop workstation minimal'
 complete -c darfinos -f -n '__fish_seen_subcommand_from completion integrate' -a 'bash fish zsh desktop'
@@ -52,7 +54,7 @@ _darfinos() {
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan help ;;
       native) _values 'Native' plan apply history undo-plan undo ;;
       update) _values 'action' check install rollback pause resume ;;
-      ui) _values 'preference' theme layout icons nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
+      ui) _values 'preference' theme layout icons background art nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
       performance) _values 'profile' list plan apply game energy balanced gaming laptop workstation minimal performance power-saver ;;
       completion|integrate) _values 'shell' bash fish zsh desktop ;;
       *) _files ;;

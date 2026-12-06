@@ -11,7 +11,7 @@ func legacyCLIAllowed(a []string)bool{
  if a[0]=="obsidian"{return len(a)==2&&a[1]=="help"}
  if len(a)<2{return false}
  if a[0]=="update"{return len(a)==2&&(a[1]=="check"||a[1]=="pause"||a[1]=="resume"||a[1]=="install"||a[1]=="rollback")}
- if a[0]=="control"{return a[1]=="status"||a[1]=="maintenance"||a[1]=="style-history"}
+ if a[0]=="control"{return a[1]=="status"||a[1]=="maintenance"||a[1]=="style-history"||a[1]=="usage"}
  if a[0]=="suite"{return len(a)==2&&(a[1]=="doctor"||a[1]=="mobile-features")||len(a)>=3&&(a[1]=="desktop"||a[1]=="setup"||a[1]=="mobile")&&(a[2]=="list"||a[2]=="plan")}
  if a[0]=="indie"{return a[1]=="list"||a[1]=="plan"}
  if a[0]=="recommended"{return len(a)==2&&a[1]=="--json"}
