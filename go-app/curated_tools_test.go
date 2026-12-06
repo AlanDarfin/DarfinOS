@@ -13,8 +13,13 @@ func TestPortableLegacyProfileHasNoExecutionPayload(t *testing.T) {
 		t.Fatal(suite.PortableIDs())
 	}
 	p, e := suite.Portable("full")
-	if e != nil || len(p.Files) != 0 || len(p.Packages) != 0 || len(p.Services) != 0 {
+	if e != nil || len(p.Files) != 0 || len(p.Targets) == 0 {
 		t.Fatal(p, e)
+	}
+	for _, target := range p.Targets {
+		if len(target.RequiredPackages) != 0 || len(target.Dependencies) != 0 || len(target.Services) != 0 {
+			t.Fatal("catalog-only profile must not carry an execution payload", target)
+		}
 	}
 	p.Actions[0] = "sh"
 	if e = suite.ValidatePortable(p); e == nil {
