@@ -4,6 +4,10 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · controlled workspace writes (December 2026)
+
+- `internal/workspace` gained validated note previews and writes: allowlisted directories under HOME, no symlinks, no overwrite, 16 KiB limit and `0600` permissions. CLI requires `--apply`; Git remains read-only. Roadmap W5 complete.
+
 ## 0.1.1 in preparation · embedded Darsh (December 2026)
 
 - Darsh now has a real embedded terminal in the Go UI (route `darsh-embedded` and key **S** on the Darsh status screen), reusing the Go PTY layer with private history and isolated environment.

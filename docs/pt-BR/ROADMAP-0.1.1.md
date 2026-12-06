@@ -36,7 +36,7 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 - `[x]` **W2** Instalação/desinstalação do launcher com revisão, token e teste de launcher externo preservado.
 - `[ ]` **W3** Histórico privado testado em ambiente real (o laboratório PTY cobre isolamento e `--no-history`).
 - `[x]` **W4** FZF/Zoxide e Starship opcionais com guardas `command -v` e timeout no perfil Darsh.
-- `[ ]` **W5** Workspace em Go; Git somente leitura e Obsidian com escrita confirmada.
+- `[x]` **W5** Workspace em Go; Git somente leitura e escrita controlada de notas em diretório allowlisted (`darfinos workspace note ... --apply`), sem sobrescrever arquivos.
 
 ## Etapa 3 · Perfis portáteis
 

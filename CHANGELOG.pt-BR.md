@@ -4,6 +4,10 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## 0.1.1 em preparação · escrita controlada no workspace (dezembro 2026)
+
+- `internal/workspace` agora tem prévia e escrita validada de notas: diretórios permitidos dentro do HOME, sem links simbólicos, sem sobrescrever, limite de 16 KiB e permissão `0600`. A CLI exige `--apply`; Git continua somente leitura. Roadmap W5 concluído.
+
 ## 0.1.1 em preparação · Darsh embarcado (dezembro 2026)
 
 - Darsh agora tem terminal real embutido na interface Go (rota `darsh-embedded` e tecla **S** na tela de status), reaproveitando a PTY do Go com histórico privado e ambiente isolado.
