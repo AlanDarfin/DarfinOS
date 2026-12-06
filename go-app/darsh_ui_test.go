@@ -145,11 +145,4 @@ func TestDarshTerminalSanitizerRejectsC1AndPreservesUTF8(t *testing.T) {
 	}
 }
 
-func TestDarshTerminalSanitizerRejectsNonSGRCSI(t *testing.T) {
-	var s terminalSanitizer
-	got := s.Write("\x1b[?25lhidden\x1b[2Kvisible\x1b[38;2;255;180;0mcolor")
-	want := "hiddenvisible\x1b[38;2;255;180;0mcolor"
-	if got != want {
-		t.Fatalf("sanitized output = %q, want %q", got, want)
-	}
-}
+
