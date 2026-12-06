@@ -54,6 +54,32 @@ func TestWorkspaceFixedToolAndRegularFile(t *testing.T) {
 	}
 }
 
+func TestBrowshToolValidatesURLAndUsesFixedArguments(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	exe := filepath.Join(dir, "browsh")
+	if e := os.WriteFile(exe, []byte("#!/bin/sh\\nexit 0\\n"), 0700); e != nil {
+		t.Fatal(e)
+	}
+	c, e := workspaceToolCommand([]string{"browsh", "https://example.org/path?q=1"})
+	if e != nil || len(c.Args) != 3 || c.Args[1] != "--startup-url" || c.Args[2] != "https://example.org/path?q=1" {
+		t.Fatal(c, e)
+	}
+	if _, e = workspaceToolCommand([]string{"browsh"}); e != nil {
+		t.Fatal("default Browsh launch should be allowed:", e)
+	}
+	for _, args := range [][]string{
+		{"browsh", "file:///etc/passwd"},
+		{"browsh", "javascript:alert(1)"},
+		{"browsh", "https://user:pass@example.org"},
+		{"browsh", "https://example.org", "--debug"},
+	} {
+		if c, e := workspaceToolCommand(args); e == nil {
+			t.Fatalf("unsafe Browsh arguments accepted: %v (%v)", args, c)
+		}
+	}
+}
+
 func TestScopedEnergyDispatch(t *testing.T) {
 	if !legacyCLIAllowed([]string{"performance", "energy", "performance", "--", "game"}) {
 		t.Fatal("explicit temporary profile blocked")
