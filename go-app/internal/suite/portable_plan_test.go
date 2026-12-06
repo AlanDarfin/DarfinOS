@@ -7,7 +7,8 @@ import (
 
 func TestPlanPortableCompleteAndUnmet(t *testing.T) {
 	p := PortableProfile{
-		Schema: PortableSchema, Kind: "darfinos-portable-profile", Profile: "workstation",
+		Schema: PortableSchema, Kind: "darfinos-portable-profile", Profile: "workstation", Revision: 3,
+		Actions: []string{"catalog.preset.workstation"},
 		Compatible: []string{"arch", "cachyos"},
 		Targets: []PortableTarget{{
 			Distribution: "arch", PackageManager: "pacman", InitSystems: []string{"systemd"},
@@ -21,7 +22,8 @@ func TestPlanPortableCompleteAndUnmet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan.Schema != PortableSchema || plan.Profile != "workstation" || !plan.PrerequisitesMet {
+	if plan.Schema != PortableSchema || plan.Profile != "workstation" || plan.Revision != 3 ||
+		len(plan.Actions) != 1 || plan.Actions[0] != "catalog.preset.workstation" || !plan.PrerequisitesMet {
 		t.Fatalf("plan: %+v", plan)
 	}
 	if plan.Executable || len(plan.RequiredPackages) != 2 || len(plan.Services) != 1 || plan.Desktop != "i3" {
@@ -69,6 +71,9 @@ func TestP4ArchPresetCompatibilityMatrix(t *testing.T) {
 			}
 			if plan.Executable {
 				t.Fatal("portable metadata must never authorize execution")
+			}
+			if plan.Revision != profile.Revision || len(plan.Actions) == 0 {
+				t.Fatalf("plan lost profile revision/actions: %+v", plan)
 			}
 			if plan.Distribution != "arch" || plan.TargetDistribution != "arch" {
 				t.Fatalf("wrong target selected: %+v", plan)
