@@ -8,6 +8,13 @@ import (
 	"os"
 )
 
+func updaterArgs(args []string) []string {
+	if len(args) == 0 {
+		return []string{"install"}
+	}
+	return args
+}
+
 func legacyCLIAllowed(a []string) bool {
 	if len(a) == 0 {
 		return false
