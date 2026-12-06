@@ -9,7 +9,7 @@ const bashCompletion = `_darfinos_complete() {
     darsh) words="start status install uninstall help --minimal --plain --no-history --confirm" ;;
     workspace) words="list search git obsidian note tool suggest help" ;;
     packages) words="readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help" ;;
-    native) words="list platform plan apply history undo-plan undo export review-profile apply-profile" ;;
+    native) words="list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile" ;;
     update) words="check install rollback pause resume" ;;
     ui) words="theme layout icons background art" ;;
     performance) words="list plan apply game energy" ;;
@@ -43,7 +43,7 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subc
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from background' -a 'solid terminal'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from art' -a 'auto off'
 complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help'
-complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo export review-profile apply-profile'
+complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons background art'
 complete -c darfinos -f -n '__fish_seen_subcommand_from icons' -a 'nerd ascii off'
@@ -63,7 +63,7 @@ _darfinos() {
         fi ;;
 
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
-      native) _values 'Native' list platform plan apply history undo-plan undo export review-profile apply-profile ;;
+      native) _values 'Native' list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile ;;
       update) _values 'action' check install rollback pause resume ;;
       ui) _values 'preference' theme layout icons background art nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
       performance) _values 'profile' list plan apply game energy balanced gaming laptop workstation minimal performance power-saver ;;
