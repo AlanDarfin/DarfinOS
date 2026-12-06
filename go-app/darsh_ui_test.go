@@ -1,6 +1,7 @@
 package main
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -17,7 +18,7 @@ func TestDarshEmbeddedRunnerViewAndLifecycle(t *testing.T) {
 	ch := make(chan tea.Msg)
 	close(ch)
 	r := darshRunner{ch: ch, profile: "gruvbox", width: 48, height: 12}
-	next, _, _ := r.update(darshOutputMsg{line: "bem-vindo ao Darsh"})
+	next, _, _ := r.update(darshOutputMsg{line: "bem-vindo ao Darsh\n"})
 	r = next
 	if !strings.Contains(r.view(), "bem-vindo ao Darsh") || !strings.Contains(r.view(), "Darsh · gruvbox") {
 		t.Fatalf("view: %s", r.view())
@@ -35,6 +36,45 @@ func TestDarshEmbeddedRunnerViewAndLifecycle(t *testing.T) {
 	_, _, closed := r.update(tea.KeyMsg{Type: tea.KeyEsc})
 	if !closed {
 		t.Fatal("esc must close a finished Darsh session")
+	}
+}
+
+func TestDarshPTYOutputKeepsPartialLines(t *testing.T) {
+	lines, pending := splitPTYOutput("", "prompt")
+	if len(lines) != 0 || pending != "prompt" {
+		t.Fatalf("first chunk: lines=%v pending=%q", lines, pending)
+	}
+	lines, pending = splitPTYOutput(pending, " > echo ok\r\nnext")
+	if !reflect.DeepEqual(lines, []string{"prompt > echo ok"}) || pending != "next" {
+		t.Fatalf("second chunk: lines=%v pending=%q", lines, pending)
+	}
+	lines, pending = splitPTYOutput(pending, "\n")
+	if !reflect.DeepEqual(lines, []string{"next"}) || pending != "" {
+		t.Fatalf("third chunk: lines=%v pending=%q", lines, pending)
+	}
+}
+
+func TestDarshKeyTranslation(t *testing.T) {
+	cases := []struct {
+		key  tea.KeyMsg
+		want []byte
+	}{
+		{tea.KeyMsg{Type: tea.KeyEnter}, []byte("\r")},
+		{tea.KeyMsg{Type: tea.KeyTab}, []byte("\t")},
+		{tea.KeyMsg{Type: tea.KeyUp}, []byte("\x1b[A")},
+		{tea.KeyMsg{Type: tea.KeyDown}, []byte("\x1b[B")},
+		{tea.KeyMsg{Type: tea.KeyLeft}, []byte("\x1b[D")},
+		{tea.KeyMsg{Type: tea.KeyRight}, []byte("\x1b[C")},
+		{tea.KeyMsg{Type: tea.KeyHome}, []byte{0x01}},
+		{tea.KeyMsg{Type: tea.KeyEnd}, []byte{0x05}},
+		{tea.KeyMsg{Type: tea.KeyDelete}, []byte("\x1b[3~")},
+		{tea.KeyMsg{Type: tea.KeyCtrlD}, []byte{0x04}},
+	}
+	for _, tc := range cases {
+		got, ok := darshKeyBytes(tc.key)
+		if !ok || !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("key %q: got %v, %v; want %v", tc.key.String(), got, ok, tc.want)
+		}
 	}
 }
 
