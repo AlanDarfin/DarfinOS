@@ -58,7 +58,7 @@ A atualização é atômica por snapshots: valida manifesto/atestado, SHA-256, a
 - Monitor de instalação, PTY e executor do backend legado migrados para Go: na prévia de módulos, **X** habilita a execução após a leitura completa e **Enter** confirma. Nenhuma `tea.ExecProcess` contínua nem TUI curses é usada nesse caminho (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)). Demais telas legadas permanecem em avaliação.
 - Empacotar releases por arquitetura (Linux e Termux), fixar go.sum e verificar builds.
 - Atualizador do app: verificação autenticada, snapshots e rollback implementados. Canal estável Ed25519 ainda depende de provisionar a chave pública; canal de prévia exige adesão explícita e verificação GitHub/Sigstore.
-- Adicionar atalho de desktop opcional e autocompletar.
+- Validar o atalho de desktop opcional e concluir a homologação do autocomplete em Bash, Fish e Zsh.
 - Testar terminais pequenos, Artix, CachyOS, Omarchy e Termux reais.
 
 Atualizações automáticas continuam desativadas por padrão. A interface original e o bootstrap atual continuam intactos.
