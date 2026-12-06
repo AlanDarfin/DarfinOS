@@ -51,7 +51,7 @@ else
   alias la='ls -A'
   alias lt='find . -maxdepth 2 -type d -print'
 fi
-dhelp() { printf "%s\n" "Darsh · mkcd/take DIR · c DIR · dopen APP [args] · dfn help · dtools · exit"; }
+dhelp() { printf "%s\\n" "Darsh · mkcd/take DIR · up [N] · c DIR · ll/la/lt · dopen APP [args] · dweb [URL] · dfn update · dtools · exit"; }
 dtools() { local tool; for tool in starship fzf zoxide eza bat fd rg yazi nvim glow lazygit obsidian flatpak chafa browsh firefox; do if command -v "$tool" >/dev/null 2>&1; then printf "%-12s %s\n" "$tool" "ok"; else printf "%-12s %s\n" "$tool" "optional"; fi; done; }
 if [[ $DARSH_PROFILE == gruvbox ]]; then
   command -v eza >/dev/null 2>&1 && alias treeview="eza --tree --level=2"
