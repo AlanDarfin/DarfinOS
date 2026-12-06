@@ -17,6 +17,7 @@ const bashCompletion = `_darfinos_complete() {
     completion) words="bash fish zsh" ;;
     *) words="doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy" ;;
   esac
+  if [[ "${COMP_WORDS[1]} ${COMP_WORDS[2]}" == "workspace tool" && COMP_CWORD == 4 ]]; then words="gitui lnav jless browsh"; fi
   if (( COMP_CWORD == 3 )); then
     case "${COMP_WORDS[1]} ${COMP_WORDS[2]}" in
       "ui theme") words="gruvbox darfinos breeze gruvbox-light mono" ;;
@@ -35,6 +36,7 @@ complete -F _darfinos_complete darfinos
 const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy'
 complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian note tool suggest help'
+complete -c darfinos -f -n '__fish_seen_subcommand_from tool' -a 'gitui lnav jless browsh'
 complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo export review-profile apply-profile'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
@@ -51,6 +53,7 @@ _darfinos() {
     case "$words[2]" in
       darsh) _values 'Darsh' start status install uninstall help --minimal --plain --no-history --confirm ;;
       workspace) _values 'Workspace' list search git obsidian note tool suggest help ;;
+      tool) _values 'Workspace tool' gitui lnav jless browsh ;;
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
       native) _values 'Native' list platform plan apply history undo-plan undo export review-profile apply-profile ;;
       update) _values 'action' check install rollback pause resume ;;
