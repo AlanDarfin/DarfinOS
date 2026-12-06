@@ -17,7 +17,7 @@ const bashCompletion = `_darfinos_complete() {
     completion) words="bash fish zsh" ;;
     *) words="doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy" ;;
   esac
-  if [[ "${COMP_WORDS[1]} ${COMP_WORDS[2]}" == "workspace tool" && COMP_CWORD == 3 ]]; then words="gitui lnav jless browsh"; fi
+  if [[ "${COMP_WORDS[1]} ${COMP_WORDS[2]}" == "workspace tool" ]] && (( COMP_CWORD == 3 )); then words="gitui lnav jless browsh"; fi
   if (( COMP_CWORD == 3 )); then
     case "${COMP_WORDS[1]} ${COMP_WORDS[2]}" in
       "ui theme") words="gruvbox darfinos breeze gruvbox-light mono" ;;
