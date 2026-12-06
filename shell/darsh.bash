@@ -31,8 +31,28 @@ alias dfn='darfinos'
 mkcd() { [[ $# == 1 ]] || return 2; mkdir -p -- "$1" && builtin cd -- "$1"; }
 take() { mkcd "$@"; }
 c() { builtin cd "$@" && command ls -F; }
+up() { local n="${1:-1}"; [[ "$n" =~ ^[0-9]+$ ]] || { printf 'up: use um número inteiro.\\n' >&2; return 2; }; while (( n > 0 )); do builtin cd .. || return; ((n-=1)); done; }
+dweb() {
+  [[ $# -le 1 ]] || { printf 'Uso: dweb [URL]\\n' >&2; return 2; }
+  local target="${1:-https://example.org}"
+  if command -v browsh >/dev/null 2>&1; then command browsh --startup-url "$target"
+  elif command -v lynx >/dev/null 2>&1; then command lynx "$target"
+  elif command -v w3m >/dev/null 2>&1; then command w3m "$target"
+  else printf 'Instale Browsh, Lynx ou w3m para navegar no terminal.\\n' >&2; return 127
+  fi
+}
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons=auto --group-directories-first'
+  alias ll='eza --icons=auto --long --group-directories-first'
+  alias la='eza --icons=auto --all --group-directories-first'
+  alias lt='eza --icons=auto --tree --level=2'
+else
+  alias ll='ls -lh'
+  alias la='ls -A'
+  alias lt='find . -maxdepth 2 -type d -print'
+fi
 dhelp() { printf "%s\n" "Darsh · mkcd/take DIR · c DIR · dopen APP [args] · dfn help · dtools · exit"; }
-dtools() { local tool; for tool in starship fzf zoxide eza bat fd rg yazi nvim glow lazygit obsidian flatpak chafa; do if command -v "$tool" >/dev/null 2>&1; then printf "%-12s %s\n" "$tool" "ok"; else printf "%-12s %s\n" "$tool" "optional"; fi; done; }
+dtools() { local tool; for tool in starship fzf zoxide eza bat fd rg yazi nvim glow lazygit obsidian flatpak chafa browsh firefox; do if command -v "$tool" >/dev/null 2>&1; then printf "%-12s %s\n" "$tool" "ok"; else printf "%-12s %s\n" "$tool" "optional"; fi; done; }
 if [[ $DARSH_PROFILE == gruvbox ]]; then
   command -v eza >/dev/null 2>&1 && alias treeview="eza --tree --level=2"
   command -v bat >/dev/null 2>&1 && alias preview="bat --paging=never"
