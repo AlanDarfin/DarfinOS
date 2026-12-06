@@ -22,7 +22,7 @@ func legacyCLIAllowed(a []string) bool {
 		return false
 	}
 	if a[0] == "update" {
-		return len(a) == 2 && (a[1] == "check" || a[1] == "pause" || a[1] == "resume" || a[1] == "install" || a[1] == "rollback")
+		return len(a) == 1 || len(a) == 2 && (a[1] == "check" || a[1] == "pause" || a[1] == "resume" || a[1] == "install" || a[1] == "rollback")
 	}
 	if a[0] == "control" {
 		return a[1] == "status" || a[1] == "maintenance" || a[1] == "style-history" || a[1] == "usage"
