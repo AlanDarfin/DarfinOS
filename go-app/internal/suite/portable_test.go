@@ -1,21 +1,114 @@
 package suite
-import("context";"encoding/json";"os";"path/filepath";"strings";"testing")
-func TestPortableRoundTrip(t *testing.T){
- p,e:=Portable(ProfileID);if e!=nil{t.Fatal(e)};b,e:=EncodePortable(p);if e!=nil{t.Fatal(e)}
- for _,secret:=range []string{"Token","/home/","password","Before","Content","pacman -"}{if strings.Contains(string(b),secret){t.Fatal(secret)}}
- got,e:=DecodePortable(b);if e!=nil||got.Profile!=ProfileID{t.Fatal(got,e)}
- for _,bad:=range []string{strings.Replace(string(b),"\"schema\": 1","\"schema\": 2",1),strings.Replace(string(b),"\"schema\": 1","\"schema\": 1, \"schema\": 1",1),strings.Replace(string(b),"\"schema\": 1","\"schema\": 1, \"token\": \"bad\"",1),strings.Replace(string(b),".config/i3/config","/etc/passwd",1),strings.Replace(string(b),"\"services\": []","\"services\": null",1),string(b)+"{}",strings.Repeat(" ",maxPortableSize+1)}{if _,e:=DecodePortable([]byte(bad));e==nil{t.Fatal("accepted invalid profile")}}
- p.Packages=append(p.Packages,"evil");raw,_:=json.Marshal(p);if _,e=DecodePortable(raw);e==nil{t.Fatal("accepted altered packages")}
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestPortableRoundTrip(t *testing.T) {
+	p, err := Portable(ProfileID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Schema != 2 || len(p.PackageManagers) == 0 || len(p.InitSystems) == 0 ||
+		len(p.Dependencies) == 0 || len(p.Preferences) == 0 {
+		t.Fatalf("incomplete portable schema: %+v", p)
+	}
+	b, err := EncodePortable(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{"Token", "/home/", "password", "Before", "Content", "pacman -"} {
+		if strings.Contains(string(b), secret) {
+			t.Fatal(secret)
+		}
+	}
+	got, err := DecodePortable(b)
+	if err != nil || got.Profile != ProfileID {
+		t.Fatal(got, err)
+	}
+	badInputs := []string{
+		strings.Replace(string(b), "\"schema\": 2", "\"schema\": 1", 1),
+		strings.Replace(string(b), "\"schema\": 2", "\"schema\": 2, \"schema\": 2", 1),
+		strings.Replace(string(b), "\"schema\": 2", "\"schema\": 2, \"token\": \"bad\"", 1),
+		strings.Replace(string(b), ".config/i3/config", "/etc/passwd", 1),
+		strings.Replace(string(b), "\"services\": []", "\"services\": null", 1),
+		strings.Replace(string(b), "\"init_systems\": [", "\"init_systems\": null, \"x\": [", 1),
+		string(b) + "{}",
+		strings.Repeat(" ", maxPortableSize+1),
+	}
+	for _, bad := range badInputs {
+		if _, err := DecodePortable([]byte(bad)); err == nil {
+			t.Fatal("accepted invalid profile")
+		}
+	}
+	for name, mutate := range map[string]func(*PortableProfile){
+		"package": func(p *PortableProfile) { p.Packages = append(p.Packages, "evil") },
+		"manager": func(p *PortableProfile) { p.PackageManagers = []string{"apt"} },
+		"init": func(p *PortableProfile) { p.InitSystems = []string{"evil-init"} },
+		"dependency": func(p *PortableProfile) { p.Dependencies = []string{"curl | sh"} },
+		"preference": func(p *PortableProfile) { p.Preferences = []string{"../../etc/passwd"} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			altered := p
+			mutate(&altered)
+			raw, _ := json.Marshal(altered)
+			if _, err := DecodePortable(raw); err == nil {
+				t.Fatal("accepted altered metadata")
+			}
+		})
+	}
 }
-func TestPortableFileAndLocalReview(t *testing.T){
- s:=fixture(t);p,_:=Portable(ProfileID);path:=filepath.Join(s.Home,"profile.json");if e:=WritePortable(path,p);e!=nil{t.Fatal(e)}
- if e:=WritePortable(path,p);e==nil{t.Fatal("overwrite")}
- link:=filepath.Join(s.Home,"link.json");if e:=os.Symlink(path,link);e!=nil{t.Fatal(e)}
- if _,e:=ReadPortable(link);e==nil{t.Fatal("symlink import")}
- got,e:=ReadPortable(path);if e!=nil{t.Fatal(e)}
- ctx:=context.Background();first,e:=ReviewPortable(ctx,s,got);if e!=nil{t.Fatal(e)}
- if _,e=os.Stat(s.State);!os.IsNotExist(e){t.Fatal("preview wrote state")}
- target,_:=s.target();if e=os.MkdirAll(filepath.Dir(target),0700);e!=nil{t.Fatal(e)};if e=os.WriteFile(target,[]byte("destination secret"),0600);e!=nil{t.Fatal(e)}
- second,e:=ReviewPortable(ctx,s,got);if e!=nil||first.Token==second.Token||second.Before==first.Before{t.Fatal("not replanned",e)}
- p.Compatible=[]string{"ubuntu"};if _,e=ReviewPortable(ctx,s,p);e==nil{t.Fatal("invalid review")}
+
+func TestPortableFileAndLocalReview(t *testing.T) {
+	s := fixture(t)
+	p, err := Portable(ProfileID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(s.Home, "profile.json")
+	if err := WritePortable(path, p); err != nil {
+		t.Fatal(err)
+	}
+	if err := WritePortable(path, p); err == nil {
+		t.Fatal("overwrite")
+	}
+	link := filepath.Join(s.Home, "link.json")
+	if err := os.Symlink(path, link); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadPortable(link); err == nil {
+		t.Fatal("symlink import")
+	}
+	got, err := ReadPortable(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	first, err := ReviewPortable(ctx, s, got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(s.State); !os.IsNotExist(err) {
+		t.Fatal("preview wrote state")
+	}
+	target, _ := s.target()
+	if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(target, []byte("destination secret"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	second, err := ReviewPortable(ctx, s, got)
+	if err != nil || first.Token == second.Token || second.Before == first.Before {
+		t.Fatal("not replanned", err)
+	}
+	p.Compatible = []string{"ubuntu"}
+	if _, err := ReviewPortable(ctx, s, p); err == nil {
+		t.Fatal("invalid review")
+	}
 }
