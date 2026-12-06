@@ -1,3 +1,8 @@
+## Não lançado
+
+- Matriz automatizada P4 valida os oito presets em Arch/systemd e rejeita distribuições incompatíveis; homologação manual em VM permanece pendente.
+- O terminal embutido do Darsh filtra controles C1 crus e em UTF-8, preservando texto UTF-8 fragmentado e cores SGR.
+
 [🇺🇸 English (default)](CHANGELOG.md) · **🇧🇷 Português (Brasil)**
 
 # Changelog · DarfinOS
