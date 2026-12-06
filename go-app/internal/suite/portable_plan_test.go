@@ -32,6 +32,15 @@ func TestPlanPortableCompleteAndUnmet(t *testing.T) {
 	if len(plan.Diff) == 0 {
 		t.Fatal("empty diff")
 	}
+	foundAction := false
+	for _, item := range plan.Diff {
+		if item == "~ ação nativa catalog.preset.workstation" {
+			foundAction = true
+		}
+	}
+	if !foundAction {
+		t.Fatalf("native action missing from review diff: %v", plan.Diff)
+	}
 	// A platform without pacman and with a different init reports unmet prerequisites.
 	bad := Platform{ID: "arch", Init: "openrc", Tools: map[string]bool{}}
 	plan2, err := PlanPortable(p, bad)
