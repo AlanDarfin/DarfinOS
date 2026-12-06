@@ -105,6 +105,18 @@ func TestBrowshToolValidatesURLAndUsesFixedArguments(t *testing.T) {
 	}
 }
 
+func TestBrowshRequiresFirefox(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	exe := filepath.Join(dir, "browsh")
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\\nexit 0\\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := workspaceToolCommand([]string{"browsh"}); err == nil {
+		t.Fatal("Browsh must report its missing Firefox dependency")
+	}
+}
+
 func TestDarfinOSUpdateShorthandIsAllowed(t *testing.T) {
 	if !legacyCLIAllowed([]string{"update"}) {
 		t.Fatal("darfinos update must be a supported shorthand")
