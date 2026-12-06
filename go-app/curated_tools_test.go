@@ -54,6 +54,27 @@ func TestWorkspaceFixedToolAndRegularFile(t *testing.T) {
 	}
 }
 
+func TestBrowshHasDesktopMenuShortcutOnly(t *testing.T) {
+	found := false
+	for _, section := range sections(false) {
+		for _, item := range section.items {
+			if len(item.args) > 0 && item.args[0] == "workspace-browsh" {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Fatal("desktop terminal menu must expose Browsh")
+	}
+	for _, section := range sections(true) {
+		for _, item := range section.items {
+			if len(item.args) > 0 && item.args[0] == "workspace-browsh" {
+				t.Fatal("Browsh must not be offered in Termux")
+			}
+		}
+	}
+}
+
 func TestBrowshToolValidatesURLAndUsesFixedArguments(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PATH", dir)
