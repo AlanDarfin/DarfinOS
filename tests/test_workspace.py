@@ -21,18 +21,26 @@ class WorkspaceTests(unittest.TestCase):
             self.assertFalse(row["blocked"])
             self.assertEqual(w.plan("workspace",["browsh"])[1],[])
     def test_darsh_dweb_rejects_non_web_and_credential_urls(self):
-        from pathlib import Path
-        import re
+        import os,re,tempfile
         source=Path(__file__).resolve().parents[1].joinpath("shell","darsh.bash").read_text()
-        match=re.search(r"(?ms)^dweb\(\) \{.*?^\}",source)
+        match=re.search(r"(?ms)^dweb\\(\\) \\{.*?^\\}",source)
         self.assertIsNotNone(match)
-        script=match.group(0)+"""
-dweb 'javascript:alert(1)'
-"""
-        result=subprocess.run(["bash","-c",script],capture_output=True,text=True)
-        self.assertEqual(result.returncode,2)
-        self.assertNotIn("LAUNCHED:",result.stdout)
-        self.assertIn("somente URLs HTTP",result.stderr)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("browsh","firefox"):
+                exe=Path(tmp,name)
+                exe.write_text("#!/bin/sh\\nprintf 'BROWSH:%s\\\\n' \\"$*\\"\\n")
+                exe.chmod(0o700)
+            env={**os.environ,"PATH":tmp}
+            def run(url):
+                return subprocess.run(["bash","-c",match.group(0)+"\\ndweb \\"$1\\"","darsh-test",url],
+                                      capture_output=True,text=True,env=env)
+            valid=run("https://example.org/path?q=1")
+            self.assertEqual(valid.returncode,0,valid.stderr)
+            self.assertIn("BROWSH:--startup-url https://example.org/path?q=1",valid.stdout)
+            for url in ("javascript:alert(1)","https://user:pass@example.org","https://example.org/a b","https://example.org/"+("x"*2050)):
+                result=run(url)
+                self.assertEqual(result.returncode,2,url)
+                self.assertNotIn("BROWSH:",result.stdout)
     def test_mobile_notes(self):
         with patch.object(w,"inventory",return_value=("termux",{"bash":"bash"},set())):
             self.assertTrue(next(x for x in w.catalog("workspace")["steps"] if x["id"]=="notes")["blocked"])
