@@ -73,7 +73,13 @@ func (m model) menuWidth() int {
 func (m model) contextPane(w int) string {
 	colors := paletteFor(m.prefs.Theme)
 	inner := max(1, w-2)
-	lines := []string{colors.title().Render(fit("CONTEXTO", inner))}
+	lines := []string{
+		colors.title().Render(fit("⚡ DARFINOS", inner)),
+		colors.muted().Render(fit("SEU ARCH · MINHAS REGRAS", inner)),
+	}
+	if m.artBackend != "" {
+		lines = append(lines, colors.muted().Render(fit("ARTE · "+m.artBackend, inner)))
+	}
 	if m.cursor >= 0 && m.cursor < len(m.items) {
 		r := m.items[m.cursor]
 		lines = append(lines, fit(r.title, inner))
