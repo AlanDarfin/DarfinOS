@@ -68,7 +68,12 @@ def catalog(kind, search=""):
     elif kind=="workspace":
         for key,(title,desc,desktop,mobile) in TOOLS.items():
             name=mobile if dist=="termux" else desktop
-            blocked="" if name and (name in available or name in installed) else "Indisponível nas fontes nativas."
+            if name and (name in available or name in installed):
+                blocked=""
+            elif key=="browsh":
+                blocked="Instalação manual/AUR; requer Firefox e não é gerenciada pela suíte."
+            else:
+                blocked="Indisponível nas fontes nativas."
             steps.append({"id":key,"title":title,"description":desc,"group":"Terminal-first","packages":[name] if name else [],"blocked":blocked,"status":"installed" if name in installed else "blocked" if blocked else "not_detected"})
         note="Ferramentas opcionais; não remove desktop."
     else: raise ValueError("Categoria desconhecida.")
