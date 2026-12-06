@@ -11,6 +11,8 @@ import (
 type PortablePlan struct {
 	Schema             int      `json:"schema"`
 	Profile            string   `json:"profile"`
+	Revision           int      `json:"revision"`
+	Actions            []string `json:"actions"`
 	Distribution       string   `json:"distribution"`
 	PackageManager     string   `json:"package_manager"`
 	TargetDistribution string   `json:"target_distribution"`
@@ -98,10 +100,15 @@ func PlanPortable(p PortableProfile, platform Platform) (PortablePlan, error) {
 	for _, name := range sortedCopy(p.Preferences) {
 		diff = append(diff, "~ preferência "+name)
 	}
+	for _, name := range sortedCopy(p.Actions) {
+		diff = append(diff, "~ ação nativa "+name)
+	}
 
 	return PortablePlan{
 		Schema:             PortableSchema,
 		Profile:            p.Profile,
+		Revision:           p.Revision,
+		Actions:            sortedCopy(p.Actions),
 		Distribution:       platform.ID,
 		PackageManager:     target.PackageManager,
 		TargetDistribution: target.Distribution,
