@@ -513,6 +513,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.output = dependencyReport().text
 				return m, nil
 			}
+			if r.file == "" && len(r.args) > 0 && r.args[0] == "workspace-browsh" {
+				cmd, e := workspaceToolCommand([]string{"browsh"})
+				if e != nil {
+					m.notice = safeText(e.Error())
+					return m, nil
+				}
+				return m, tea.ExecProcess(cmd, func(err error) tea.Msg { return exited{err} })
+			}
 			if r.file == "" && len(r.args) > 0 && r.args[0] == "workspace-obsidian" {
 				m.busy = true
 				m.viewing = true
