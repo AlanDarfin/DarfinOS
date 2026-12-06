@@ -20,6 +20,21 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(row["status"],"installed")
             self.assertFalse(row["blocked"])
             self.assertEqual(w.plan("workspace",["browsh"])[1],[])
+    def test_darsh_dweb_rejects_non_web_and_credential_urls(self):
+        from pathlib import Path
+        import re
+        source=Path(__file__).resolve().parents[1].joinpath("shell","darsh.bash").read_text()
+        match=re.search(r"(?ms)^dweb\(\) \{.*?^\}",source)
+        self.assertIsNotNone(match)
+        script=match.group(0)+"""
+command() { printf 'LAUNCHED:%s\\n' "$*"; }
+command -v() { return 1; }
+dweb 'javascript:alert(1)'
+"""
+        result=subprocess.run(["bash","-c",script],capture_output=True,text=True)
+        self.assertEqual(result.returncode,2)
+        self.assertNotIn("LAUNCHED:",result.stdout)
+        self.assertIn("somente URLs HTTP",result.stderr)
     def test_mobile_notes(self):
         with patch.object(w,"inventory",return_value=("termux",{"bash":"bash"},set())):
             self.assertTrue(next(x for x in w.catalog("workspace")["steps"] if x["id"]=="notes")["blocked"])
