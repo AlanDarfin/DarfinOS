@@ -35,7 +35,7 @@ up() { local n="${1:-1}"; [[ "$n" =~ ^[0-9]+$ ]] || { printf 'up: use um número
 dweb() {
   [[ $# -le 1 ]] || { printf 'Uso: dweb [URL]\n' >&2; return 2; }
   local target="${1:-https://example.org}"
-  if command -v browsh >/dev/null 2>&1; then command browsh --startup-url "$target"
+  if command -v browsh >/dev/null 2>&1 && command -v firefox >/dev/null 2>&1; then command browsh --startup-url "$target"
   elif command -v lynx >/dev/null 2>&1; then command lynx "$target"
   elif command -v w3m >/dev/null 2>&1; then command w3m "$target"
   else printf 'Instale Browsh, Lynx ou w3m para navegar no terminal.\n' >&2; return 127
