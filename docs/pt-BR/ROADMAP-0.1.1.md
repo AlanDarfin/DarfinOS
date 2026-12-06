@@ -37,6 +37,9 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 - `[ ]` **W3** Histórico privado testado em ambiente real (o laboratório PTY cobre isolamento e `--no-history`).
 - `[x]` **W4** FZF/Zoxide e Starship opcionais com guardas `command -v` e timeout no perfil Darsh.
 - `[x]` **W5** Workspace em Go; Git somente leitura e escrita controlada de notas em diretório allowlisted (`darfinos workspace note ... --apply`), sem sobrescrever arquivos.
+- `[x]` **W6** Arte adaptativa no dashboard: Chafa real, fallback ASCII, limites de saída e status do backend cobertos por testes.
+- `[x]` **W7** Browsh opcional no Workspace: launcher desktop, Firefox detectado, URL HTTP(S) validada e instalação AUR/manual separada.
+- `[x]` **W8** Atalho `darfinos update` e melhorias no Darsh: `dweb` com validação estrita, helpers, diagnóstico de ferramentas e autocompletar Bash/Fish/Zsh.
 
 ## Etapa 3 · Perfis portáteis
 
