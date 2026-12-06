@@ -30,17 +30,38 @@ darfinos control status --json
 darfinos legacy
 ```
 
+## Atualizar a própria suíte
+
+O comando curto atualiza **somente o aplicativo DarfinOS** instalado no diretório gerenciado pelo atualizador. Ele não executa `pacman`, `pkg`, Topgrade nem atualiza o restante do sistema.
+
+```sh
+darfinos update          # aplica a atualização autenticada disponível
+darfinos update check    # apenas verifica; não troca o executável
+darfinos update rollback # volta ao snapshot anterior e pausa atualizações automáticas
+darfinos update pause
+darfinos update resume
+```
+
+O atalho `darfinos update` equivale a `darfinos update install`. A instalação exige um canal de confiança já provisionado: chave Ed25519 independente no canal estável ou adesão explícita ao canal de prévia verificado por GitHub/Sigstore. Sem confiança configurada, o comando falha sem baixar nem substituir arquivos. Instalações feitas pelo pacman devem continuar sendo atualizadas pelo pacman. Após atualizar uma instalação gerenciada, encerre e abra `darfinos` novamente para usar o novo binário.
+
+A atualização é atômica por snapshots: valida manifesto/atestado, SHA-256, arquitetura e conteúdo do pacote, recusa downgrade e mantém o snapshot anterior para rollback. Não há fallback para binário sem assinatura nem atualização automática da branch `main`.
+
+## Navegador e ferramentas de terminal
+
+- **Chafa** renderiza o banner local do Darsh na interface Go. A imagem PPM incluída é convertida para PNG temporário e entregue ao Chafa; se o programa não estiver instalado ou falhar, a suíte usa uma silhueta ASCII interna. A saída externa aceita apenas sequências SGR, com limites de tamanho e tempo. **A** alterna a arte; `darfinos ui art auto|off` controla a preferência. Nenhuma configuração do emulador de terminal é alterada.
+- **Browsh** está disponível como ferramenta opcional do Workspace: `darfinos workspace tool browsh [URL]`. É um navegador interativo que usa Firefox como motor; exige Firefox e um terminal com suporte a true color. No Arch, a referência de pacote é `browsh-bin` no AUR, fora do instalador nativo padrão. A Suite não instala o AUR nem baixa binários por conta própria. O launcher aceita apenas URL HTTP/HTTPS sem credenciais e encaminha o endereço como argumento, nunca como shell.
+- No Darsh, `dweb [URL]` tenta Browsh primeiro e recua para Lynx ou w3m. `up [N]` sobe N diretórios; `ll`, `la` e `lt` usam Eza quando instalado e comandos básicos como fallback. `dtools` lista a disponibilidade local. Essas funções não instalam dependências.
 ## Etapas
 - Preview: navegação, páginas de consulta, execução dos menus legados, instalação local persistente.
 - Seleção de módulos, catálogo Indie, desktops, perfis de sistema e Termux com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano).
 - Catálogo usa inventário local, distingue estado desconhecido, parcial e detectado; não atualiza índices nem ativa serviços. AUR e instalação parcial mobile permanecem na CLI clássica. Planos são revalidados antes da execução.
 - Monitor de instalação, PTY e executor do backend legado migrados para Go: na prévia de módulos, **X** habilita a execução após a leitura completa e **Enter** confirma. Nenhuma `tea.ExecProcess` contínua nem TUI curses é usada nesse caminho (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)). Demais telas legadas permanecem em avaliação.
 - Empacotar releases por arquitetura (Linux e Termux), fixar go.sum e verificar builds.
-- Implementar verificação de atualização com metadados autenticados, rollback, modo offline e canais. Não baixar nem executar automaticamente a branch main.
+- Atualizador do app: verificação autenticada, snapshots e rollback implementados. Canal estável Ed25519 ainda depende de provisionar a chave pública; canal de prévia exige adesão explícita e verificação GitHub/Sigstore.
 - Adicionar atalho de desktop opcional e autocompletar.
 - Testar terminais pequenos, Artix, CachyOS, Omarchy e Termux reais.
 
-Até que o atualizador autenticado exista, nenhuma atualização automática é executada. A interface original e o bootstrap atual continuam intactos.
+Atualizações automáticas continuam desativadas por padrão. A interface original e o bootstrap atual continuam intactos.
 
 ## Recomendações adaptativas
 
