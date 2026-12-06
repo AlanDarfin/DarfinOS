@@ -1,0 +1,60 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
+)
+
+func TestPortableLegacyProfileHasNoExecutionPayload(t *testing.T) {
+	if len(suite.PortableIDs()) != 12 {
+		t.Fatal(suite.PortableIDs())
+	}
+	p, e := suite.Portable("full")
+	if e != nil || len(p.Files) != 0 || len(p.Packages) != 0 || len(p.Services) != 0 {
+		t.Fatal(p, e)
+	}
+	p.Actions[0] = "sh"
+	if e = suite.ValidatePortable(p); e == nil {
+		t.Fatal("arbitrary action accepted")
+	}
+}
+
+func TestWorkspaceFixedToolAndRegularFile(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	exe := filepath.Join(dir, "jless")
+	if e := os.WriteFile(exe, []byte("#!/bin/sh\nexit 0\n"), 0700); e != nil {
+		t.Fatal(e)
+	}
+	file := filepath.Join(dir, "--example.json")
+	if e := os.WriteFile(file, []byte("{}\n"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	c, e := workspaceToolCommand([]string{"jless", file})
+	if e != nil || len(c.Args) != 2 || c.Args[1] != file {
+		t.Fatal(c, e)
+	}
+	link := filepath.Join(dir, "link")
+	if e := os.Symlink(file, link); e != nil {
+		t.Fatal(e)
+	}
+	for _, args := range [][]string{{"sh", "anything"}, {"jless", link}, {"jless", file, "extra"}, {"trippy", "localhost"}} {
+		if c, e := workspaceToolCommand(args); e == nil {
+			t.Fatal(args, c)
+		}
+	}
+}
+
+func TestScopedEnergyDispatch(t *testing.T) {
+	if !legacyCLIAllowed([]string{"performance", "energy", "performance", "--", "game"}) {
+		t.Fatal("explicit temporary profile blocked")
+	}
+	for _, a := range [][]string{{"performance", "apply", "gaming"}, {"performance", "energy", "performance", "game"}, {"performance", "energy", "balanced", "--", "game"}} {
+		if legacyCLIAllowed(a) {
+			t.Fatal(a)
+		}
+	}
+}

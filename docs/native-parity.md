@@ -313,3 +313,18 @@ Chezmoi deixou de ser obrigatório para renderizar os templates internos de cor 
 4. **Manutenção e recuperação (Omarchy):** diffs, atualização e restauração seletiva de arquivos gerenciados; snapshots apenas se mecanismo compatível e configurado. Respeitar atualizador e temas Omarchy. Não prometer recuperação de HOME pelo snapshot do sistema.
 
 Base #53 7de29c4 (CI gráfico aprovado); branch separada pós-0.1.1, sem merge/publicação. Primeira fatia: contrato PortableSchema 1, lista fechada de metadados i3-compacto, pré-requisitos informativos; CLI e TUI export/import/review usando engine nativo e token local. CI novo pendente. Execução não privilegiada de um arquivo do usuário somente; XDG_CONFIG_HOME não padrão segue bloqueado por política existente. Referências: https://archinstall.archlinux.page/installing/guided.html, https://github.com/psygreg/linuxtoys, https://wiki.cachyos.org/configuration/gaming/, https://learn.omacom.io/2/the-omarchy-manual/101/system-snapshots.
+
+## Continuação do roadmap · fila de revisão
+
+Auditoria de base: #53 no SHA `7de29c4` e #54 no SHA `68b1e50`, cada um com 11 workflows aprovados. A migração do launcher #52 já está em main; não deve ser reaplicada. As etapas abaixo continuam o #54, não substituem o binário 0.1.0.
+
+| Frente | Entrega nesta branch | Limite que não deve virar promessa |
+|---|---|---|
+| 1 · Perfis | i3-compacto + 11 presets canônicos exportáveis; importação estrita; revisão dos presets recalculada no catálogo local | i3-compacto continua sendo o único preset portátil que aplica nativamente; outros não produzem token de execução |
+| 2 · Recomendações | evidência, efeito, origem e recuperação; seleções opcionais de notebook, escrita, Git/desenvolvimento e diagnóstico de jogos | nenhuma seleção automática, AUR não é habilitado e a UI de pacotes continua em prévia |
+| 3 · Desempenho | diagnóstico de kernel/energia/sched-ext/zram/zswap e CLI opt-in para GameMode/perfil temporário do daemon existente | sem tuning global; ponta a ponta com GameMode e daemon da sessão ainda precisa de homologação em host |
+| 4 · Recuperação | diff e restauração de um arquivo do journal quando independente; inventário de snapshots e indicação de Snapper raiz já configurado quando acessível | os bundles mantêm restauração conjunta; sem criar snapshots nem prometer rollback de HOME ou portabilidade entre Btrfs/LVM |
+
+Trilha Awesome TUIs: lnav, jless, GitUI e Trippy foram acrescentados como ferramentas opcionais. Consulte a disponibilidade na fonte nativa da distro; nenhuma é dependência da Suite. Trippy não dispara sondagens pelo app. Para JSON e logs locais regulares a tecla X abre explicitamente a ferramenta instalada e volta ao Workspace ao fechar. Shell Genie original está arquivado, portanto consta como referência. As sugestões locais usam tópicos fixos, mostram comandos e não os executam nem enviam dados.
+
+Pendências de paridade: execução produtiva de pacotes e serviços; migração segura dos demais módulos com prompts e recuperação; homologação física/VM; integração do atualizador estável e site. Não marcar essas frentes como concluídas por existirem no catálogo.

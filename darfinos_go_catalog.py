@@ -9,7 +9,7 @@ import sys
 import darfinos_indie as indie
 import darfinos_suite as suite
 
-KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles", "repository", "workspace", "services", "style-undo")
+KINDS = ("indie", "desktop", "setup", "mobile", "recommended", "performance", "styles", "repository", "workspace", "services", "style-undo", "style-file-undo")
 
 
 def attach(sub):
@@ -52,6 +52,19 @@ def profile_block(kind, entry, env):
 
 
 def catalog(kind, search=""):
+    if kind == "style-file-undo":
+        env = suite.environment()
+        rows = []
+        if not env["guest"] and env["distribution"] in ("arch", "cachyos", "omarchy", "artix"):
+            import darfinos_control as control
+            for run in control.style_history()[:20]:
+                try:
+                    for index, path in enumerate(undo_files(run)):
+                        rows.append({"id": f"{run}:{index}", "title": path, "group": "Restauração seletiva",
+                                     "description": run + " · revisa diff local antes de restaurar", "status": "unknown"})
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
+        return {"schema": 1, "distribution": env["distribution"], "steps": rows, "note": "Somente arquivos independentes gerenciados pela Suite."}
     if kind == "style-undo":
         import darfinos_control as control
         env = suite.environment()
@@ -107,6 +120,8 @@ def catalog(kind, search=""):
 
 
 def plan(kind, ids):
+    if kind == "style-file-undo":
+        return undo_file_plan(ids)[0], []
     if kind == "style-undo":
         return undo_plan(ids)
     if kind == "services":
@@ -180,6 +195,51 @@ def plan(kind, ids):
     return payload, cmds
 
 
+def undo_files(run):
+    import re
+    import darfinos_control as control
+    if not re.fullmatch(r"[a-z0-9-]+-[A-Za-z0-9_]{8}", run):
+        raise ValueError("Registro inválido.")
+    raw = control._style_read(control._style_path(control.home_dir(), control.STYLE_ROOT + "/" + run + "/manifest.json"))
+    payload = json.loads(raw or b"{}")
+    profile, files = payload.get("profile"), payload.get("files")
+    if not isinstance(files, dict):
+        raise ValueError("Registro inválido.")
+    if profile in ("i3-compacto", "workstation-1995"):
+        allowed = set(control._style_paths(profile))
+    elif profile == "terminal":
+        allowed = {".config/starship.toml", ".config/fish/conf.d/90-darfinos.fish"}
+    else:
+        return []
+    return sorted(allowed & files.keys())
+
+
+def undo_file_plan(ids):
+    import re
+    import darfinos_control as control
+    env = suite.environment()
+    if len(ids) != 1 or env["guest"] or env["distribution"] not in ("arch", "cachyos", "omarchy", "artix"):
+        raise ValueError("Selecione um arquivo da Suite neste host.")
+    match = re.fullmatch(r"([a-z0-9-]+-[A-Za-z0-9_]{8}):([0-9])", ids[0])
+    if not match:
+        raise ValueError("Registro de arquivo inválido.")
+    run, index = match[1], int(match[2])
+    files = undo_files(run)
+    if index >= len(files):
+        raise ValueError("Arquivo não pertence ao registro.")
+    path = files[index]
+    report = control.style_undo(run, only=path)
+    manifest = control._style_read(control._style_path(control.home_dir(), control.STYLE_ROOT + "/" + run + "/manifest.json"))
+    if not manifest:
+        raise ValueError("Registro ausente.")
+    payload = {"schema": 1, "distribution": env["distribution"], "requested": ids, "steps": [path],
+               "added": [], "warnings": {path: report}, "packages": {},
+               "commands": [], "denied": "" if ": pronto para desfazer" in report.splitlines()[0] else "Arquivo editado ou já restaurado.",
+               "note": "Restaura somente o arquivo selecionado do registro local; não restaura um snapshot do sistema."}
+    payload["token"] = hashlib.sha256(json.dumps([payload, hashlib.sha256(manifest).hexdigest()], sort_keys=True).encode()).hexdigest()
+    return payload, run, path
+
+
 def undo_plan(ids):
     import re
     import darfinos_control as control
@@ -207,7 +267,7 @@ def apply_user_plan(kind, ids, token):
     import os
     import darfinos_control as control
     import darfinos_profiles as profiles
-    if os.geteuid() == 0 or kind not in ("styles", "style-undo") or len(ids) != 1:
+    if os.geteuid() == 0 or kind not in ("styles", "style-undo", "style-file-undo") or len(ids) != 1:
         raise ValueError("Operação não autorizada neste executor.")
     if kind == "styles":
         prepared = profiles.style_report(ids[0])
@@ -216,6 +276,11 @@ def apply_user_plan(kind, ids, token):
             raise ValueError("Plano mudou. Revise novamente.")
         changes = prepared[0]
         return control.style_apply(ids[0], changes, list(changes))
+    if kind == "style-file-undo":
+        report, run, path = undo_file_plan(ids)
+        if report["denied"] or report["token"] != token:
+            raise ValueError("Arquivo ou histórico mudou. Revise novamente.")
+        return control.style_undo(run, True, only=path)
     report, _ = undo_plan(ids)
     if report["token"] != token:
         raise ValueError("Histórico mudou. Revise novamente.")

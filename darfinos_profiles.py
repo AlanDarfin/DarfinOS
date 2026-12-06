@@ -93,6 +93,26 @@ def plan(kind,ids,prepared_style=None):
     return payload,cmds
 
 
+def performance_status():
+    from darfinos_recommended import facts
+    f = facts()
+    env = f["env"]
+    supported = not env["guest"] and env["distribution"] in ("arch", "cachyos", "omarchy", "artix")
+    if not supported:
+        return {"distribution": env["distribution"], "scope": "Sem acesso ao desempenho do host",
+                "temporary_profile": False}
+    profile = None
+    if shutil.which("powerprofilesctl"):
+        result = suite.query(["powerprofilesctl", "get"], 5)
+        if result is not None and result.returncode == 0:
+            profile = result.stdout.strip()
+    return {"distribution": env["distribution"], "kernel": os.uname().release,
+            "active_power_profile": profile, "temporary_profile": bool(profile),
+            "sched_ext": f["sched_ext"] or None, "zram": f["zram"], "zswap": f["zswap"] or None,
+            "swappiness": f["swappiness"] or None, "disk_schedulers": f["disks"],
+            "note": "Leitura local. PERFIL temporário depende do daemon existente: darfinos performance energy performance -- PROGRAMA."}
+
+
 def energy_command(mode,command):
     env=suite.environment()
     if env["guest"] or env["distribution"] not in ("arch","artix","cachyos","omarchy") or os.geteuid()==0:
@@ -109,6 +129,7 @@ def main(argv=None):
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="action")
     sub.add_parser("list")
+    sub.add_parser("status")
     for action in ("plan","apply"):
         sp=sub.add_parser(action);sp.add_argument("profile",choices=PROFILES)
     sp=sub.add_parser("style-apply",help=argparse.SUPPRESS);sp.add_argument("name",choices=control.STYLE_PROFILES);sp.add_argument("checksum")
@@ -118,6 +139,8 @@ def main(argv=None):
     try:
         if args.action in (None,"list"):
             print(json.dumps(catalog("performance"),ensure_ascii=False,indent=2));return 0
+        if args.action=="status":
+            print(json.dumps(performance_status(),ensure_ascii=False,indent=2));return 0
         if args.action=="energy":
             command=args.command[1:] if args.command[:1]==["--"] else args.command
             return subprocess.run(energy_command(args.mode,command),check=False).returncode

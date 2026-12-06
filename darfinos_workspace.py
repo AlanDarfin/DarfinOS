@@ -12,6 +12,10 @@ import darfinos_suite as suite
 
 ROOT=Path(__file__).resolve().parent
 TOOLS={
+ "logs":("lnav","Logs locais; darfinos workspace tool lnav ARQUIVO","lnav","lnav"),
+ "json":("jless","JSON local; darfinos workspace tool jless ARQUIVO","jless","jless"),
+ "gitui":("GitUI","Git interativo; alternativa opcional ao Lazygit","gitui","gitui"),
+ "network-route":("Trippy","Diagnóstico com alvo explícito; a Suite não inicia sondagens","trippy",None),
  "files":("Yazi","Arquivos e prévias","yazi","yazi"),
  "editor":("Neovim","Editor de texto e código","neovim","neovim"),
  "markdown":("Glow","Leitura Markdown","glow","glow"),
