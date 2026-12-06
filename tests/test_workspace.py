@@ -20,6 +20,15 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(row["status"],"installed")
             self.assertFalse(row["blocked"])
             self.assertEqual(w.plan("workspace",["browsh"])[1],[])
+    def test_browsh_manual_install_boundary_is_explained(self):
+        env={"distribution":"arch","guest":False}
+        with patch.object(w.suite,"environment",return_value=env), \
+             patch.object(w.suite,"inventory",return_value=({},set())), \
+             patch.object(w.shutil,"which",return_value=None):
+            row=next(x for x in w.catalog("workspace")["steps"] if x["id"]=="browsh")
+            self.assertEqual(row["status"],"blocked")
+            self.assertIn("AUR",row["blocked"])
+            self.assertIn("Firefox",row["blocked"])
     def test_darsh_dweb_rejects_non_web_and_credential_urls(self):
         import os,re,tempfile
         source=Path(__file__).resolve().parents[1].joinpath("shell","darsh.bash").read_text()
