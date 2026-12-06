@@ -330,7 +330,7 @@ func workspaceObsidianReport() result {
 }
 func workspaceCLI(args []string) int {
 	usage := func() {
-		fmt.Println("darfinos workspace list [DIR] | search QUERY [DIR] | git [DIR] | obsidian | note TÍTULO --dir DIR --body TEXTO [--apply] | tool ID [ARQUIVO] | suggest TÓPICO")
+		fmt.Println("darfinos workspace list [DIR] | search QUERY [DIR] | git [DIR] | obsidian | note TÍTULO --dir DIR --body TEXTO [--apply] | tool gitui|lnav ARQUIVO|jless ARQUIVO|browsh [URL] | suggest TÓPICO")
 	}
 	if len(args) == 0 || args[0] == "help" {
 		usage()
