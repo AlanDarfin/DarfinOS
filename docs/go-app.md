@@ -223,7 +223,7 @@ Sem caminho, export escreve JSON no stdout. O arquivo não contém credenciais, 
 
 ## Perfis, ferramentas opcionais e manutenção
 
-- `darfinos native portable-list` mostra os 12 perfis exportáveis. Na tela nativa, ←/→ escolhem o perfil para E exportar, e I abre a importação. Enter do painel ainda inicia a revisão nativa de i3-compacto. Outros perfis são revisados localmente, sem token ou execução.
+- `darfinos native portable-list` mostra os 13 perfis exportáveis. No painel nativo, ←/→ escolhem o perfil; E exporta, I importa e Enter revisa. `i3-compacto` e `terminal-gruvbox` permitem aplicação revisada. O segundo só altera `~/.config/starship.toml`, requer Starship e Python já disponíveis e não altera o shell. Os outros 11 são somente prévia. Use H para rever e desfazer pelo histórico.
 - Em Workspace, X abre jless para JSON ou lnav para logs regulares quando instalados. CLI: `darfinos workspace tool jless ARQUIVO`, `darfinos workspace tool lnav ARQUIVO` ou `darfinos workspace tool gitui`. Sem instalar nada. `darfinos workspace suggest logs` só imprime uma referência local.
 - `darfinos performance status` consulta o host suportado. `darfinos performance energy performance -- PROGRAMA` usa a concessão temporária do daemon existente durante o processo, não altera o padrão permanentemente. `darfinos performance game -- PROGRAMA` delega ao GameMode já instalado. Nenhum comando é inventado pela Suite.
 - Em Manutenção e recuperação, a restauração seletiva se limita a arquivos independentes que a Suite registrou, mostra diff e exige nova revisão quando há divergência. A consulta de snapshot detecta ferramentas e, se acessível, a configuração Snapper de `/`; não confirma cobertura do HOME ou inicia criação/restauração de snapshot.

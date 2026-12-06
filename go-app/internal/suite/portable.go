@@ -33,9 +33,12 @@ type PortableProfile struct {
 // always resolved by the destination's existing catalog, never from JSON.
 var legacyPortableIDs = []string{"termux", "cachyos", "omarchy", "minimal", "desktop", "i3", "retro", "workstation", "gaming", "safe", "full"}
 
-func PortableIDs() []string { return append([]string{ProfileID}, legacyPortableIDs...) }
+func PortableIDs() []string { return append([]string{ProfileID, StarshipProfileID}, legacyPortableIDs...) }
 
 func Portable(id string)(PortableProfile,error){
+ if id==StarshipProfileID{return PortableProfile{Schema:PortableSchema,Kind:"darfinos-profile",Profile:id,Revision:1,
+  Compatible:[]string{"arch","cachyos"},Packages:[]string{"starship","python"},Services:[]string{},Files:[]string{".config/starship.toml"},Actions:[]string{StarshipActionID}},nil}
+
  if id!=ProfileID{
   for _, candidate := range legacyPortableIDs {
    if id != candidate { continue }
@@ -96,6 +99,6 @@ func ReviewPortable(ctx context.Context,engine Engine,p PortableProfile)(Plan,er
  if e:=ValidatePortable(p);e!=nil{return Plan{},e}
  // All applicability, file fingerprints, template, validation and token are
  // recalculated using the destination engine. Packages are prerequisites ONLY.
- if p.Profile != ProfileID { return Plan{},fmt.Errorf("perfil de catálogo: somente revisão; use review-profile") }
+ if _,ok:=Profile(p.Profile);!ok { return Plan{},fmt.Errorf("perfil de catálogo: somente revisão; use review-profile") }
  return engine.Plan(ctx,p.Profile)
 }

@@ -12,7 +12,7 @@ jobs:
     container:
       image: archlinux:latest
     steps:
-      - run: pacman -Syu --noconfirm --needed go git python i3-wm i3status dmenu chezmoi util-linux
+      - run: pacman -Syu --noconfirm --needed go git python i3-wm i3status dmenu chezmoi util-linux starship
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -40,5 +40,19 @@ jobs:
             "$app" native undo-plan "$id" > /tmp/native-undo.json
             token=$(python -c "import json;print(json.load(open(\"/tmp/native-undo.json\"))[\"Token\"])")
             "$app" native undo "$id" "$token"
+            grep -Fx "# original fixture" "$HOME/.config/i3/config"
+            printf "format = \"ORIGINAL\"\n" > "$HOME/.config/starship.toml"
+            "$app" native export terminal-gruvbox /tmp/starship.profile.json
+            "$app" native review-profile /tmp/starship.profile.json > /tmp/starship-plan.json
+            grep -Fx "format = \"ORIGINAL\"" "$HOME/.config/starship.toml"
+            token=$(python -c "import json;print(json.load(open(\"/tmp/starship-plan.json\"))[\"Token\"])")
+            "$app" native apply-profile /tmp/starship.profile.json "$token"
+            grep -F "palette = \"gruvbox_dark\"" "$HOME/.config/starship.toml"
+            "$app" native history > /tmp/starship-history.json
+            id=$(python -c "import json;print(json.load(open(\"/tmp/starship-history.json\"))[0][\"ID\"])")
+            "$app" native undo-plan "$id" > /tmp/starship-undo.json
+            token=$(python -c "import json;print(json.load(open(\"/tmp/starship-undo.json\"))[\"Token\"])")
+            "$app" native undo "$id" "$token"
+            grep -Fx "format = \"ORIGINAL\"" "$HOME/.config/starship.toml"
             grep -Fx "# original fixture" "$HOME/.config/i3/config"
           '

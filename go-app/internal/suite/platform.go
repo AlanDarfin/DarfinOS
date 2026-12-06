@@ -32,7 +32,7 @@ func Detect(ctx context.Context) Platform {
  container:=strings.ToLower(os.Getenv("container"));p.Guest=os.Getenv("PD_CONTAINER")!=""||os.Getenv("PROOT_TMP_DIR")!=""||os.Getenv("PROOT_LOADER")!=""||strings.Contains(container,"proot")||(!p.Mobile&&strings.HasPrefix(prefix,"/data/"))
  if p.ID=="arch"{for _,path:=range []string{"/usr/share/omarchy","/etc/omarchy-release",filepath.Join(os.Getenv("HOME"),".local/share/omarchy")}{if _,e:=os.Stat(path);e==nil{p.ID="omarchy"}};if _,e:=exec.LookPath("omarchy-update");e==nil{p.ID="omarchy"}}
  init,_:=os.ReadFile("/proc/1/comm");p.Init=strings.TrimSpace(string(init));if p.Guest{p.Init="none"}
- for _,t:=range []string{"pacman","pacman-conf","i3","i3status","dmenu_run","i3-sensible-terminal","chezmoi","chafa","sudo","python3","pkg"}{_,e:=exec.LookPath(t);p.Tools[t]=e==nil}
+ for _,t:=range []string{"pacman","pacman-conf","i3","i3status","dmenu_run","i3-sensible-terminal","chezmoi","chafa","sudo","python3","pkg","starship"}{_,e:=exec.LookPath(t);p.Tools[t]=e==nil}
  if p.Tools["pacman-conf"]&&!p.Mobile{q,cancel:=context.WithTimeout(ctx,3*time.Second);defer cancel();if raw,e:=command(q,32768,"pacman-conf","--repo-list");e==nil{p.Repositories=strings.Fields(string(raw))}}
  return p
 }
@@ -41,8 +41,12 @@ func (p Platform) HostEligible() error {
  if !p.Tools["pacman"]||len(p.Repositories)==0{return fmt.Errorf("pacman e repositórios locais não confirmados")}
  return nil
 }
-func (p Platform) Eligible() error {
+func (p Platform) Eligible() error {return p.eligibleFor(ProfileID)}
+func (p Platform) eligibleFor(id string) error {
  if e:=p.HostEligible();e!=nil{return e}
- for _,t:=range Catalog()[0].Dependencies{if !p.Tools[t]{return fmt.Errorf("pré-requisito ausente: %s",t)}}
- return nil
+ actions,ok:=Profile(id);if !ok{return fmt.Errorf("perfil indisponível")}
+ for _,a:=range Catalog(){
+  if a.ID==actions[0]{for _,t:=range a.Dependencies{if !p.Tools[t]{return fmt.Errorf("pré-requisito ausente: %s",t)}};return nil}
+ }
+ return fmt.Errorf("ação indisponível")
 }
