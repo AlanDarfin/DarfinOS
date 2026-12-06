@@ -1,4 +1,4 @@
-import sys,unittest
+import sys,unittest,subprocess
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -27,8 +27,6 @@ class WorkspaceTests(unittest.TestCase):
         match=re.search(r"(?ms)^dweb\(\) \{.*?^\}",source)
         self.assertIsNotNone(match)
         script=match.group(0)+"""
-command() { printf 'LAUNCHED:%s\\n' "$*"; }
-command -v() { return 1; }
 dweb 'javascript:alert(1)'
 """
         result=subprocess.run(["bash","-c",script],capture_output=True,text=True)
