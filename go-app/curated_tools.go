@@ -37,6 +37,11 @@ func workspaceToolCommand(args []string) (*exec.Cmd, error) {
 		}
 		argv = []string{"--startup-url", u.String()}
 	}
+	if tool.name == "browsh" {
+		if _, err := exec.LookPath("firefox"); err != nil {
+			return nil, fmt.Errorf("Browsh requer Firefox instalado e disponível no PATH")
+		}
+	}
 	if tool.file {
 		file, e := filepath.Abs(args[1])
 		if e != nil {
