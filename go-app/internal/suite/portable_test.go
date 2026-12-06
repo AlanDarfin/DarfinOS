@@ -64,6 +64,35 @@ func TestPortableRoundTrip(t *testing.T) {
 	}
 }
 
+
+func TestEveryPortableCatalogEntryRoundTrips(t *testing.T) {
+	for _, id := range PortableIDs() {
+		t.Run(id, func(t *testing.T) {
+			profile, err := Portable(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			encoded, err := EncodePortable(profile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			decoded, err := DecodePortable(encoded)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if decoded.Profile != id || decoded.Schema != PortableSchema {
+				t.Fatalf("unexpected decoded profile: %+v", decoded)
+			}
+			if decoded.PackageManagers == nil || decoded.InitSystems == nil ||
+				decoded.Packages == nil || decoded.Dependencies == nil ||
+				decoded.Services == nil || decoded.Files == nil ||
+				decoded.Preferences == nil || decoded.Actions == nil {
+				t.Fatal("schema collections must be explicit arrays, never null")
+			}
+		})
+	}
+}
+
 func TestPortableFileAndLocalReview(t *testing.T) {
 	s := fixture(t)
 	p, err := Portable(ProfileID)
