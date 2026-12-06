@@ -41,6 +41,7 @@ func TestPortableRoundTrip(t *testing.T) {
 		strings.Replace(string(b), "\"services\": []", "\"services\": null", 1),
 		strings.Replace(string(b), "\"init_systems\": [", "\"init_systems\": null, \"x\": [", 1),
 		strings.Replace(string(b), "\"distribution\": \"arch\"", "\"distribution\": \"ubuntu\"", 1),
+		strings.Replace(string(b), "\"distribution\": \"arch\",", "\"distribution\": \"arch\", \"distribution\": \"arch\",", 1),
 		string(b) + "{}",
 		strings.Repeat(" ", maxPortableSize+1),
 	}
