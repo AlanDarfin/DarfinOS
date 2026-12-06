@@ -30,10 +30,10 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído nesta rodada.
 
 | ID | Tarefa | Critério de aceite | Depende |
 | --- | --- | --- | --- |
-| G1 | `[ ]` Completar monitor de instalação em Go | Eventos `STEP_*`, `PKG:*` e prompts são exibidos no frontend Go sem perder `STEP_ALREADY` | D6 |
+| G1 | `[~]` Completar monitor de instalação em Go | Eventos `STEP_*`, `PKG:*` e prompts são exibidos no frontend Go sem perder `STEP_ALREADY` | D6 |
 | G2 | `[ ]` Camada PTY para prompts/sudo | `go test` cobre stdin/stdout, sinais e autenticação interativa; nenhum prompt é lido de stream de download | G1 |
-| G3 | `[ ]` Executar módulos antigos sem suspender a UI | Nenhum caminho normal de instalação chama `curses.wrapper`; `tea.ExecProcess` não é usado para execução contínua | G1, G2 |
-| G4 | `[ ]` Consolidar contrato Go ↔ Python/Bash | `go-app/internal/suite/runner.go` e backends usam o mesmo protocolo de eventos; teste de contrato cobre os três tipos de evento | G1 |
+| G3 | `[x]` Executar módulos antigos sem suspender a UI | Nenhum caminho normal de instalação chama `curses.wrapper`; `tea.ExecProcess` não é usado para execução contínua | G1, G2 |
+| G4 | `[x]` Consolidar contrato Go ↔ Python/Bash | `go-app/internal/suite/runner.go` e backends usam o mesmo protocolo de eventos; teste de contrato cobre os três tipos de evento | G1 |
 | G5 | `[ ]` Homologar instalador atual | Checklist `VALIDACAO_VM.md` preenchido com evidência de VM Arch limpa | G3, G4 |
 
 ## Etapa 2 · Darsh e Workspace

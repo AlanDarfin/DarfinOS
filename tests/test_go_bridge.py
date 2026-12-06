@@ -26,6 +26,16 @@ class GoBridgeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bridge.plan([])
 
+    def test_apply_route_is_closed_without_legacy_curses(self):
+        with patch.object(bridge.legacy, "stream_install_v4") as stream, \
+             patch.object(bridge.legacy, "prepare_run") as prepare, \
+             patch("sys.stderr"):
+            with self.assertRaises(SystemExit) as rejected:
+                bridge.main(["apply", "base", "--token", "x"])
+        self.assertEqual(rejected.exception.code, 2)
+        stream.assert_not_called()
+        prepare.assert_not_called()
+
     def test_blocked(self):
         with patch.object(bridge.legacy, "distribution_compatibility", return_value=("arch", {"base": "blocked"}, {})):
             with self.assertRaises(ValueError):

@@ -24,10 +24,10 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 
 ## Etapa 1 · Interface única Go
 
-- `[ ]` **G1** Monitor de instalação em Go com `STEP_*`, `PKG:*` e prompts, sem perder `STEP_ALREADY`.
+- `[~]` **G1** Monitor de instalação em Go com `STEP_*`, `PKG:*` e prompts, sem perder `STEP_ALREADY`; falta ligar ao PTY.
 - `[ ]` **G2** PTY para prompts/sudo com teste de stdin/stdout e sinais.
-- `[ ]` **G3** Nenhum caminho normal de instalação abre a TUI curses; sem `tea.ExecProcess` contínuo.
-- `[ ]` **G4** Contrato único Go ↔ Python/Bash com teste cobrindo os três eventos.
+- `[x]` **G3** Ponte `apply` do bridge fechada; nenhum caminho normal abre a TUI curses.
+- `[x]` **G4** Contrato único Go ↔ Python/Bash (`internal/install`) com teste dos três eventos.
 - `[ ]` **G5** Instalador homologado em VM Arch limpa.
 
 ## Etapa 2 · Darsh e Workspace

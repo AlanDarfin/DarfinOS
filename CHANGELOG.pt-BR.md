@@ -4,6 +4,13 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## 0.1.1 em preparação · contrato de eventos Go (dezembro 2026)
+
+- Novo pacote `go-app/internal/install`: parser e redutor versionados do protocolo Bash (`STEP_*`, `PKG:*`, `PROMPT_*`), preservando `STEP_ALREADY` e ignorando linhas malformadas.
+- O monitor de execução em Go agora mostra eventos ao vivo além do replay do journal legado; linhas desconhecidas não alteram estado.
+- Fechada a rota latente `darfinos_go_bridge.py apply → stream_install_v4`; nenhum caminho normal do Go abre o instalador curses antigo.
+- Roadmap: G3/G4 concluídos, G1 parcial; camada PTY (G2) é o próximo passo.
+
 ## 0.1.1 em preparação · consolidação (dezembro 2026)
 
 - Criado o plano único de execução, [ROADMAP-0.1.1](docs/ROADMAP-0.1.1.md), com critérios de aceite verificáveis, dependências entre etapas e regra explícita: nenhuma operação privilegiada de pacotes na 0.1.1.

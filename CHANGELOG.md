@@ -4,6 +4,13 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · Go event contract (December 2026)
+
+- New `go-app/internal/install` package: versioned parser and reducer for the Bash protocol (`STEP_*`, `PKG:*`, `PROMPT_*`), preserving `STEP_ALREADY` and ignoring malformed lines.
+- The Go run monitor now renders live contract events alongside legacy journal replay; unknown lines cannot change state.
+- Closed the latent `darfinos_go_bridge.py apply → stream_install_v4` route; no normal Go path can open the old curses installer.
+- Roadmap G3/G4 marked done, G1 partial; PTY layer (G2) remains the next step.
+
 ## 0.1.1 in preparation · consolidation (December 2026)
 
 - Added a single execution plan, [ROADMAP-0.1.1](docs/ROADMAP-0.1.1.md), with verifiable acceptance criteria, dependencies between stages and an explicit rule: no privileged package operations in 0.1.1.
