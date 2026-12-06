@@ -49,8 +49,9 @@ func PortableIDs() []string {
 func Portable(id string) (PortableProfile, error) {
 	base := PortableProfile{
 		Schema: PortableSchema, Kind: "darfinos-profile", Profile: id,
-		Revision: 1, Services: []string{}, Dependencies: []string{},
-		Preferences: []string{},
+		Revision: 1, PackageManagers: []string{}, InitSystems: []string{},
+		Packages: []string{}, Dependencies: []string{}, Services: []string{},
+		Files: []string{}, Preferences: []string{}, Actions: []string{},
 	}
 
 	switch id {
