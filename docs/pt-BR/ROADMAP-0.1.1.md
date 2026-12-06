@@ -26,7 +26,7 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 
 - `[~]` **G1** Monitor de instalação em Go com `STEP_*`, `PKG:*` e prompts, sem perder `STEP_ALREADY`; falta ligar ao PTY.
 - `[x]` **G2** PTY para prompts/sudo com teste de stdin/stdout, eventos em FD separado e detecção de senha.
-- `[x]` **G3** Ponte `apply` do bridge fechada; nenhum caminho normal abre a TUI curses.
+- `[~]` **G3** Ponte `apply` do bridge fechada; nenhum caminho normal abre a TUI curses. Falta o executor Go que use o PTY sem suspender a interface.
 - `[x]` **G4** Contrato único Go ↔ Python/Bash (`internal/install`) com teste dos três eventos.
 - `[ ]` **G5** Instalador homologado em VM Arch limpa.
 
