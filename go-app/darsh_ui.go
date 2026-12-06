@@ -160,7 +160,7 @@ func (s *terminalSanitizer) Write(chunk string) string {
 				break
 			}
 			r, size := utf8.DecodeRuneInString(input[i:])
-			if r != utf8.RuneError && !unicode.IsControl(r) {
+			if (r != utf8.RuneError || size > 1) && !unicode.IsControl(r) {
 				out.WriteString(input[i : i+size])
 			}
 			i += size
