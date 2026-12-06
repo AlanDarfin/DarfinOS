@@ -40,10 +40,10 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído nesta rodada.
 
 | ID | Tarefa | Critério de aceite | Depende |
 | --- | --- | --- | --- |
-| W1 | `[ ]` Terminal embutido no Darsh | Darsh abre terminal próprio, sem depender de sessão Bash externa; teste de integração cobre entrada/saída | G5 |
-| W2 | `[ ]` Instalação e desinstalação do Darsh homologadas | Comandos documentados, reversíveis e com teste offline | G5 |
+| W1 | `[x]` Terminal embutido no Darsh | Darsh abre terminal próprio, sem depender de sessão Bash externa; teste de integração cobre entrada/saída | G5 |
+| W2 | `[x]` Instalação e desinstalação do Darsh homologadas | Comandos documentados, reversíveis e com teste offline | G5 |
 | W3 | `[ ]` Histórico privado em ambiente real | Teste em máquina real confirma isolamento e não exportação de histórico | W1 |
-| W4 | `[ ]` FZF/Zoxide com fallback validado | Inicialização funciona com e sem as ferramentas; fallback não trava o shell | W1 |
+| W4 | `[x]` FZF/Zoxide com fallback validado | Inicialização funciona com e sem as ferramentas; fallback não trava o shell | W1 |
 | W5 | `[ ]` Workspace em Go + Obsidian/Git seguros | Operações de escrita do Obsidian exigem confirmação; Git permanece somente leitura | G5 |
 
 ## Etapa 3 · Perfis portáteis completos

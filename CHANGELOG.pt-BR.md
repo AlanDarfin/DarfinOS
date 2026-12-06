@@ -4,6 +4,11 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## 0.1.1 em preparação · Darsh embarcado (dezembro 2026)
+
+- Darsh agora tem terminal real embutido na interface Go (rota `darsh-embedded` e tecla **S** na tela de status), reaproveitando a PTY do Go com histórico privado e ambiente isolado.
+- Sessões PTY repassam o tamanho do terminal; instalação/desinstalação do launcher e fallback de FZF/Zoxide já cobertos pelo laboratório PTY existente. Roadmap W1/W2/W4 concluídos.
+
 ## 0.1.1 em preparação · executor Go (dezembro 2026)
 
 - A prévia de módulos em Go agora pode executar o plano revisado pelo backend legado numa PTY própria: **X** habilita após a leitura completa, **Enter** confirma e Ctrl+C sinaliza o grupo inteiro. Sem handoff para curses e sem `tea.ExecProcess` contínua.

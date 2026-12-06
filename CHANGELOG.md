@@ -4,6 +4,11 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · embedded Darsh (December 2026)
+
+- Darsh now has a real embedded terminal in the Go UI (route `darsh-embedded` and key **S** on the Darsh status screen), reusing the Go PTY layer with private history and isolated environment.
+- PTY sessions forward terminal size; launcher install/uninstall and optional FZF/Zoxide fallback already covered by the existing PTY laboratory. Roadmap W1/W2/W4 complete.
+
 ## 0.1.1 in preparation · Go executor (December 2026)
 
 - The Go module preview can now execute the reviewed legacy plan on a Go-owned PTY: **X** arms execution after the full review, **Enter** confirms, Ctrl+C signals the whole process group. No curses handoff and no continuous `tea.ExecProcess`.

@@ -163,6 +163,16 @@ func Start(dir string, extraEnv []string, argv []string, cb Callbacks) (*Session
 	return s, nil
 }
 
+// Resize updates the PTY window size so readline and full-screen programs can
+// lay out correctly inside the host terminal.
+func (s *Session) Resize(rows, cols int) error {
+	if rows < 1 || cols < 1 {
+		return nil
+	}
+	return unix.IoctlSetWinsize(int(s.master.Fd()), unix.TIOCSWINSZ,
+		&unix.Winsize{Row: uint16(rows), Col: uint16(cols)})
+}
+
 // Feed writes bytes to the child's terminal stdin.
 func (s *Session) Feed(p []byte) error {
 	_, err := s.master.Write(p)

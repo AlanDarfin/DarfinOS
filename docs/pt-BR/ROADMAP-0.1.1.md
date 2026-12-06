@@ -32,10 +32,10 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 
 ## Etapa 2 · Darsh e Workspace
 
-- `[ ]` **W1** Terminal embutido no Darsh (sem sessão Bash externa).
-- `[ ]` **W2** Instalação e desinstalação do Darsh homologadas e reversíveis.
-- `[ ]` **W3** Histórico privado testado em ambiente real.
-- `[ ]` **W4** FZF/Zoxide com fallback validado.
+- `[x]` **W1** Terminal embutido no Darsh via PTY do Go (rota `darsh-embedded` e tecla S no status).
+- `[x]` **W2** Instalação/desinstalação do launcher com revisão, token e teste de launcher externo preservado.
+- `[ ]` **W3** Histórico privado testado em ambiente real (o laboratório PTY cobre isolamento e `--no-history`).
+- `[x]` **W4** FZF/Zoxide e Starship opcionais com guardas `command -v` e timeout no perfil Darsh.
 - `[ ]` **W5** Workspace em Go; Git somente leitura e Obsidian com escrita confirmada.
 
 ## Etapa 3 · Perfis portáteis
