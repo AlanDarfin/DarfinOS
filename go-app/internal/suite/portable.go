@@ -159,6 +159,73 @@ func EncodePortable(p PortableProfile) ([]byte, error) {
 	return append(b, '\n'), nil
 }
 
+// validateJSONValue recursively rejects duplicate object keys and nulls in
+// nested structures. encoding/json otherwise accepts duplicate keys, with the
+// last value silently winning.
+func validateJSONValue(raw []byte) error {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	var walk func() error
+	walk = func() error {
+		token, err := d.Token()
+		if err != nil {
+			return err
+		}
+		if token == nil {
+			return fmt.Errorf("campo nulo")
+		}
+		delim, ok := token.(json.Delim)
+		if !ok {
+			return nil
+		}
+		switch delim {
+		case '{':
+			seen := map[string]bool{}
+			for d.More() {
+				keyToken, err := d.Token()
+				if err != nil {
+					return err
+				}
+				key, ok := keyToken.(string)
+				if !ok {
+					return fmt.Errorf("chave inválida")
+				}
+				if seen[key] {
+					return fmt.Errorf("chave duplicada: %s", key)
+				}
+				seen[key] = true
+				if err := walk(); err != nil {
+					return err
+				}
+			}
+			end, err := d.Token()
+			if err != nil || end != json.Delim('}') {
+				return fmt.Errorf("objeto JSON incompleto")
+			}
+		case '[':
+			for d.More() {
+				if err := walk(); err != nil {
+					return err
+				}
+			}
+			end, err := d.Token()
+			if err != nil || end != json.Delim(']') {
+				return fmt.Errorf("array JSON incompleto")
+			}
+		default:
+			return fmt.Errorf("delimitador JSON inválido")
+		}
+		return nil
+	}
+	if err := walk(); err != nil {
+		return err
+	}
+	var trailing any
+	if d.Decode(&trailing) != io.EOF {
+		return fmt.Errorf("dados após valor JSON")
+	}
+	return nil
+}
+
 func DecodePortable(b []byte) (PortableProfile, error) {
 	var p PortableProfile
 	if len(b) == 0 || len(b) > maxPortableSize {
@@ -189,8 +256,8 @@ func DecodePortable(b []byte) (PortableProfile, error) {
 		if err = d.Decode(&raw); err != nil {
 			return p, err
 		}
-		if bytes.Equal(raw, []byte("null")) {
-			return p, fmt.Errorf("campo nulo")
+		if err = validateJSONValue(raw); err != nil {
+			return p, err
 		}
 		fields[name] = raw
 	}
