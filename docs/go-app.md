@@ -209,3 +209,14 @@ Presets completos: O abre todos os presets definidos pelo backend original, incl
 ### Interface contextual
 
 / no dashboard busca ações em todas as categorias; ? abre a ajuda interna. A partir de 72 colunas, o dashboard apresenta contexto; catálogos com 88 ou mais colunas apresentam inspeção ao lado da seleção. Workspace: Enter ou P visualiza explicitamente texto regular, até 16 KiB, sem executar arquivos. Chezmoi é opcional para temas internos; Chafa usa PNG e arte ASCII de fallback. Launcher Darsh: escolha instalar/remover no catálogo, revise até End, A e Enter. Sem sudo; launcher de terceiros preservado.
+
+## Perfis portáveis (pós-0.1.1)
+
+```bash
+darfinos native export i3-compacto perfil.json
+darfinos native review-profile perfil.json
+# Após revisar o JSON e a configuração local:
+darfinos native apply-profile perfil.json TOKEN_LOCAL
+```
+
+Sem caminho, export escreve JSON no stdout. O arquivo não contém credenciais, conteúdo de dotfiles, HOME, tokens, comandos ou inventário pessoal. Declara apenas ações fixas, desktop, pré-requisitos de pacotes, serviços (nenhum nesta revisão) e caminhos relativos gerenciados. Não instala pacotes. Importação rejeita campos extras, duplicatas, divergências e versões desconhecidas. TUI: Instalação e presets → i3 compacto → E exportar / I importar; digite o caminho em diretório existente; revise até End antes de Enter. O motor verifica compatibilidade, dependências, conteúdo local e token a cada aplicação. A política atual requer XDG_CONFIG_HOME padrão para escrever ~/.config/i3/config; não contorna a proteção da instalação isolada. Histórico e recuperação existentes continuam válidos.
