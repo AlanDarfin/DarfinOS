@@ -53,7 +53,7 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído nesta rodada.
 | P1 | `[x]` Esquema de perfil de máquina | JSON versionado cobre pacotes, dependências, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro | D2 |
 | P2 | `[x]` Import/export de planos completos | Diff legível antes de aplicar; perfis atuais continuam importáveis | P1 |
 | P3 | `[~]` Aplicação e reversão transacionais de preset | Prévia → confirmação → aplicação → desfazer, com teste offline | P1, P2 |
-| P4 | `[ ]` Homologar presets minimal/desktop/i3/retro/workstation/gaming/full/safe | Cada preset gera plano coerente e compatível em Arch; resultados registrados | G5, P3 |
+| P4 | `[~]` Homologação dos presets minimal/desktop/i3/retro/workstation/gaming/full/safe | Matriz automatizada verifica plano Arch/systemd, pré-requisitos e bloqueio de execução; homologação manual em VM ainda pendente | G5, P3 |
 
 ## Etapa 4 · Homologação e distribuição
 
