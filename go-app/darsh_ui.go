@@ -157,6 +157,11 @@ func (r darshRunner) update(msg tea.Msg) (darshRunner, tea.Cmd, bool) {
 	switch v := msg.(type) {
 	case darshOutputMsg:
 		lines, pending := splitPTYOutput(r.pending, v.line)
+		// A child can emit an unbroken stream (for example, a progress
+		// indicator). Bound the unfinished line just like the visible history.
+		if len(pending) > 16*1024 {
+			pending = pending[len(pending)-(16*1024):]
+		}
 		r.pending = pending
 		r.output = append(r.output, lines...)
 		if len(r.output) > 400 {
