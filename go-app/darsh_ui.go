@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/install"
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
@@ -117,8 +119,9 @@ func splitPTYOutput(pending string, chunk string) ([]string, string) {
 // dropping cursor control, clipboard OSC, hyperlinks, and other terminal
 // control strings. State survives PTY read boundaries.
 type terminalSanitizer struct {
-	state uint8
-	csi   string
+	state       uint8
+	csi         string
+	utf8Pending string
 }
 
 const (
@@ -144,8 +147,25 @@ func validSGRParams(params string) bool {
 
 func (s *terminalSanitizer) Write(chunk string) string {
 	var out strings.Builder
-	for i := 0; i < len(chunk); i++ {
-		c := chunk[i]
+	input := s.utf8Pending + chunk
+	s.utf8Pending = ""
+	for i := 0; i < len(input); {
+		c := input[i]
+		// Decode non-ASCII text as UTF-8 instead of forwarding arbitrary high
+		// bytes. This rejects raw 8-bit C1 controls and their UTF-8 encodings
+		// without corrupting ordinary multibyte text split across PTY reads.
+		if s.state == terminalText && c >= 0x80 {
+			if !utf8.FullRuneInString(input[i:]) {
+				s.utf8Pending = input[i:]
+				break
+			}
+			r, size := utf8.DecodeRuneInString(input[i:])
+			if r != utf8.RuneError && !unicode.IsControl(r) {
+				out.WriteString(input[i : i+size])
+			}
+			i += size
+			continue
+		}
 		switch s.state {
 		case terminalText:
 			switch {
@@ -213,6 +233,7 @@ func (s *terminalSanitizer) Write(chunk string) string {
 				s.state = terminalString
 			}
 		}
+		i++
 	}
 	return out.String()
 }
