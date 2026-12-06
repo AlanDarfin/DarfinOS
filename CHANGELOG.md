@@ -4,6 +4,11 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · Go executor (December 2026)
+
+- The Go module preview can now execute the reviewed legacy plan on a Go-owned PTY: **X** arms execution after the full review, **Enter** confirms, Ctrl+C signals the whole process group. No curses handoff and no continuous `tea.ExecProcess`.
+- The live monitor renders `STEP_*`, `PKG:*` and prompt events from the dedicated FD; roadmap G1/G3 are complete.
+
 ## 0.1.1 in preparation · Go PTY layer (December 2026)
 
 - Added `internal/install/pty.go`: Linux PTY session with a dedicated event FD, process-group signals, terminal echo and a sudo-password detector that never reads passwords from the event stream.

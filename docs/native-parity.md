@@ -13,7 +13,7 @@ As seções abaixo registram a auditoria original e continuam úteis como histó
 | Curadoria de TUIs e roadmap | #55 | Implementado; perfis Terminal Gruvbox e i3 Notebook com aplicação/reversão nativas |
 | Starship Gruvbox nativo | #56 | Implementado com prévia e desfazer |
 | i3 Notebook nativo (aplicar/recuperar grupos de arquivos) | #57 | Implementado; validação em monitor 720p físico pendente |
-| Monitor de instalação e PTY em Go | — | Pendente (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)) |
+| Monitor de instalação e PTY em Go | #58/#59 | Implementado: eventos `STEP_*`/`PKG:*`/`PROMPT_*` no monitor e PTY com FD separado; executor Go com confirmação explícita (Etapa 1) |
 | Terminal embutido no Darsh / Workspace completo | — | Pendente (Etapa 2) |
 | Execução privilegiada de pacotes com libalpm | — | Experimental, fora da 0.1.1 (Etapa 5) |
 | Homologação em VM e Android físico | — | Pendente (Etapa 4; ver [VALIDACAO_VM.md](VALIDACAO_VM.md)) |

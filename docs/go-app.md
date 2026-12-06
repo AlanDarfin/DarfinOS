@@ -34,7 +34,7 @@ darfinos legacy
 - Preview: navegação, páginas de consulta, execução dos menus legados, instalação local persistente.
 - Seleção de módulos, catálogo Indie, desktops, perfis de sistema e Termux com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano).
 - Catálogo usa inventário local, distingue estado desconhecido, parcial e detectado; não atualiza índices nem ativa serviços. AUR e instalação parcial mobile permanecem na CLI clássica. Planos são revalidados antes da execução.
-- Em andamento: migrar monitor de instalação e demais telas legadas para Go (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)).
+- Monitor de instalação, PTY e executor do backend legado migrados para Go: na prévia de módulos, **X** habilita a execução após a leitura completa e **Enter** confirma. Nenhuma `tea.ExecProcess` contínua nem TUI curses é usada nesse caminho (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)). Demais telas legadas permanecem em avaliação.
 - Empacotar releases por arquitetura (Linux e Termux), fixar go.sum e verificar builds.
 - Implementar verificação de atualização com metadados autenticados, rollback, modo offline e canais. Não baixar nem executar automaticamente a branch main.
 - Adicionar atalho de desktop opcional e autocompletar.

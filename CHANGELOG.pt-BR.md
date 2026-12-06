@@ -4,6 +4,11 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## 0.1.1 em preparação · executor Go (dezembro 2026)
+
+- A prévia de módulos em Go agora pode executar o plano revisado pelo backend legado numa PTY própria: **X** habilita após a leitura completa, **Enter** confirma e Ctrl+C sinaliza o grupo inteiro. Sem handoff para curses e sem `tea.ExecProcess` contínua.
+- O monitor ao vivo mostra eventos `STEP_*`, `PKG:*` e prompts do FD dedicado; roadmap G1/G3 concluídos.
+
 ## 0.1.1 em preparação · camada PTY em Go (dezembro 2026)
 
 - Adicionado `internal/install/pty.go`: sessão PTY em Linux com FD de eventos separado, sinais para o grupo de processos, eco do terminal e detector de senha sudo que nunca lê senhas do canal de eventos.
