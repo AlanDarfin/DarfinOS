@@ -42,7 +42,7 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 
 - `[x]` **P1** Esquema v2 com pacotes, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro.
 - `[x]` **P2** Import/export de planos completos com diff legível; `darfinos native portable-plan PERFIL` gera plano efetivo somente leitura.
-- `[~]` **P3** Aplicação transacional de arquivos gerenciados com desfazer; pacotes/serviços usam o opt-in sudo experimental ou ficam fora.
+- `[x]` **P3** Aplicação transacional e desfazer dos arquivos gerenciados nos três perfis nativos revisados; pacotes/serviços permanecem fora do executor padrão.
 - `[~]` **P4** Matriz automatizada valida os oito presets em Arch/systemd e rejeita alvos incompatíveis; homologação manual em VM ainda pendente.
 
 ## Etapa 4 · Homologação e distribuição
