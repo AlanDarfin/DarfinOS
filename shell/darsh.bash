@@ -34,7 +34,12 @@ c() { builtin cd "$@" && command ls -F; }
 up() { local n="${1:-1}"; [[ "$n" =~ ^[0-9]{1,4}$ ]] || { printf 'up: use um número inteiro entre 0 e 9999.\n' >&2; return 2; }; n=$((10#$n)); while (( n > 0 )); do builtin cd .. || return; n=$((n - 1)); done; }
 dweb() {
   [[ $# -le 1 ]] || { printf 'Uso: dweb [URL]\n' >&2; return 2; }
-  local target="${1:-https://example.org}"
+  local target="${1:-https://example.org}" authority
+  case "$target" in http://*|https://*) ;; *) printf 'dweb: somente URLs HTTP ou HTTPS são aceitas.\n' >&2; return 2 ;; esac
+  authority="${target#*://}"; authority="${authority%%[/?#]*}"
+  [[ -n "$authority" && "$authority" != *@* && "$target" != *[[:space:]]* && ${#target} -le 2048 ]] || {
+    printf 'dweb: URL inválida, com credenciais ou acima de 2048 caracteres.\n' >&2; return 2;
+  }
   if command -v browsh >/dev/null 2>&1 && command -v firefox >/dev/null 2>&1; then command browsh --startup-url "$target"
   elif command -v lynx >/dev/null 2>&1; then command lynx "$target"
   elif command -v w3m >/dev/null 2>&1; then command w3m "$target"
@@ -52,7 +57,7 @@ else
   alias lt='find . -maxdepth 2 -type d -print'
 fi
 dhelp() { printf "%s\n" "Darsh · mkcd/take DIR · up [N] · c DIR · ll/la/lt · dopen APP [args] · dweb [URL] · dfn update · dtools · exit"; }
-dtools() { local tool; for tool in starship fzf zoxide eza bat fd rg yazi nvim glow lazygit obsidian flatpak chafa browsh firefox; do if command -v "$tool" >/dev/null 2>&1; then printf "%-12s %s\n" "$tool" "ok"; else printf "%-12s %s\n" "$tool" "optional"; fi; done; }
+dtools() { local tool; for tool in starship fzf zoxide eza bat fd rg yazi nvim glow lazygit obsidian flatpak chafa browsh firefox lynx w3m; do if command -v "$tool" >/dev/null 2>&1; then printf "%-12s %s\n" "$tool" "ok"; else printf "%-12s %s\n" "$tool" "optional"; fi; done; }
 if [[ $DARSH_PROFILE == gruvbox ]]; then
   command -v eza >/dev/null 2>&1 && alias treeview="eza --tree --level=2"
   command -v bat >/dev/null 2>&1 && alias preview="bat --paging=never"
