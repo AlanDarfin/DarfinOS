@@ -4,6 +4,11 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · portable profiles (December 2026)
+
+- Merged portable profile schema v2 (per-distro targets, init/package manager, required packages, services, prerequisites) and the test adaptation.
+- New `internal/suite` complete read-only plan builder `PlanPortable` and CLI `darfinos native portable-plan PERFIL`: effective target selection, prerequisite checks, legible diff, round-trip every catalog entry. Roadmap P1/P2 done, P3 partial.
+
 ## 0.1.1 in preparation · experimental sudo opt-in (December 2026)
 
 - Added an explicit, disabled-by-default privileged route: `DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-plan|sudo-apply install|upgrade|remove ...`.

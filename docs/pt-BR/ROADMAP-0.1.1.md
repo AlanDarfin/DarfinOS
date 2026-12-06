@@ -40,9 +40,9 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 
 ## Etapa 3 · Perfis portáteis
 
-- `[ ]` **P1** Esquema versionado com pacotes, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro.
-- `[ ]` **P2** Import/export de planos completos com diff legível.
-- `[ ]` **P3** Aplicação e reversão transacionais de preset.
+- `[x]` **P1** Esquema v2 com pacotes, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro.
+- `[x]` **P2** Import/export de planos completos com diff legível; `darfinos native portable-plan PERFIL` gera plano efetivo somente leitura.
+- `[~]` **P3** Aplicação transacional de arquivos gerenciados com desfazer; pacotes/serviços usam o opt-in sudo experimental ou ficam fora.
 - `[ ]` **P4** Presets minimal/desktop/i3/retro/workstation/gaming/full/safe homologados em Arch.
 
 ## Etapa 4 · Homologação e distribuição
