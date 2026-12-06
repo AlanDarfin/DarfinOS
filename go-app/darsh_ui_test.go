@@ -91,3 +91,38 @@ func TestDarshEmbeddedRouteExists(t *testing.T) {
 		}
 	}
 }
+
+func TestDarshTerminalSanitizerKeepsSGRAndDropsHostControls(t *testing.T) {
+	var s terminalSanitizer
+	first := s.Write("safe\x1b]52;c;Zm9v")
+	if first != "safe" {
+		t.Fatalf("OSC payload leaked: %q", first)
+	}
+	second := s.Write("YmFy\x07done\x1b[31mred\x1b[2Jclear\x1b]8;;https://evil.invalid\x1b\\link")
+	want := "done\x1b[31mredclearlink"
+	if second != want {
+		t.Fatalf("sanitized output = %q, want %q", second, want)
+	}
+}
+
+func TestDarshTerminalSanitizerHandlesSplitSequences(t *testing.T) {
+	var s terminalSanitizer
+	if got := s.Write("prompt\x1b[3"); got != "prompt" {
+		t.Fatalf("first chunk = %q", got)
+	}
+	if got := s.Write("1mred\x1bPprivate"); got != "\x1b[31mred" {
+		t.Fatalf("second chunk = %q", got)
+	}
+	if got := s.Write("payload\x1b\\plain\x00text\r\n"); got != "plaintext\n" {
+		t.Fatalf("third chunk = %q", got)
+	}
+}
+
+func TestDarshTerminalSanitizerRejectsNonSGRCSI(t *testing.T) {
+	var s terminalSanitizer
+	got := s.Write("\x1b[?25lhidden\x1b[2Kvisible\x1b[38;2;255;180;0mcolor")
+	want := "hiddenvisible\x1b[38;2;255;180;0mcolor"
+	if got != want {
+		t.Fatalf("sanitized output = %q, want %q", got, want)
+	}
+}
