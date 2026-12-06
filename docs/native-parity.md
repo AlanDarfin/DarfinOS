@@ -9,7 +9,7 @@ As seções abaixo registram a auditoria original e continuam úteis como histó
 | Área | PR | Estado na base `96b3ec0` |
 | --- | --- | --- |
 | Painel de paridade/estado da suíte | #53 | Implementado na interface Go; leitura local, sem sudo |
-| Perfis portáteis (JSON versionado, diff, histórico) | #54 | Implementado como metadados revisáveis; não é instalação completa de máquina |
+| Perfis portáteis (JSON versionado, diff, histórico) | #54/#63 | Schema 2 com requisitos tipados por distro; metadados revisáveis, não é instalação completa de máquina |
 | Curadoria de TUIs e roadmap | #55 | Implementado; perfis Terminal Gruvbox e i3 Notebook com aplicação/reversão nativas |
 | Starship Gruvbox nativo | #56 | Implementado com prévia e desfazer |
 | i3 Notebook nativo (aplicar/recuperar grupos de arquivos) | #57 | Implementado; validação em monitor 720p físico pendente |
