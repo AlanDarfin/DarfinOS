@@ -45,6 +45,10 @@ def inventory():
     if env["guest"] or dist not in ("arch","cachyos","omarchy","artix","termux"):
         raise ValueError("Ambiente não homologado.")
     available,installed=suite.inventory(env)
+    # A manually installed release binary is usable even without a pacman record.
+    installed=set(installed)
+    if shutil.which("browsh"):
+        installed.add("browsh-bin")
     # Use exactly the native package candidates already filtered by Suite.
     return dist,available,installed
 
