@@ -4,6 +4,12 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · experimental sudo opt-in (December 2026)
+
+- Added an explicit, disabled-by-default privileged route: `DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-plan|sudo-apply install|upgrade|remove ...`.
+- Exact argv preview, typed `EXECUTAR` confirmation, fixed pacman commands without `-y`/`--noconfirm`, 15-minute deadline and Ctrl+C protection. Passwords stay in the native sudo prompt on a PTY; Go never reads them.
+- Risk disclosure added to CLI help, `docs/SEGURANCA.md` (EN/PT), `docs/transactions.md` and the roadmap. The libalpm/Polkit labs remain experimental; no VM homologation is claimed.
+
 ## 0.1.1 in preparation · controlled workspace writes (December 2026)
 
 - `internal/workspace` gained validated note previews and writes: allowlisted directories under HOME, no symlinks, no overwrite, 16 KiB limit and `0600` permissions. CLI requires `--apply`; Git remains read-only. Roadmap W5 complete.

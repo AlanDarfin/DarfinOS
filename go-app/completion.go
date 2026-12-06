@@ -8,7 +8,7 @@ const bashCompletion = `_darfinos_complete() {
   case "${COMP_WORDS[1]}" in
     darsh) words="start status install uninstall help --minimal --plain --no-history --confirm" ;;
     workspace) words="list search git obsidian help" ;;
-    packages) words="readiness authorize-capabilities review-authorized config search installed plan help" ;;
+    packages) words="readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help" ;;
     native) words="list platform plan apply history undo-plan undo export review-profile apply-profile" ;;
     update) words="check install rollback pause resume" ;;
     ui) words="theme layout icons background art" ;;
@@ -35,7 +35,7 @@ complete -F _darfinos_complete darfinos
 const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy'
 complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian help'
-complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan help'
+complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo export review-profile apply-profile'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons background art'
@@ -51,7 +51,7 @@ _darfinos() {
     case "$words[2]" in
       darsh) _values 'Darsh' start status install uninstall help --minimal --plain --no-history --confirm ;;
       workspace) _values 'Workspace' list search git obsidian help ;;
-      packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan help ;;
+      packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
       native) _values 'Native' list platform plan apply history undo-plan undo export review-profile apply-profile ;;
       update) _values 'action' check install rollback pause resume ;;
       ui) _values 'preference' theme layout icons background art nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;

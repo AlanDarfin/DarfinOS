@@ -97,6 +97,23 @@ Etapa 0 (docs + CI verde)
 - [ ] Documentação e changelogs consistentes com o código.
 - [ ] Release candidato gerado somente após os itens acima.
 
+## Mudança de política: sudo opt-in experimental
+
+A pedido do mantenedor, a 0.1.1 passa a ter uma rota privilegiada **experimental**, separada do motor libalpm/Polkit:
+
+```bash
+DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-plan install git curl
+DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-apply install git curl
+```
+
+- `[x]` Desligada por padrão; exige `DARFINOS_ALLOW_SUDO=1` e confirmação digitada `EXECUTAR`.
+- `[x]` Prévia do argv exato, sem `-y`/`--noconfirm`/`--nodeps`/`--force` e sem remoção recursiva.
+- `[x]` Autenticação no prompt nativo do sudo via PTY; nenhuma senha é lida, gravada ou enviada pelo Go.
+- `[x]` Avisos de risco e recuperação no CLI e em `docs/SEGURANCA.md` (EN/PT).
+- `[ ]` Homologação em VM descartável — obrigatória antes de qualquer uso em máquina principal (Etapa 4).
+
+A rota padrão continua somente leitura e os laboratórios DF/libalpm permanecem experimentais.
+
 ## Referências
 
 - [Auditoria de dezembro](AUDITORIA-2026-12.md)

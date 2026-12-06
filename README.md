@@ -73,6 +73,8 @@ DarfinOS currently describes **65 modular stages**, **eleven presets**, and **29
 
 Features are conditional. A module is not guaranteed to install every named program on all hardware or configurations.
 
+> **Experimental sudo opt-in:** the Go app can execute real `sudo pacman` commands only when `DARFINOS_ALLOW_SUDO=1` is set and the user types `EXECUTAR`. There is no automatic rollback and no VM homologation. Read [security and recovery](docs/SEGURANCA.md#experimental-sudo-opt-in-not-the-default) before enabling it. Without the opt-in, package operations remain read-only previews.
+
 ### My desktop choices
 
 - [SonicDE](https://sonicde.org/) is a KDE-derived desktop focused on X11, used as a primary design reference.

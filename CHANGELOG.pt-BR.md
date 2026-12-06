@@ -4,6 +4,12 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+## 0.1.1 em preparação · opt-in sudo experimental (dezembro 2026)
+
+- Adicionada rota privilegiada explícita e desligada por padrão: `DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-plan|sudo-apply install|upgrade|remove ...`.
+- Prévia do argv exato, confirmação digitada `EXECUTAR`, comandos fixos do pacman sem `-y`/`--noconfirm`, prazo de 15 min e Ctrl+C. A senha fica no prompt nativo do sudo na PTY; o Go nunca a lê.
+- Avisos de risco na ajuda da CLI, em `docs/SEGURANCA.md` (EN/PT), `docs/transactions.md` e no roadmap. Laboratórios libalpm/Polkit seguem experimentais; não há homologação em VM.
+
 ## 0.1.1 em preparação · escrita controlada no workspace (dezembro 2026)
 
 - `internal/workspace` agora tem prévia e escrita validada de notas: diretórios permitidos dentro do HOME, sem links simbólicos, sem sobrescrever, limite de 16 KiB e permissão `0600`. A CLI exige `--apply`; Git continua somente leitura. Roadmap W5 concluído.
