@@ -19,7 +19,7 @@ type darshRunner struct {
 	session *install.Session
 	profile string
 	output  []string
-	prompt  string
+	pending string
 	done    bool
 	err     error
 	width   int
@@ -64,13 +64,11 @@ func newDarshRunner(root string, profile string, w, h int, prefs uiPrefs) (darsh
 	ch := make(chan tea.Msg, 256)
 	session, err := install.Start(root, darshEnv(os.Environ(), profile, history), argv, install.Callbacks{
 		Output: func(p []byte) {
-			for _, line := range strings.Split(strings.TrimRight(string(p), "\r\n"), "\n") {
-				if line != "" {
-					select {
-					case ch <- darshOutputMsg{line: strings.TrimRight(line, "\r")}:
-					default:
-					}
-				}
+			select {
+			case ch <- darshOutputMsg{line: string(append([]byte(nil), p...))}:
+			default:
+				// Keep the PTY reader non-blocking if the UI is being resized or
+				// closed. The display is a bounded tail, not an audit log.
 			}
 		},
 	})
@@ -98,14 +96,77 @@ func (r darshRunner) next() tea.Cmd {
 	}
 }
 
+// splitPTYOutput preserves a partial final line between arbitrary PTY reads.
+// PTYs are byte streams; a read boundary has no relationship to a newline.
+func splitPTYOutput(pending string, chunk string) ([]string, string) {
+	combined := pending + chunk
+	parts := strings.Split(combined, "\n")
+	if len(parts) == 1 {
+		return nil, parts[0]
+	}
+	lines := parts[:len(parts)-1]
+	for i := range lines {
+		lines[i] = strings.TrimSuffix(lines[i], "\r")
+	}
+	return lines, parts[len(parts)-1]
+}
+
+// darshKeyBytes translates Bubble Tea keys into the byte sequences expected by
+// a normal interactive terminal. This keeps readline shortcuts and navigation
+// working instead of forwarding only printable characters.
+func darshKeyBytes(key tea.KeyMsg) ([]byte, bool) {
+	switch key.String() {
+	case "enter":
+		return []byte("\r"), true
+	case "backspace":
+		return []byte{0x7f}, true
+	case "tab":
+		return []byte("\t"), true
+	case "up":
+		return []byte("\x1b[A"), true
+	case "down":
+		return []byte("\x1b[B"), true
+	case "right":
+		return []byte("\x1b[C"), true
+	case "left":
+		return []byte("\x1b[D"), true
+	case "home", "ctrl+a":
+		return []byte{0x01}, true
+	case "end", "ctrl+e":
+		return []byte{0x05}, true
+	case "delete":
+		return []byte("\x1b[3~"), true
+	case "ctrl+d":
+		return []byte{0x04}, true
+	case "ctrl+u":
+		return []byte{0x15}, true
+	case "ctrl+w":
+		return []byte{0x17}, true
+	case "ctrl+l":
+		return []byte{0x0c}, true
+	case "ctrl+z":
+		return []byte{0x1a}, true
+	}
+	if key.Type == tea.KeyRunes {
+		return []byte(string(key.Runes)), true
+	}
+	return nil, false
+}
+
 func (r darshRunner) update(msg tea.Msg) (darshRunner, tea.Cmd, bool) {
 	switch v := msg.(type) {
 	case darshOutputMsg:
-		r.output = append(r.output, v.line)
+		lines, pending := splitPTYOutput(r.pending, v.line)
+		r.pending = pending
+		r.output = append(r.output, lines...)
 		if len(r.output) > 400 {
 			r.output = r.output[len(r.output)-400:]
 		}
 	case darshDoneMsg:
+		if r.pending != "" {
+			r.output = append(r.output, strings.TrimSuffix(r.pending, "\r"))
+			r.pending = ""
+		}
 		r.done = true
 		r.err = v.err
 		return r, nil, false
@@ -121,23 +182,12 @@ func (r darshRunner) update(msg tea.Msg) (darshRunner, tea.Cmd, bool) {
 			}
 			return r, nil, false
 		}
-		switch v.String() {
-		case "ctrl+c":
+		if v.String() == "ctrl+c" {
 			if r.session != nil {
 				_ = r.session.Signal(os.Interrupt)
 			}
-		case "backspace":
-			if r.session != nil {
-				_ = r.session.Feed([]byte("\x7f"))
-			}
-		case "enter":
-			if r.session != nil {
-				_ = r.session.Feed([]byte("\r"))
-			}
-		default:
-			if v.Type == tea.KeyRunes && r.session != nil {
-				_ = r.session.Feed([]byte(string(v.Runes)))
-			}
+		} else if data, ok := darshKeyBytes(v); ok && r.session != nil {
+			_ = r.session.Feed(data)
 		}
 	}
 	if !r.done {
@@ -152,7 +202,11 @@ func (r darshRunner) view() string {
 	var b strings.Builder
 	b.WriteString(p.title().Render(fit(r.prefs.iconPrefix("terminal")+"Darsh · "+r.profile, w)) + "\n")
 	limit := max(1, r.height-3)
-	for _, line := range r.output[len(r.output)-min(limit, len(r.output)):] {
+	lines := r.output
+	if r.pending != "" {
+		lines = append(append([]string(nil), lines...), r.pending)
+	}
+	for _, line := range lines[len(lines)-min(limit, len(lines)):] {
 		b.WriteString(fit(line, w) + "\n")
 	}
 	if r.done {
@@ -162,7 +216,7 @@ func (r darshRunner) view() string {
 			b.WriteString(p.title().Render(fit("Sessão encerrada. Esc voltar.", w)))
 		}
 	} else {
-		b.WriteString(p.muted().Render(fit("Terminal integrado · Ctrl+C interrompe · Esc só após sair", w)))
+		b.WriteString(p.muted().Render(fit("Enter executar · setas/readline · Ctrl+C interrompe · Ctrl+D encerra entrada · Esc após sair", w)))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
