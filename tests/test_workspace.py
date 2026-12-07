@@ -30,7 +30,9 @@ class WorkspaceTests(unittest.TestCase):
             self.assertIn("AUR",row["blocked"])
             self.assertIn("Firefox",row["blocked"])
     def test_darsh_dweb_rejects_non_web_and_credential_urls(self):
-        import os,re,tempfile
+        import os,re,shutil,tempfile
+        bash=shutil.which("bash")
+        self.assertIsNotNone(bash,"Bash is required for this shell integration test")
         source=Path(__file__).resolve().parents[1].joinpath("shell","darsh.bash").read_text()
         match=re.search(r"(?ms)^dweb\(\) \{.*?^\}",source)
         self.assertIsNotNone(match)
@@ -39,9 +41,9 @@ class WorkspaceTests(unittest.TestCase):
                 exe=Path(tmp,name)
                 exe.write_text("#!/bin/sh\nprintf 'BROWSH:%s\\n' \"$*\"\n")
                 exe.chmod(0o700)
-            env={**os.environ,"PATH":tmp}
+            env={**os.environ,"PATH":tmp+os.pathsep+os.environ.get("PATH","")}
             def run(url):
-                return subprocess.run(["bash","-c",match.group(0)+"\ndweb \"$1\"","darsh-test",url],
+                return subprocess.run([bash,"-c",match.group(0)+"\ndweb \"$1\"","darsh-test",url],
                                       capture_output=True,text=True,env=env)
             valid=run("https://example.org/path?q=1")
             self.assertEqual(valid.returncode,0,valid.stderr)
