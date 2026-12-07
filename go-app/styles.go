@@ -161,7 +161,7 @@ func nativeStyleUndoCatalog(root string) catalogMsg {
 func buildNativeStyleUndoPlan(service suite.Service, recordID string) planMsg {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	plan, err := service.UndoPlan(recordID)
+	plan, err := service.UndoPlan(ctx, recordID)
 	if err != nil {
 		return planMsg{err: err}
 	}
