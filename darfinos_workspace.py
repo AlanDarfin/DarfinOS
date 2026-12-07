@@ -24,6 +24,7 @@ TOOLS={
  "tmux":("Tmux","Multiplexador","tmux","tmux"),
  "monitor":("Btop","CPU, memória, processos","btop","btop"),
  "web":("Lynx","Navegação textual; não substitui todo navegador moderno","lynx","lynx"),
+ "browsh":("Browsh","Navegador interativo no terminal; requer Firefox e instalação opcional (AUR/manual)","browsh",None),
  "rss":("Newsboat","Leitor RSS","newsboat","newsboat"),
  "calendar":("Calcurse","Agenda local","calcurse","calcurse"),
  "tasks":("Taskwarrior","Tarefas","task","taskwarrior"),
@@ -44,6 +45,10 @@ def inventory():
     if env["guest"] or dist not in ("arch","cachyos","omarchy","artix","termux"):
         raise ValueError("Ambiente não homologado.")
     available,installed=suite.inventory(env)
+    # A manually installed release binary is usable even without a pacman record.
+    installed=set(installed)
+    if shutil.which("browsh"):
+        installed.add("browsh")
     # Use exactly the native package candidates already filtered by Suite.
     return dist,available,installed
 
@@ -63,7 +68,12 @@ def catalog(kind, search=""):
     elif kind=="workspace":
         for key,(title,desc,desktop,mobile) in TOOLS.items():
             name=mobile if dist=="termux" else desktop
-            blocked="" if name and (name in available or name in installed) else "Indisponível nas fontes nativas."
+            if name and (name in available or name in installed):
+                blocked=""
+            elif key=="browsh":
+                blocked="Instalação manual/AUR; requer Firefox e não é gerenciada pela suíte."
+            else:
+                blocked="Indisponível nas fontes nativas."
             steps.append({"id":key,"title":title,"description":desc,"group":"Terminal-first","packages":[name] if name else [],"blocked":blocked,"status":"installed" if name in installed else "blocked" if blocked else "not_detected"})
         note="Ferramentas opcionais; não remove desktop."
     else: raise ValueError("Categoria desconhecida.")

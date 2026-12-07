@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,21 +11,37 @@ import (
 type workspaceTool struct {
 	name string
 	file bool
+	url  bool
 }
 
 var workspaceTools = map[string]workspaceTool{
-	"gitui": {"gitui", false}, "lnav": {"lnav", true}, "jless": {"jless", true},
+	"gitui":  {name: "gitui"},
+	"lnav":   {name: "lnav", file: true},
+	"jless":  {name: "jless", file: true},
+	"browsh": {name: "browsh", url: true},
 }
 
 func workspaceToolCommand(args []string) (*exec.Cmd, error) {
 	if len(args) == 0 {
-		return nil, fmt.Errorf("use gitui, lnav ARQUIVO ou jless ARQUIVO")
+		return nil, fmt.Errorf("use gitui, lnav ARQUIVO, jless ARQUIVO ou browsh [URL]")
 	}
 	tool, ok := workspaceTools[args[0]]
-	if !ok || tool.file && len(args) != 2 || !tool.file && len(args) != 1 {
+	if !ok || tool.file && len(args) != 2 || tool.url && len(args) > 2 || !tool.file && !tool.url && len(args) != 1 {
 		return nil, fmt.Errorf("ferramenta ou argumentos não permitidos")
 	}
 	var argv []string
+	if tool.url && len(args) == 2 {
+		u, err := url.ParseRequestURI(args[1])
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || len(args[1]) > 2048 {
+			return nil, fmt.Errorf("URL inválida; use um endereço HTTP ou HTTPS sem credenciais")
+		}
+		argv = []string{"--startup-url", u.String()}
+	}
+	if tool.name == "browsh" {
+		if _, err := exec.LookPath("firefox"); err != nil {
+			return nil, fmt.Errorf("Browsh requer Firefox instalado e disponível no PATH")
+		}
+	}
 	if tool.file {
 		file, e := filepath.Abs(args[1])
 		if e != nil {

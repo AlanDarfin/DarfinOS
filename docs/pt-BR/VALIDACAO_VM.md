@@ -49,6 +49,24 @@ Restaurar snapshot ou criar nova VM antes das etapas mais arriscadas.
 - [ ] Documentar logs e versões efetivas para XLibre, SonicDE, Arch-Update e Topgrade.
 - [ ] Restaurar snapshot e verificar que o sistema anterior inicializa.
 
+## 4.1 Perfis portáveis e sudo experimental (Etapa 3/4)
+
+- [ ] `darfinos native portable-plan <perfil>` gera `schema:2`, alvo por distro correto, `prerequisites_met`, `diff` legível e `executable:false`.
+- [ ] Round-trip exportar→importar numa VM limpa preserva identidade do perfil e rejeita JSON adulterado.
+- [ ] Aplicação transacional de arquivos gerenciados é revisada e `undo` restaura o estado anterior; aplicação parcial é reportada honestamente.
+- [ ] Mudanças de pacote/serviço não são implícitas no plano. Com `DARFINOS_ALLOW_SUDO=1`, verifique `sudo-plan` com argv exato, `EXECUTAR`, nenhuma senha capturada e ausência de rollback automático.
+- [ ] Registrar evidência (VM, perfil, plano, log) antes de marcar P4/V-* como concluídos no `ROADMAP-0.1.1.md`.
+
+## 4.2 Terminal, Chafa, Browsh e atualização do app
+
+- [ ] Abrir o dashboard com Chafa instalado; verificar arte colorida sem ultrapassar a largura disponível.
+- [ ] Repetir sem Chafa e em terminal estreito/monocromático; confirmar fallback ASCII ou ocultação responsiva, sem sequências de controle inesperadas.
+- [ ] Abrir Browsh pelo menu e por `darfinos workspace tool browsh`; verificar detecção do Firefox, URL inicial e retorno ao dashboard.
+- [ ] Confirmar que Browsh ou Firefox ausente gera diagnóstico claro; nenhuma instalação AUR automática ocorre.
+- [ ] Testar `dweb` com HTTP/HTTPS, esquemas inválidos, URLs com credenciais e URLs longas; somente HTTP/HTTPS sem credenciais deve iniciar navegador.
+- [ ] Em instalação gerenciada descartável com chave de teste confiável, exercitar `darfinos update check`, `install`, `pause`, `resume` e `rollback`; verificar snapshot anterior e recusa de downgrade. Nunca usar chave privada de produção na VM.
+- [ ] Confirmar que instalações gerenciadas pelo pacman e instalações sem confiança provisionada recusam o atualizador sem modificar arquivos.
+
 ## 5. Critério para lançamento estável
 
 Somente publicar v0.1.0 após:

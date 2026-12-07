@@ -6,7 +6,6 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
-from datetime import datetime
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "DarfinOSInstallScript.sh"
@@ -148,11 +147,8 @@ def main(argv=None):
     recovery.add_argument("name")
     lab = sub.add_parser("labs-plan")
     lab.add_argument("ids", nargs="+")
-    for action in ("plan", "apply"):
-        sp = sub.add_parser(action)
-        sp.add_argument("ids", nargs="+")
-        if action == "apply":
-            sp.add_argument("--token", required=True)
+    plan_parser = sub.add_parser("plan")
+    plan_parser.add_argument("ids", nargs="+")
     args = p.parse_args(argv)
     try:
         if args.action.startswith("store-"):
@@ -177,21 +173,7 @@ def main(argv=None):
         elif args.action == "catalog":
             value = catalog()
         else:
-            value, cmd = plan(args.ids)
-            if args.action == "apply":
-                if value["token"] != args.token:
-                    raise ValueError("Plano mudou. Revise a seleção novamente.")
-                if not sys.stdin.isatty() or not sys.stdout.isatty():
-                    raise ValueError("Instalação exige terminal interativo.")
-                print("Etapas:", ", ".join(value["steps"]))
-                if input("Executar este plano (pode pedir sudo)? [s/N]: ").strip().lower() not in ("s", "sim"):
-                    return 1
-                checked, checked_cmd = plan(args.ids)
-                if checked["token"] != args.token or checked_cmd != cmd:
-                    raise ValueError("Plano mudou após confirmação.")
-                log = legacy.LOG_DIR / ("install-go-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".log")
-                journal, data = legacy.prepare_run(SCRIPT, value["steps"], log)
-                return legacy.stream_install_v4(cmd, value["steps"], log, journal, data)
+            value, _ = plan(args.ids)
         print(json.dumps(value, ensure_ascii=False))
         return 0
     except (OSError, ValueError, EOFError) as exc:

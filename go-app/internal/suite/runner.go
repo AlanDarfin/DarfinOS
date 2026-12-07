@@ -13,7 +13,7 @@ type Engine interface{Plan(context.Context,string)(Plan,error);UndoPlan(context.
 func (s Service) UndoPlan(ctx context.Context,id string)(Plan,error){
  r,e:=s.readRecord(id);if e!=nil{return Plan{},e}
  if r.Status!="success"&&r.Status!="committing"&&r.Status!="error"{return Plan{},fmt.Errorf("registro não permite recuperação")}
- platform:=s.Detect(ctx);if e=platform.HostEligible();e!=nil{return Plan{},e}
+ platform:=s.Detect(ctx);if r.Profile==ProfileID||r.Profile==WorkstationProfileID{e=platform.appearanceEligibleFor(r.Profile)}else{e=platform.HostEligible()};if e!=nil{return Plan{},e}
  if r.Profile==NotebookProfileID{return s.notebookUndo(platform,r)}
  actions,ok:=Profile(r.Profile);if !ok{return Plan{},fmt.Errorf("perfil de recuperação desconhecido")}
  target,e:=s.profileTarget(r.Profile);if e!=nil||target!=r.Target{return Plan{},fmt.Errorf("alvo de recuperação incompatível")}

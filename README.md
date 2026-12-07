@@ -33,7 +33,9 @@ darfinos
 
 The source installer requires Go 1.24+, Git, Bash, tar and Python 3. CI builds Linux and Android amd64/arm64 binaries, with GitHub/Sigstore provenance on main; the separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
 
-See [app commands, recommendations, packaging and recovery](docs/go-app.md), [native parity](docs/native-parity.md) and [experimental system helper homologation](docs/system-helper-homologation.md). Darsh and workspace now run natively; package operations on the host remain preview-only. The optional helper is not installed by the normal installer.
+The Go interface uses optional Chafa with an internal ASCII fallback. Workspace includes Browsh as an optional Firefox-backed terminal browser (manual/AUR installation), and Darsh adds navigation helpers plus `dweb`. Update only the app with `darfinos update`, or inspect first with `darfinos update check`; the authenticated updater does not update system packages.
+
+See [app commands, recommendations, packaging and recovery](docs/go-app.md), [native parity](docs/native-parity.md) and [experimental system helper homologation](docs/system-helper-homologation.md). Darsh and workspace now run natively; package operations on the host remain preview-only. The optional helper is not installed by the normal installer. Portable profiles use schema v2 with per-distribution prerequisites: `darfinos native portable-list` and `darfinos native portable-plan PROFILE` show the catalog and a read-only plan. Three native profiles support reviewed apply/undo of managed files; the other eleven remain preview-only. Portable plans never install packages or enable services. The embedded Darsh terminal filters hostile terminal controls while preserving UTF-8 text and SGR colors.
 
 ### Install or replace the user-local DarfinOS app
 
@@ -59,7 +61,7 @@ GitHub Markdown cannot detect a reader's browser locale or automatically render 
 
 ## What you can customize
 
-DarfinOS currently describes **65 modular stages**, **seven presets**, and **29 Labs entries** (28 upstream projects and the i3 Notebook bundle).
+DarfinOS currently describes **65 modular stages**, **eleven presets**, and **29 Labs entries** (28 upstream projects and the i3 Notebook bundle).
 
 | Area | Modules and examples |
 | --- | --- |
@@ -72,6 +74,8 @@ DarfinOS currently describes **65 modular stages**, **seven presets**, and **29 
 | DarfinOS Labs | 29 entries with optional installer stages and original project links |
 
 Features are conditional. A module is not guaranteed to install every named program on all hardware or configurations.
+
+> **Experimental sudo opt-in:** the Go app can execute real `sudo pacman` commands only when `DARFINOS_ALLOW_SUDO=1` is set and the user types `EXECUTAR`. There is no automatic rollback and no VM homologation. Read [security and recovery](docs/SEGURANCA.md#experimental-sudo-opt-in-not-the-default) before enabling it. Without the opt-in, package operations remain read-only previews.
 
 ### My desktop choices
 
@@ -136,16 +140,20 @@ The installer **requires** an explicit `--only`, `--skip` or `--all`. Running Ba
 
 See [module verification details](docs/MODULOS.md) and the [TUI guide](docs/TUI_V5.md).
 
-### Six built-in presets
+### Eleven built-in presets
 
 | Preset | Purpose |
 | --- | --- |
+| `termux` | Native Android/Termux terminal setup (no sudo, pacman or desktop) |
+| `cachyos` | CachyOS complements; preserves native mirrors, kernel and desktop |
+| `omarchy` | Complements for Omarchy/Hyprland without replacing its stack |
 | `minimal` | Foundation and essential tooling |
 | `desktop` | SonicDE and XLibre desktop |
 | `i3` | Alternative i3 + XLibre session without SonicDE |
 | `retro` | Xfce plus optional Chicago95 themes, icons, cursors and fonts |
 | `workstation` | Window Maker X11 and chezmoi for the optional Workstation 1995 style |
 | `gaming` | Desktop and gaming utilities |
+| `safe` | Conservative selection without high-impact or warning stages |
 | `full` | All conventional stages, including potentially destructive ones, excluding opt-in Labs stages |
 
 Use `python3 DarfinOSInstallScript-TUI.py --list-presets` to list them or `--compare-presets minimal gaming` to inspect the difference.

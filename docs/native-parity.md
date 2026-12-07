@@ -1,6 +1,24 @@
-# Matriz de paridade e auditoria — primeira fatia nativa
+# Matriz de paridade e auditoria — fatia nativa
 
-Data: 2026-12-04. Base: PR #34, `b86fee4cc9a0cb1a4de84341dbfd27394a67f856`. Main auditada: `2d43dacc8480a0e8a7ec63e490ca849a66d3d1fb`. Branch de trabalho: feat/go-native-vertical-slice. Não mesclar/publicar.
+**Base histórica:** 2026-12-04, PR #34 (`b86fee4c`), main `2d43dacc`. **Base de integração desta rodada:** PRs #58–60 em cadeia; PR #61 foi incorporado à branch base de #60; PR #65 reúne perfis portáteis, plano somente leitura e endurecimento do Darsh. A cadeia ainda aguarda merge em `main`.
+
+As seções abaixo registram a auditoria original e continuam úteis como histórico de decisões. PRs #20 e #25 **não** devem ser mesclados integralmente: apenas funções úteis são reconciliadas na base atual.
+
+## Matriz vigente (PRs #53–65 em cadeia)
+
+| Área | PR | Estado na base `96b3ec0` |
+| --- | --- | --- |
+| Painel de paridade/estado da suíte | #53 | Implementado na interface Go; leitura local, sem sudo |
+| Perfis portáteis (JSON versionado, diff, histórico) | #54/#65 | Schema 2 com targets por distro, plano somente leitura, importação estrita e revisão local; três perfis nativos aplicam/desfazem arquivos gerenciados, onze ficam em prévia; pacotes/serviços não são aplicados |
+| Curadoria de TUIs e roadmap | #55 | Implementado; perfis Terminal Gruvbox e i3 Notebook com aplicação/reversão nativas |
+| Starship Gruvbox nativo | #56 | Implementado com prévia e desfazer |
+| i3 Notebook nativo (aplicar/recuperar grupos de arquivos) | #57 | Implementado; validação em monitor 720p físico pendente |
+| Monitor de instalação e PTY em Go | #58/#59 | Implementado: eventos `STEP_*`/`PKG:*`/`PROMPT_*` no monitor e PTY com FD separado; executor Go com confirmação explícita (Etapa 1) |
+| Terminal embutido no Darsh | #60/#61/#65 | PTY Go, entrada de teclas, buffer limitado e filtro de saída OSC/DCS/CSI/C1; UTF-8 e SGR preservados; homologação física ainda pendente |
+| Execução privilegiada de pacotes com libalpm | — | Experimental, fora da 0.1.1 (Etapa 5) |
+| Homologação em VM e Android físico | — | Pendente (Etapa 4; ver [VALIDACAO_VM.md](VALIDACAO_VM.md)) |
+
+Não confundir "implementado no código" com "homologado". Critérios de aceite e dependências: [Roadmap 0.1.1](ROADMAP-0.1.1.md).
 
 ## Auditoria antes da implementação
 
@@ -17,22 +35,23 @@ Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqu
 
 | Fluxo | Backend atual / origem | Privilégio | Ambiente | Teste relacionado | Estado |
 |---|---|---|---|---|---|
-| i3-compacto | internal/suite + template bridge v1 | usuário | Arch/CachyOS com ferramentas; sem guest | runner_test, native_ui_test, test_native_bridge, native-preset CI | N, homologação VM pendente |
+| i3-compacto | internal/suite · template e executor Go | usuário | Arch/CachyOS com ferramentas; sem guest | runner_test, native_ui_test, test_native_bridge, native-preset CI | N, homologação VM pendente |
 | Seleção/presets, filtros, detalhes | catálogo legado v1 e modules.go | usuário | detecção histórica | test_manifest_presets, test_go_bridge, presets_test | L |
 | Plano de módulos, dependências, auditoria | Bash/legacy State | usuário (prévia) | política por ID | test_frontend, test_manifest_presets, test_distribution | L, mutação B |
 | Execução, prompts, sudo, recuperação de módulos | stream_install_v4 / Bash | usuário + sudo | política por ID | test_bash_protocol, test_frontend | B; PTY específico ainda não homologado |
 | Indie apps, AUR, workflows, tweaks | darfinos_indie / indie_workflow / indie_tweaks | usuário + sudo conforme ação | Arch-based e subset Termux | test_indie, test_indie_workflow, test_indie_tweaks | L/B |
 | Desktop e perfis de sistema | darfinos_suite | sudo pacote/serviço | host; Omarchy preservado; Artix exige init | test_arch_suite, test_go_catalog | L/B |
+| Inventário de serviços | catálogo, inspeção e plano start/stop somente leitura em Go | usuário; sem start/stop/enable | Arch/CachyOS/Omarchy/Artix; guest/mobile bloqueados | services_test, test_go_catalog | N catálogo/inspeção/plano; B mutação |
 | Recomendações, multilib e ajustes | darfinos_recommended | usuário/sudo | política histórica | test_recommended | L/B |
-| Perfis de desempenho / GameMode | darfinos_profiles | usuário/sudo pacote | host/subset mobile | test_profiles_go | L/B |
-| Temas terminal/Notebook/Gruvbox/GTK/Qt | darfinos_control style_* | usuário, alguns pré-requisitos pacote | conforme perfil | test_customization, test_global_appearance, test_i3_notebook* | L/B exceto i3-compacto |
+| Perfis de desempenho / GameMode | catálogo e resolução de pacotes dos perfis em Go; status/GameMode/energia legados | usuário; sem alteração de energia ou instalação | prévia Go em host Arch/CachyOS; guest/mobile/Artix/Omarchy bloqueados | performance_test, test_profiles_go | N catálogo/plano somente leitura; L status/GameMode/energia; B instalação e alterações |
+| Aparência i3-compacto, Terminal Gruvbox · Starship, i3 Notebook e Workstation 1995 | `internal/suite` + `go-app/styles.go` | usuário, sem sudo | host Arch/CachyOS; dependências específicas por perfil | `runner_test`, `starship_test`, `workstation_test`, `notebook_test`, `styles_test.go`, Go frontend CI | N: renderização, prévia, aplicação atômica, backup privado, histórico e desfazer com detecção de divergência; Notebook revisa cada arquivo do conjunto |\n| Terminal completo/Fish/Fastfetch, SonicDE Kvantum (renderizador Go em testes), GTK/Qt/Adwaita Yellow e Gruvbox Dark | `darfinos_control style_*` (legado) + `internal/suite/kvantum.go` | usuário, sem sudo | Kvantum/KvDark instalado para renderização | `kvantum_test.go` e testes Python legados | L: SonicDE ainda não está ligado ao catálogo/aplicador transacional; renderer Go puro já testa preservação INI e SVG |
 | Auditoria/diagnóstico/manutenção | darfinos_control / TUI | usuário para leitura; sudo para manutenção | host/Termux conforme ação | test_control_center, test_termux_status | L/B |
 | Topgrade e atualização de pacotes | Bash/legacy launch_topgrade | sudo conforme etapa | host | test_control_center, test_bash_protocol | B; transação integral futura |
 | Histórico de execução legado | runMonitor / journal Python | usuário | local | runs_test | L |
 | Histórico e recuperação nativos | internal/suite | usuário | mesma política do preset | runner_test | N |
 | Repositórios e workspace | darfinos_workspace / Suite inventory | usuário para leitura; sudo para pacote | host/subset mobile | test_workspace | L/B |
 | Obsidian CLI | darfinos_workspace | usuário | desktop registrado | test_workspace (bloqueio mobile) | status/help L; escrita B |
-| Darsh | shell/darsh.bash | usuário | perfil opt-in | bash -n | CLI explícito; menu B, desinstalação pendente |
+| Darsh | shell/darsh.bash + PTY Go | usuário | perfil opt-in | bash -n, go test | CLI e terminal embutido Go; saída filtrada contra controles hostis e UTF-8 preservado |
 | Termux mobile-home/X11/PRoot/config | darfinos_mobile / Suite / termux.sh | usuário Android | auxiliar, sem host Arch | test_termux, test_mobile_home, test_mobile_x11 | L/B; Android físico pendente |
 | Bootstrap/atualização do app | darfinos_update / installer | usuário | snapshots gerenciados | test_go_update | preservado, startup exige opt-in DARFINOS_AUTO_UPDATE=1 |
 | Integrações desktop/completion | darfinos_integration | usuário | desktop/shell | go frontend / completion | consulta preservada; instalação B |
@@ -208,7 +227,7 @@ Mapeamento dos símbolos de nível superior de DarfinOSInstallScript-TUI.py. As 
 
 ## Fluxo e próxima fatia
 
-Detectar → Planejar (sem escrita persistente) → Revisar → Revalidar → Executar (backup + commit atômico) → Verificar hash → Registrar. Recuperação é um novo plano. Cancelamento aceito antes de commit; não mata escrita em curso. Históricos contêm hashes e eventos sem conteúdo de configuração; backup separado, privado. Sem transação pacman. Não há PTY embutido nesta fatia, portanto qualquer ação que depende dele está B. A próxima fatia é o planejador nativo de pacotes com origem/dependências/conflitos, lock exclusivo e instalação integral revisável; só liberar depois de validação em VM Arch/CachyOS. Não marcar Artix, Omarchy, PRoot ou Termux como homologados.
+Detectar → Planejar (sem escrita persistente) → Revisar → Revalidar → Executar (backup + commit atômico) → Verificar hash → Registrar. Recuperação é um novo plano. Cancelamento aceito antes de commit; não mata escrita em curso. Históricos contêm hashes e eventos sem conteúdo de configuração; backup separado, privado. Sem transação pacman. Na revisão histórica desta fatia não havia PTY embutido. Status atual: terminal Darsh foi integrado em Go (#60/#61) e a saída foi endurecida em #65. A próxima frente é homologação manual em VM; não marcar Artix, Omarchy, PRoot ou Termux como homologados.
 
 ## Evidência de execução intermediária
 
@@ -262,7 +281,7 @@ Implementado na branch independente de X11, base #48 fb74eb6: sessão de revalid
 
 ## Darsh — etapa independente
 
-Base #44 2e1b703a integralmente aprovada; motor transacional congelado, execução de host ainda bloqueada. Darsh: lançamento nativo Go, status e perfis, launcher opt-in e remoção protegida, histórico privado. Workspace e PTY embutido ainda pendentes. Não mesclar/publicar.
+Registro histórico da etapa inicial. Status atual: Darsh tem terminal embutido Go via PRs #60/#61, com filtro de controles de saída incorporado no PR #65. Workspace e PTY não devem mais ser descritos como pendentes na matriz vigente. Homologação física/VM permanece pendente.
 
 ## Darsh / workspace — fatia de navegação
 
@@ -307,12 +326,12 @@ Chezmoi deixou de ser obrigatório para renderizar os templates internos de cor 
 
 ## Roadmap pós-0.1.1 — quatro frentes
 
-1. **Perfis portáveis (archinstall):** perfil declarativo versionado, exportar sem segredos, importar e recalcular revisão local. Primeira fatia: i3-compacto, sem particionamento, bootloader, ISO ou instalação automática de dependências. Próximo: outros presets com pacotes, serviços e arquivos por ações tipadas, sem comandos arbitrários.
+1. **Perfis portáveis (archinstall):** schema 2 com targets tipados por distribuição, gerenciador de pacotes, init, pacotes, dependências e serviços; arquivos relativos, preferências e ações nativas identificadas, sem segredos. `portable-plan` gera revisão local somente leitura; três perfis nativos aplicam/desfazem arquivos gerenciados e onze presets permanecem apenas catálogo/prévia. Sem particionamento, bootloader, ISO, comandos arbitrários ou instalação automática de pacotes/serviços.
 2. **Recomendações explicáveis (LinuxToys):** ampliar recommended existente com detectado → sugestão → efeito → reversão; notebook, jogos, escrita e desenvolvimento; nativo primeiro, Flathub identificado, AUR opt-in separado. Não importar scripts multi-distro.
 3. **Desempenho por sessão (CachyOS):** inventário real energia/kernel/sched-ext/zram/zswap; sessão temporária de jogos com restauração verificável; kernel somente diagnóstico inicialmente. Não forçar tuning global nem instalar kernel CachyOS em Arch.
 4. **Manutenção e recuperação (Omarchy):** diffs, atualização e restauração seletiva de arquivos gerenciados; snapshots apenas se mecanismo compatível e configurado. Respeitar atualizador e temas Omarchy. Não prometer recuperação de HOME pelo snapshot do sistema.
 
-Base #53 7de29c4 (CI gráfico aprovado); branch separada pós-0.1.1, sem merge/publicação. Primeira fatia: contrato PortableSchema 1, lista fechada de metadados i3-compacto, pré-requisitos informativos; CLI e TUI export/import/review usando engine nativo e token local. CI novo pendente. Execução não privilegiada de um arquivo do usuário somente; XDG_CONFIG_HOME não padrão segue bloqueado por política existente. Referências: https://archinstall.archlinux.page/installing/guided.html, https://github.com/psygreg/linuxtoys, https://wiki.cachyos.org/configuration/gaming/, https://learn.omacom.io/2/the-omarchy-manual/101/system-snapshots.
+Base #53 7de29c4 (CI gráfico aprovado); evolução pós-0.1.1 em PR #65, ainda sem merge/publicação. `PortableSchema 2` usa lista fechada de metadados por distro; importação rejeita campos desconhecidos, duplicatas inclusive em targets aninhados, nulos e divergências do catálogo. CLI/TUI export/import/review recalculam compatibilidade, init, dependências, hashes e token no destino. O plano nunca é executável e não autoriza instalação de pacotes ou ativação de serviços. Execução não privilegiada dos arquivos gerenciados continua restrita aos três perfis nativos revisados; XDG_CONFIG_HOME não padrão segue bloqueado por política existente. Referências: https://archinstall.archlinux.page/installing/guided.html, https://github.com/psygreg/linuxtoys, https://wiki.cachyos.org/configuration/gaming/, https://learn.omacom.io/2/the-omarchy-manual/101/system-snapshots.
 
 ## Continuação do roadmap · fila de revisão
 
@@ -320,7 +339,7 @@ Auditoria de base: #53 no SHA `7de29c4` e #54 no SHA `68b1e50`, cada um com 11 w
 
 | Frente | Entrega nesta branch | Limite que não deve virar promessa |
 |---|---|---|
-| 1 · Perfis | i3-compacto + 11 presets canônicos exportáveis; importação estrita; revisão dos presets recalculada no catálogo local | i3-compacto continua sendo o único preset portátil que aplica nativamente; outros não produzem token de execução |
+| 1 · Perfis | Schema 2, targets por distro, plano somente leitura, validação estrita e matriz Arch/systemd para oito presets | Três perfis nativos aplicam/desfazem arquivos gerenciados; onze presets continuam apenas prévia; homologação manual em VM pendente |
 | 2 · Recomendações | evidência, efeito, origem e recuperação; seleções opcionais de notebook, escrita, Git/desenvolvimento e diagnóstico de jogos | nenhuma seleção automática, AUR não é habilitado e a UI de pacotes continua em prévia |
 | 3 · Desempenho | diagnóstico de kernel/energia/sched-ext/zram/zswap e CLI opt-in para GameMode/perfil temporário do daemon existente | sem tuning global; ponta a ponta com GameMode e daemon da sessão ainda precisa de homologação em host |
 | 4 · Recuperação | diff e restauração de um arquivo do journal quando independente; inventário de snapshots e indicação de Snapper raiz já configurado quando acessível | os bundles mantêm restauração conjunta; sem criar snapshots nem prometer rollback de HOME ou portabilidade entre Btrfs/LVM |
@@ -337,7 +356,7 @@ O perfil valida o TOML empacotado sem executar módulos do prompt. O alvo é som
 no Arch/CachyOS; não instala pacotes, não inicializa Starship no shell, não toca
 em Fish, Bash ou i3 e recusa destinos XDG alternativos e links simbólicos.
 O histórico conserva o perfil original para restaurar o arquivo correto.
-Há 13 perfis exportáveis; dois são aplicáveis, os 11 restantes continuam
+Há 14 perfis exportáveis; três são aplicáveis, os 11 restantes continuam
 somente revisão. Homologação em VM e liberação de módulos privilegiados continuam pendentes.
 
 ### Terceiro preset executável: i3 Notebook (arquivos locais)

@@ -2,7 +2,7 @@
 
 **[🇺🇸 English (default)](../README.md) · 🇧🇷 Português (Brasil)**
 
-O DarfinOS é um projeto de personalização e pós-instalação do Arch Linux com **65 etapas**, **sete presets** e um catálogo de **29 entradas no Labs**. Não é uma distribuição com ISO própria.
+O DarfinOS é um projeto de personalização e pós-instalação do Arch Linux com **65 etapas**, **onze presets** e um catálogo de **29 entradas no Labs**. Não é uma distribuição com ISO própria.
 
 Leia o [README completo em português](../../README.pt-BR.md) e os guias:
 
@@ -14,6 +14,10 @@ Leia o [README completo em português](../../README.pt-BR.md) e os guias:
 - [Validação em máquina virtual](VALIDACAO_VM.md).
 - [Testes e qualidade](TESTES.md).
 - [Lançamentos e candidatos](LANCAMENTO.md).
+- [Compatibilidade entre distribuições](DISTRIBUTIONS.md).
+- [OpenMono](OPENMONO.md), tipografia da suíte.
+- [Termux](TERMUX.md), perfil nativo para Android.
+- [Roadmap da 0.1.1](ROADMAP-0.1.1.md), tarefas e critérios de aceite.
 
 ## Antes de instalar
 

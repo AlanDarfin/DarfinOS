@@ -34,6 +34,27 @@ Ao abrir uma issue, inclua distribuição, terminal, opções selecionadas e men
 [Reportar um problema](https://github.com/AlanDarfin/DarfinOS/issues) · [Voltar ao README](../../README.pt-BR.md)
 
 
+## Opt-in sudo experimental (não é o padrão)
+
+O app Go tem uma rota privilegiada **experimental** e **desligada por padrão**. Ela só fica disponível quando o usuário define `DARFINOS_ALLOW_SUDO=1`. É separada dos laboratórios libalpm/Polkit, que continuam somente leitura, e o DarfinOS **nunca lê senha**.
+
+```bash
+DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-plan install git curl
+DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-apply install git curl
+```
+
+`sudo-plan` apenas mostra o argv exato, os riscos e a recuperação. `sudo-apply` mostra o mesmo e exige digitar `EXECUTAR` antes de agir. A autenticação acontece no **prompt nativo do sudo** no terminal; nada é capturado, gravado ou repassado pelo app. Os comandos são fixos (`sudo pacman -S --needed …`, `sudo pacman -Syu`, `sudo pacman -R …`), validados por padrão de nome de pacote e nunca usam `-y`, `--noconfirm`, `--nodeps`, `--force` ou remoção recursiva. Há prazo de 15 minutos e interrupção por Ctrl+C.
+
+**Riscos que você aceita ao usar esta rota:**
+
+- `sudo` executa como root. Um alvo errado, mirror quebrado ou download interrompido pode deixar o banco de pacotes inconsistente.
+- O Pacman pode instalar, substituir ou remover mais pacotes que o esperado ao resolver dependências. A remoção aqui é sem cascata, mas provedores ainda podem mudar.
+- **Não há rollback automático.** Uma transação falha ou interrompida pode exigir recuperação manual; só um snapshot de filesystem oferece desfazer confiável.
+- Repositórios de terceiros e AUR executam código como root durante scripts de instalação. Inspecione antes.
+- A rota **não foi homologada em VM real** e não tem garantia de canal estável. Não use em máquina principal sem recuperação testada.
+
+Sem opt-in explícito, todo comando de pacote continua como prévia somente leitura, como antes.
+
 ## Perfis portáteis e backup de configurações (Control Center)
 
 O módulo `darfinos_control.py` não usa sudo e não altera pacotes.

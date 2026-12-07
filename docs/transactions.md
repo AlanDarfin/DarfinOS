@@ -7,6 +7,10 @@ Preview somente leitura → autenticação nativa futura → prepare com lock li
 ## Privilégios
 Escolha proposta: polkit/pkexec com agente nativo existente e helper compilado, instalado pelo administrador em /usr/lib/darfinos/transaction-worker, root:root, diretórios sem escrita por usuário. Nunca elevar código do snapshot HOME, Python, shell ou executável indicado pela UI. Preflight apenas inspeciona caminhos fixos; não autentica. Sem política instalada, sem autorização persistente. O futuro worker precisa revalidar ID e versão, configuração completa (incluindo opções, assinaturas, mirrors, hooks, IgnorePkg, cache, arquitetura), identidade do solicitante, revisão final e lock próprio. Preparação e commit devem usar a mesma sessão libalpm. Se agente gráfico não existe, bloquear até homologar um agente textual nativo sem captura de senha. Não implementar prompt sudo próprio. Não liberar a instalação do helper por autoatualizador de usuário.
 
+### Rota sudo experimental (decisão posterior do mantenedor)
+
+Fora do contrato acima, o mantenedor habilitou uma rota **experimental e opt-in** em `internal/privileged`: `DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-plan|sudo-apply ...`. Ela **não** substitui o worker libalpm, não altera DF1–DF4 e não autoriza o helper de produção. Executa apenas argv fixo de `sudo pacman`, com prévia, confirmação digitada `EXECUTAR`, prazo de 15 min e senha deixada no prompt nativo do sudo (o Go nunca a lê). Regras, riscos e recuperação: [SEGURANCA.md](SEGURANCA.md#experimental-sudo-opt-in-not-the-default). Continua sem homologação em VM e sem rollback automático.
+
 ## Laboratório
 tests/native-alpm/prepare_probe.c compila e usa alpm_trans_init, alpm_remove_pkg, alpm_trans_prepare, alpm_trans_get_add/remove e alpm_trans_release, em cópia temporária da base local e como usuário comum. Não tem chamada de commit, não registra repositórios, não roda scripts nem instala helper. Testa lista exata e lock real, inclusive lock preexistente; compara hashes do host descartável e do laboratório. Não confundir com uma transação de host, integração do worker ou validação em VM.
 

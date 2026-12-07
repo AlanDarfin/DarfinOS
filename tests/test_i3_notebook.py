@@ -68,6 +68,13 @@ class I3NotebookTests(unittest.TestCase):
     def test_rofi_routes_flatpak_and_user_desktop_overrides_through_scoped_helper(self):
         helper = self.installed_entry.with_name("flatpak.py")
         helper.write_bytes((ROOT / "themes/i3-notebook/flatpak.py").read_bytes())
+        # Keep the refresh triggered by `apps` hermetic: without local themes,
+        # flatpak.py falls back to the host's /usr/share/icons and may copy
+        # hundreds of MB into the temporary HOME (timeout in CI).
+        for name in ("Papirus-Yellow", "Papirus-Dark", "Papirus"):
+            theme = self.home / ".icons" / name
+            theme.mkdir(parents=True, exist_ok=True)
+            (theme / "index.theme").write_text(f"[Icon Theme]\nName={name}\n")
         self.stub("flatpak", 'exit 0')
         self.stub("rofi", 'printf "%s\\n" "$XDG_DATA_DIRS" "$@"')
         args = self.run_entry("apps").stdout.decode().splitlines()

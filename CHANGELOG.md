@@ -1,8 +1,70 @@
+## Unreleased
+
+- Added an automated Arch/systemd compatibility matrix for the eight portable presets, including rejection of distro-specific profiles on incompatible targets. Readiness now fails closed when init detection is missing or declared executable dependencies are absent.
+- Ported the performance-profile catalog and package-resolution previews to Go/Bubble Tea; `darfinos performance list|plan` now uses the native Go path on Arch/CachyOS. Installation, GameMode execution and energy-profile changes remain gated or on the legacy path.
+- Migrated compact i3, Terminal Gruvbox · Starship, i3 Notebook and Workstation 1995 appearance profiles to native Go rendering and the existing transactional suite engine: reviewed plans, atomic writes, private backups, hash verification, history and drift-aware undo. The full Fish/Fastfetch terminal preset and four appearance profiles remain available through the legacy backend until their renderers and transaction flows are ported.
+- Started the native Go renderer for SonicDE · Kvantum: updates only managed `kdeglobals` and Kvantum selector keys, preserves unrelated settings, and copies the upstream KvDark SVG unchanged. It is not yet connected to the catalog or transactional applier.
+- Hardened portable JSON import against duplicate keys inside nested distribution targets.
+- Hardened the embedded Darsh terminal output filter against raw/UTF-8 C1 controls while preserving split UTF-8 text.
+
+- Hardened Darsh `dweb` to reject non-HTTP(S), credential-bearing and oversized URLs before launching any browser; added Lynx/w3m to `dtools` diagnostics.
+- Added the optional Browsh workspace launcher with strict HTTP(S)-only URL validation and fixed arguments; documented its Firefox dependency and AUR/manual install boundary.
+- Added `darfinos update` as the concise authenticated app-update command; `update check` remains read-only. System package upgrades stay separate.
+- Improved Darsh navigation helpers (`up`, `ll`, `la`, `lt`, `dweb`) with Eza and browser fallbacks; expanded tool diagnostics and shell completions.
+- Documented the existing Chafa banner pipeline and ASCII fallback, plus update trust requirements and rollback behavior.
+
 # DarfinOS development history
 
 **🇺🇸 English (default) · [🇧🇷 Português (Brasil)](CHANGELOG.pt-BR.md)**
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
+
+## 0.1.1 in preparation · portable profiles (December 2026)
+
+- Merged portable profile schema v2 (per-distro targets, init/package manager, required packages, services, prerequisites) and the test adaptation.
+- New `internal/suite` complete read-only plan builder `PlanPortable` and CLI `darfinos native portable-plan PERFIL`: effective target selection, prerequisite checks, legible diff, profile revision and fixed native action IDs. Round-trip and nested duplicate-key rejection are tested.
+- Automated P4 Arch/systemd compatibility matrix covers eight presets and rejects distro-specific profiles on incompatible targets; manual VM acceptance remains pending.
+- Embedded Darsh terminal now filters raw and UTF-8 C1 controls while preserving split UTF-8 text and SGR colors. P3 transactional apply/review/recovery is implemented for the three native profiles; no privileged package installation is enabled.
+
+## 0.1.1 in preparation · experimental sudo opt-in (December 2026)
+
+- Added an explicit, disabled-by-default privileged route: `DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-plan|sudo-apply install|upgrade|remove ...`.
+- Exact argv preview, typed `EXECUTAR` confirmation, fixed pacman commands without `-y`/`--noconfirm`, 15-minute deadline and Ctrl+C protection. Passwords stay in the native sudo prompt on a PTY; Go never reads them.
+- Risk disclosure added to CLI help, `docs/SEGURANCA.md` (EN/PT), `docs/transactions.md` and the roadmap. The libalpm/Polkit labs remain experimental; no VM homologation is claimed.
+
+## 0.1.1 in preparation · controlled workspace writes (December 2026)
+
+- `internal/workspace` gained validated note previews and writes: allowlisted directories under HOME, no symlinks, no overwrite, 16 KiB limit and `0600` permissions. CLI requires `--apply`; Git remains read-only. Roadmap W5 complete.
+
+## 0.1.1 in preparation · embedded Darsh (December 2026)
+
+- Darsh now has a real embedded terminal in the Go UI (route `darsh-embedded` and key **S** on the Darsh status screen), reusing the Go PTY layer with private history and isolated environment.
+- PTY sessions forward terminal size; launcher install/uninstall and optional FZF/Zoxide fallback already covered by the existing PTY laboratory. Roadmap W1/W2/W4 complete.
+
+## 0.1.1 in preparation · Go executor (December 2026)
+
+- The Go module preview can now execute the reviewed legacy plan on a Go-owned PTY: **X** arms execution after the full review, **Enter** confirms, Ctrl+C signals the whole process group. No curses handoff and no continuous `tea.ExecProcess`.
+- The live monitor renders `STEP_*`, `PKG:*` and prompt events from the dedicated FD; roadmap G1/G3 are complete.
+
+## 0.1.1 in preparation · Go PTY layer (December 2026)
+
+- Added `internal/install/pty.go`: Linux PTY session with a dedicated event FD, process-group signals, terminal echo and a sudo-password detector that never reads passwords from the event stream.
+- Go test helper process verifies event ordering, prompt detection, stdin echo and exit; roadmap G2 marked done.
+
+## 0.1.1 in preparation · Go event contract (December 2026)
+
+- New `go-app/internal/install` package: versioned parser and reducer for the Bash protocol (`STEP_*`, `PKG:*`, `PROMPT_*`), preserving `STEP_ALREADY` and ignoring malformed lines.
+- The Go run monitor now renders live contract events alongside legacy journal replay; unknown lines cannot change state.
+- Closed the latent `darfinos_go_bridge.py apply → stream_install_v4` route; no normal Go path can open the old curses installer.
+- Roadmap G3/G4 marked done, G1 partial; PTY layer (G2) remains the next step.
+
+## 0.1.1 in preparation · consolidation (December 2026)
+
+- Added a single execution plan, [ROADMAP-0.1.1](docs/ROADMAP-0.1.1.md), with verifiable acceptance criteria, dependencies between stages and an explicit rule: no privileged package operations in 0.1.1.
+- Fixed the last offline failure: the Flatpak/Rofi test now uses temporary local icon themes instead of copying the host's Papirus set.
+- Corrected stage/preset counts across README, documentation index, testing and TUI guides (65 stages, 11 presets, 29 Labs) and completed the built-in preset tables.
+- Added Portuguese guides for distributions, OpenMono, Termux and the 0.1.1 roadmap; linked all new guides from both documentation indexes.
+- Reconciled stale documentation: native parity matrix marked as historical, Go app and December audit point to the current roadmap, and the X11 smoke note no longer claims a failure that CI has already fixed (real 720p hardware validation remains pending).
 
 ## DarfinOS Suite 0.1.0 (December 2026)
 

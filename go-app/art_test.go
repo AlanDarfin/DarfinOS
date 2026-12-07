@@ -11,4 +11,16 @@ func TestArtResponsive(t *testing.T){
  m.width=40;if m.showArt()||strings.Contains(m.View(),"▄"){t.Fatal("art in compact mode")}
 }
 
+func TestArtBackendStatusIsVisible(t *testing.T) {
+	m := model{width: 100, height: 24, grouped: true, section: -1, items: sectionRoutes(false), prefs: uiPrefs{Theme: "gruvbox"}}
+	next, _ := m.Update(artMsg{text: "▄", small: "▄", chafa: true})
+	if !strings.Contains(next.(model).contextPane(32), "CHAFA") {
+		t.Fatal("Chafa backend status should be visible in the context pane")
+	}
+	next, _ = m.Update(artMsg{text: "#", small: "#", chafa: false})
+	if !strings.Contains(next.(model).contextPane(32), "ASCII") {
+		t.Fatal("ASCII fallback status should be visible in the context pane")
+	}
+}
+
 func TestMissingChafa(t *testing.T){t.Setenv("PATH",t.TempDir());msg:=loadArt(".")();if msg.(artMsg).text!=""{t.Fatal("expected no-art fallback")}}
