@@ -44,8 +44,17 @@ func inspectService(ctx context.Context, p suite.Platform, item serviceDefinitio
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+	value := strings.TrimSpace(string(out))
+	// OpenRC returns a non-zero exit status for a stopped service; its status
+	// text is still authoritative and must not be reported as a query failure.
+	if strings.Contains(strings.ToLower(value), "stopped") {
+		return "Inativo"
+	}
+	if strings.Contains(value, "LoadState=not-found") {
+		return "Unidade ausente"
+	}
 	if err != nil {
-		message := strings.TrimSpace(string(out))
+		message := value
 		if len(message) > 180 {
 			message = message[:180]
 		}
@@ -53,10 +62,6 @@ func inspectService(ctx context.Context, p suite.Platform, item serviceDefinitio
 			message = err.Error()
 		}
 		return "Consulta indisponível: " + message
-	}
-	value := strings.TrimSpace(string(out))
-	if strings.Contains(value, "LoadState=not-found") {
-		return "Unidade ausente"
 	}
 	if strings.Contains(value, "ActiveState=active") || strings.Contains(strings.ToLower(value), "started") {
 		return "Ativo"
