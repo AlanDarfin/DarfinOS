@@ -23,7 +23,7 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 			ID: "arch", Arch: "amd64", Repositories: []string{"core", "extra"},
 			Tools: map[string]bool{
 				"pacman": true, "starship": true, "python3": true, "i3": true, "i3status": true, "dmenu_run": true,
-				"i3-sensible-terminal": true, "wmaker": true,
+				"i3-sensible-terminal": true, "wmaker": true, "polybar": true, "polybar-msg": true, "rofi": true, "dunst": true, "xterm": true, "i3status-rs": true, "xdotool": true, "feh": true,
 			},
 		}
 	}
@@ -49,10 +49,10 @@ func TestNativeStylesCatalogListsMigratedAndPendingProfiles(t *testing.T) {
 	for _, row := range c.Steps {
 		ready[row.ID] = row.Blocked == ""
 	}
-	if !ready[suite.ProfileID] || !ready[suite.StarshipProfileID] || !ready[suite.WorkstationProfileID] {
+	if !ready[suite.ProfileID] || !ready[suite.StarshipProfileID] || !ready[suite.NotebookProfileID] || !ready[suite.WorkstationProfileID] {
 		t.Fatalf("native profiles should be available: %+v", ready)
 	}
-	for _, id := range []string{"terminal", "sonicde-kvantum", "i3-notebook", "adwaita-yellow", "gruvbox-dark"} {
+	for _, id := range []string{"terminal", "sonicde-kvantum", "adwaita-yellow", "gruvbox-dark"} {
 		found := false
 		for _, row := range c.Steps {
 			if row.ID == id { found = true; if row.Status != "legacy" || row.Warning == "" || row.Blocked != "" { t.Fatalf("legacy fallback unavailable: %+v", row) } }
