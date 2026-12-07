@@ -1,0 +1,102 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"os/exec"
+	"strings"
+	"time"
+
+	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
+)
+
+type serviceDefinition struct {
+	id, title, packageName, systemdUnit, openRCName string
+}
+
+var darfinOSServices = []serviceDefinition{
+	{"bluetoothd", "Bluetooth", "bluez", "bluetooth.service", "bluetooth"},
+	{"cupsd", "Impressão (CUPS)", "cups", "cups.service", "cupsd"},
+	{"gdm", "GNOME Display Manager", "gdm", "gdm.service", "gdm"},
+	{"lightdm", "LightDM", "lightdm", "lightdm.service", "lightdm"},
+	{"networkmanager", "NetworkManager", "networkmanager", "NetworkManager.service", "NetworkManager"},
+	{"nginx", "Nginx", "nginx", "nginx.service", "nginx"},
+	{"sddm", "SDDM", "sddm", "sddm.service", "sddm"},
+	{"sshd", "OpenSSH", "openssh", "sshd.service", "sshd"},
+}
+
+type serviceInspector func(context.Context, suite.Platform, serviceDefinition) string
+
+func inspectService(ctx context.Context, p suite.Platform, item serviceDefinition) string {
+	var name string
+	var args []string
+	switch strings.ToLower(p.Init) {
+	case "systemd":
+		name, args = "systemctl", []string{"show", item.systemdUnit, "--property=LoadState,ActiveState,UnitFileState", "--no-pager"}
+	case "openrc":
+		name, args = "rc-service", []string{item.openRCName, "status"}
+	default:
+		return "Estado não consultado: init sem adaptador nativo"
+	}
+	if _, err := exec.LookPath(name); err != nil {
+		return "Estado não consultado: " + name + " ausente"
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+	if err != nil {
+		message := strings.TrimSpace(string(out))
+		if len(message) > 180 {
+			message = message[:180]
+		}
+		if message == "" {
+			message = err.Error()
+		}
+		return "Consulta indisponível: " + message
+	}
+	value := strings.TrimSpace(string(out))
+	if strings.Contains(value, "LoadState=not-found") {
+		return "Unidade ausente"
+	}
+	if strings.Contains(value, "ActiveState=active") || strings.Contains(strings.ToLower(value), "started") {
+		return "Ativo"
+	}
+	if strings.Contains(value, "ActiveState=inactive") || strings.Contains(strings.ToLower(value), "stopped") {
+		return "Inativo"
+	}
+	if value == "" {
+		return "Estado não informado"
+	}
+	if len(value) > 180 {
+		value = value[:180]
+	}
+	return value
+}
+
+func buildServiceCatalog(p suite.Platform, inspect serviceInspector) moduleCatalog {
+	c := moduleCatalog{Schema: 1, Distribution: p.ID, Note: "Inventário nativo somente leitura. Nenhum serviço é iniciado, parado ou habilitado."}
+	supported := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos" || p.ID == "omarchy" || p.ID == "artix")
+	for _, item := range darfinOSServices {
+		blocked := ""
+		if !supported {
+			blocked = "Serviços de host indisponíveis neste ambiente."
+		}
+		state := "Estado não consultado"
+		if blocked == "" {
+			state = inspect(context.Background(), p, item)
+		}
+		c.Steps = append(c.Steps, moduleStep{
+			ID: item.id, Title: item.title, Group: p.Init,
+			Description: fmt.Sprintf("Pacote: %s · Estado: %s", item.packageName, state),
+			Packages: []string{item.packageName}, Blocked: blocked, Status: "unknown",
+		})
+	}
+	return c
+}
+
+func nativeServicesCatalog() catalogMsg {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	p := suite.Detect(ctx)
+	return catalogMsg{catalog: buildServiceCatalog(p, inspectService)}
+}
