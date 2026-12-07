@@ -62,6 +62,20 @@ func buildPerformanceCatalog(p suite.Platform, installed, available map[string]b
 	return c
 }
 
+func performancePackageNames() []string {
+	seen := map[string]bool{}
+	var names []string
+	for _, profile := range nativePerformanceProfiles {
+		for _, name := range profile.packages {
+			if !seen[name] {
+				seen[name] = true
+				names = append(names, name)
+			}
+		}
+	}
+	return names
+}
+
 func nativePerformanceCatalog() catalogMsg {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
@@ -69,26 +83,16 @@ func nativePerformanceCatalog() catalogMsg {
 	if p.Guest || p.Mobile || (p.ID != "arch" && p.ID != "cachyos") {
 		return catalogMsg{catalog: buildPerformanceCatalog(p, nil, nil)}
 	}
+	availableEntries, installedVersions, err := packages.New().Lookup(ctx, performancePackageNames())
+	if err != nil {
+		return catalogMsg{err: fmt.Errorf("inventário dos perfis de desempenho: %w", err)}
+	}
 	installed, available := map[string]bool{}, map[string]bool{}
-	service := packages.New()
-	for _, profile := range nativePerformanceProfiles {
-		for _, name := range profile.packages {
-			if available[name] || installed[name] {
-				continue
-			}
-			result, err := service.Search(ctx, packages.Install, name)
-			if err != nil {
-				return catalogMsg{err: fmt.Errorf("inventário do perfil %s: %w", profile.id, err)}
-			}
-			for _, entry := range result.Entries {
-				if entry.Name == name {
-					available[name] = true
-					if entry.InstalledVersion != "" {
-						installed[name] = true
-					}
-				}
-			}
-		}
+	for name := range installedVersions {
+		installed[name] = true
+	}
+	for name := range availableEntries {
+		available[name] = true
 	}
 	return catalogMsg{catalog: buildPerformanceCatalog(p, installed, available)}
 }
@@ -115,26 +119,17 @@ func nativePerformancePlan(ids []string) planMsg {
 	}
 
 	service := packages.New()
+	available, installed, err := service.Lookup(ctx, selected.packages)
+	if err != nil {
+		return planMsg{err: fmt.Errorf("inventário do perfil %s: %w", selected.id, err)}
+	}
 	var targets, present, missing []string
 	for _, name := range selected.packages {
-		result, err := service.Search(ctx, packages.Install, name)
-		if err != nil {
-			return planMsg{err: fmt.Errorf("consulta de %s: %w", name, err)}
-		}
-		found := false
-		for _, entry := range result.Entries {
-			if entry.Name != name {
-				continue
-			}
-			found = true
-			if entry.InstalledVersion != "" {
-				present = append(present, name)
-			} else {
-				targets = append(targets, entry.ID)
-			}
-			break
-		}
-		if !found {
+		if installed[name] != "" {
+			present = append(present, name)
+		} else if entry, ok := available[name]; ok {
+			targets = append(targets, entry.ID)
+		} else {
 			missing = append(missing, name)
 		}
 	}
