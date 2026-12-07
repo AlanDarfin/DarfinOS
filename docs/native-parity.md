@@ -43,7 +43,7 @@ Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqu
 | Desktop e perfis de sistema | darfinos_suite | sudo pacote/serviço | host; Omarchy preservado; Artix exige init | test_arch_suite, test_go_catalog | L/B |
 | Inventário de serviços | catálogo, inspeção e plano start/stop somente leitura em Go | usuário; sem start/stop/enable | Arch/CachyOS/Omarchy/Artix; guest/mobile bloqueados | services_test, test_go_catalog | N catálogo/inspeção/plano; B mutação |
 | Recomendações, multilib e ajustes | darfinos_recommended | usuário/sudo | política histórica | test_recommended | L/B |
-| Perfis de desempenho / GameMode | darfinos_profiles | usuário/sudo pacote | host/subset mobile | test_profiles_go | L/B |
+| Perfis de desempenho / GameMode | catálogo e resolução de pacotes dos perfis em Go; status/GameMode/energia legados | usuário; sem alteração de energia ou instalação | prévia Go em host Arch/CachyOS; guest/mobile/Artix/Omarchy bloqueados | performance_test, test_profiles_go | N catálogo/plano somente leitura; L status/GameMode/energia; B instalação e alterações |
 | Temas terminal/Notebook/Gruvbox/GTK/Qt | darfinos_control style_* | usuário, alguns pré-requisitos pacote | conforme perfil | test_customization, test_global_appearance, test_i3_notebook* | L/B exceto i3-compacto |
 | Auditoria/diagnóstico/manutenção | darfinos_control / TUI | usuário para leitura; sudo para manutenção | host/Termux conforme ação | test_control_center, test_termux_status | L/B |
 | Topgrade e atualização de pacotes | Bash/legacy launch_topgrade | sudo conforme etapa | host | test_control_center, test_bash_protocol | B; transação integral futura |
