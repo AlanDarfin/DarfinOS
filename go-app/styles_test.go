@@ -78,3 +78,29 @@ func TestNativeStylePlanRejectsSymlinkAndInvalidSelection(t *testing.T) {
 		if got := buildNativeStylePlan(service, ids); got.err == nil { t.Fatalf("accepted selection %#v", ids) }
 	}
 }
+
+func TestNativeStyleUndoPlanUsesSuiteRecoveryToken(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("native runner requires regular user")
+	}
+	home := t.TempDir()
+	service := styleService(home)
+	plan := buildNativeStylePlan(service, []string{"i3-compacto"})
+	if plan.err != nil || plan.plan.NativeSuite == nil {
+		t.Fatalf("style plan: %+v", plan.err)
+	}
+	if err := service.Run(context.Background(), *plan.plan.NativeSuite, func(suite.Event) {}); err != nil {
+		t.Fatal(err)
+	}
+	history, err := service.History()
+	if err != nil || len(history) != 1 {
+		t.Fatalf("history: %+v, %v", history, err)
+	}
+	undo := buildNativeStyleUndoPlan(service, history[0].ID)
+	if undo.err != nil || undo.plan.NativeSuite == nil || undo.plan.Token == "" {
+		t.Fatalf("undo plan: %+v", undo.err)
+	}
+	if undo.plan.NativeSuite.UndoID != history[0].ID || undo.plan.Requested[0] != "native:"+history[0].ID {
+		t.Fatalf("wrong native undo target: %+v", undo.plan)
+	}
+}
