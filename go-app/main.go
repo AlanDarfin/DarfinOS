@@ -750,6 +750,9 @@ func run(args []string) int {
 		}
 		return 0
 	}
+	if len(args) > 1 && args[0] == "performance" && (args[1] == "list" || args[1] == "plan") {
+		return performanceCLI(args[1:])
+	}
 	if len(args) > 0 {
 		if !legacyCLIAllowed(args) {
 			fmt.Fprintln(os.Stderr, "Operação ainda indisponível no motor nativo; use darfinos native help.")
