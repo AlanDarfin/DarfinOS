@@ -11,6 +11,8 @@ import (
 
 func styleSuiteFixture(t *testing.T) suite.Service {
 	t.Helper()
+	// Tests use an isolated temporary HOME; do not inherit the runner or developer XDG target.
+	t.Setenv("XDG_CONFIG_HOME", "")
 	root := t.TempDir()
 	service, err := suite.New(root)
 	if err != nil {
