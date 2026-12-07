@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -143,6 +144,24 @@ func styleTarget(home, rel string) (string, error) {
 		if err != nil && !os.IsNotExist(err) { return "", err }
 	}
 	return path, nil
+}
+
+func nativeStylePlan(ids []string) planMsg {
+	ctx, cancel := context.WithTimeout(context.Background(), 3_000_000_000)
+	defer cancel()
+	platform := suite.Detect(ctx)
+	catalog := buildNativeStylesCatalog(platform)
+	if len(ids) != 1 {
+		return planMsg{err: fmt.Errorf("selecione exatamente um perfil de aparência")}
+	}
+	for _, row := range catalog.Steps {
+		if row.ID == ids[0] && row.Blocked != "" {
+			return planMsg{err: fmt.Errorf("%s", row.Blocked)}
+		}
+	}
+	home, err := os.UserHomeDir()
+	if err != nil { return planMsg{err: err} }
+	return buildNativeStylePlan(home, platform.ID, ids)
 }
 
 func buildNativeStylePlan(home, distro string, ids []string) planMsg {
