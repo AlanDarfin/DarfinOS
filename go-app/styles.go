@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -134,4 +133,3 @@ func previewLines(value string, limit int) string {
 	return strings.Join(lines, "\n")
 }
 
-var _ = os.ErrNotExist
