@@ -41,6 +41,7 @@ Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqu
 | Execução, prompts, sudo, recuperação de módulos | stream_install_v4 / Bash | usuário + sudo | política por ID | test_bash_protocol, test_frontend | B; PTY específico ainda não homologado |
 | Indie apps, AUR, workflows, tweaks | darfinos_indie / indie_workflow / indie_tweaks | usuário + sudo conforme ação | Arch-based e subset Termux | test_indie, test_indie_workflow, test_indie_tweaks | L/B |
 | Desktop e perfis de sistema | darfinos_suite | sudo pacote/serviço | host; Omarchy preservado; Artix exige init | test_arch_suite, test_go_catalog | L/B |
+| Inventário de serviços | catálogo e inspeção somente leitura em Go; plano legado somente leitura | usuário; sem start/stop/enable | Arch/CachyOS/Omarchy/Artix; guest/mobile bloqueados | services_test, test_go_catalog | N catálogo/inspeção; L plano; B mutação |
 | Recomendações, multilib e ajustes | darfinos_recommended | usuário/sudo | política histórica | test_recommended | L/B |
 | Perfis de desempenho / GameMode | darfinos_profiles | usuário/sudo pacote | host/subset mobile | test_profiles_go | L/B |
 | Temas terminal/Notebook/Gruvbox/GTK/Qt | darfinos_control style_* | usuário, alguns pré-requisitos pacote | conforme perfil | test_customization, test_global_appearance, test_i3_notebook* | L/B exceto i3-compacto |
