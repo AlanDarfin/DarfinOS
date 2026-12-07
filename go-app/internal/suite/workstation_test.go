@@ -95,3 +95,13 @@ func TestWindowMakerValidatorRejectsModifiedPayload(t *testing.T) {
 		t.Fatal("modified payload accepted")
 	}
 }
+
+func TestAppearanceDoesNotRequirePackageManager(t *testing.T) {
+	s := workstationFixture(t)
+	s.Detect = func(context.Context) Platform {
+		return Platform{ID: "arch", Tools: map[string]bool{"wmaker": true}}
+	}
+	if _, err := s.Plan(context.Background(), WorkstationProfileID); err != nil {
+		t.Fatalf("appearance plan should not require pacman or configured repositories: %v", err)
+	}
+}
