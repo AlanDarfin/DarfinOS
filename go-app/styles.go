@@ -31,11 +31,12 @@ func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 	}
 	hostOK := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos")
 	for _, item := range nativeStyleProfiles {
-		blocked, status := "", "available"
-		if !hostOK {
+		blocked, warning, status := "", "", "available"
+		native := item.target != ""
+		if native && !hostOK {
 			blocked = "Aparência nativa homologada somente em host Arch/CachyOS; guest e mobile permanecem bloqueados."
 		}
-		if blocked == "" {
+		if native && blocked == "" {
 			for _, dep := range item.dependencies {
 				if !p.Tools[dep] {
 					blocked = "Pré-requisito ausente: " + dep
@@ -46,13 +47,13 @@ func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 		if blocked != "" {
 			status = "blocked"
 		}
-		if item.target == "" && blocked == "" {
-			status = "preview-only"
-			blocked = "Renderizador deste perfil ainda não foi portado para Go."
+		if !native {
+			status = "legacy"
+			warning = "Este perfil permanece temporariamente no backend Python; a migração Go ainda não foi concluída."
 		}
 		c.Steps = append(c.Steps, moduleStep{
 			ID: item.id, Title: item.title, Description: item.description,
-			Group: "Aparência", Blocked: blocked, Status: status,
+			Group: "Aparência", Blocked: blocked, Warning: warning, Status: status,
 			Dependencies: item.dependencies,
 		})
 	}
@@ -63,6 +64,10 @@ func nativeStylesCatalog(root string) catalogMsg {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	return catalogMsg{catalog: buildNativeStylesCatalog(suite.Detect(ctx))}
+}
+
+func nativeStyleGoSupported(id string) bool {
+	return id == suite.ProfileID || id == suite.WorkstationProfileID
 }
 
 func nativeStylePlan(root string, ids []string) planMsg {
