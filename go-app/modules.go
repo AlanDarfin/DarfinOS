@@ -138,7 +138,7 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		if kind == "performance" {
 			return nativePerformancePlan(ids)
 		}
-		if kind == "styles" {
+		if kind == "styles" && len(ids) == 1 && nativeStyleGoSupported(ids[0]) {
 			return nativeStylePlan(root, ids)
 		}
 		var p modulePlan
