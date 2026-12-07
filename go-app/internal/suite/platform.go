@@ -44,9 +44,14 @@ func (p Platform) HostEligible() error {
 func (p Platform) Eligible() error {return p.eligibleFor(ProfileID)}
 func (p Platform) eligibleFor(id string) error {
  if e:=p.HostEligible();e!=nil{return e}
+ return p.actionDependencies(id)
+}
+func (p Platform) appearanceEligibleFor(id string) error {
+ if p.Guest||p.Mobile||(p.ID!="arch"&&p.ID!="cachyos"){return fmt.Errorf("aparência nativa disponível somente em host Arch/CachyOS")}
+ return p.actionDependencies(id)
+}
+func (p Platform) actionDependencies(id string) error {
  actions,ok:=Profile(id);if !ok{return fmt.Errorf("perfil indisponível")}
- for _,a:=range Catalog(){
-  if a.ID==actions[0]{for _,t:=range a.Dependencies{if !p.Tools[t]{return fmt.Errorf("pré-requisito ausente: %s",t)}};return nil}
- }
+ for _,a:=range Catalog(){if a.ID==actions[0]{for _,t:=range a.Dependencies{if !p.Tools[t]{return fmt.Errorf("pré-requisito ausente: %s",t)}};return nil}}
  return fmt.Errorf("ação indisponível")
 }
