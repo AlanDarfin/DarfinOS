@@ -2,6 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -104,4 +107,56 @@ func nativeServicesCatalog() catalogMsg {
 	defer cancel()
 	p := suite.Detect(ctx)
 	return catalogMsg{catalog: buildServiceCatalog(ctx, p, inspectService)}
+}
+
+func nativeServicePlan(ids []string) planMsg {
+	if len(ids) != 1 {
+		return planMsg{err: fmt.Errorf("selecione exatamente um serviço para revisar")}
+	}
+	var item *serviceDefinition
+	for i := range darfinOSServices {
+		if darfinOSServices[i].id == ids[0] {
+			item = &darfinOSServices[i]
+			break
+		}
+	}
+	if item == nil {
+		return planMsg{err: fmt.Errorf("serviço fora do catálogo nativo")}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	p := suite.Detect(ctx)
+	catalog := buildServiceCatalog(ctx, p, inspectService)
+	row := moduleStep{ID: item.id, Title: item.title}
+	for _, candidate := range catalog.Steps {
+		if candidate.ID == item.id {
+			row = candidate
+			break
+		}
+	}
+	commands := []string{}
+	switch strings.ToLower(p.Init) {
+	case "systemd":
+		commands = []string{"systemctl start " + item.systemdUnit, "systemctl stop " + item.systemdUnit}
+	case "openrc":
+		commands = []string{"rc-service " + item.openRCName + " start", "rc-service " + item.openRCName + " stop"}
+	}
+	denied := "Execução de serviços ainda não foi migrada para o executor Go; nenhum comando será executado."
+	if row.Blocked != "" {
+		denied = row.Blocked
+	}
+	plan := modulePlan{
+		Schema: 1, Distribution: p.ID, Requested: []string{item.id}, Steps: []string{item.id},
+		Commands: commands, Denied: denied,
+		Warnings: map[string]string{item.id: row.Description},
+		Packages: map[string][]string{item.id: []string{item.packageName}},
+		Note: "Plano nativo somente leitura. Start/stop aparecem como referência; não há execução nem autorização.",
+	}
+	payload, err := json.Marshal(plan)
+	if err != nil {
+		return planMsg{err: err}
+	}
+	sum := sha256.Sum256(payload)
+	plan.Token = hex.EncodeToString(sum[:])
+	return planMsg{plan: plan}
 }
