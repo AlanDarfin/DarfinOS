@@ -36,7 +36,7 @@ func inspectService(ctx context.Context, p suite.Platform, item serviceDefinitio
 	switch strings.ToLower(p.Init) {
 	case "systemd":
 		name, args = "systemctl", []string{"show", item.systemdUnit, "--property=LoadState,ActiveState,UnitFileState", "--no-pager"}
-	case "openrc":
+	case "openrc", "openrc-init":
 		name, args = "rc-service", []string{item.openRCName, "status"}
 	default:
 		return "Estado não consultado: init sem adaptador nativo"
