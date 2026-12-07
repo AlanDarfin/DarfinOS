@@ -40,13 +40,6 @@ func New(root string)(Service,error){
 }
 func hash(b []byte)string{h:=sha256.Sum256(b);return hex.EncodeToString(h[:])}
 func fingerprint(b []byte,exists bool)string{if !exists{return "absent"};return hash(b)}
-func template(ctx context.Context,root string)([]byte,error){
- type reply struct{Schema int; Action string; Operations []string; Content []byte}
- ctx,cancel:=context.WithTimeout(ctx,30*time.Second);defer cancel()
- read:=func(op string)(reply,error){var r reply;raw,e:=command(ctx,2*maxConfig,"python3",filepath.Join(root,"darfinos_native_bridge.py"),"--protocol","1",op);if e!=nil{return r,e};e=json.Unmarshal(raw,&r);if e!=nil||r.Schema!=1{return r,fmt.Errorf("protocolo incompatível")};return r,nil}
- cap,e:=read("capabilities");if e!=nil{return nil,e};if !slices.Contains(cap.Operations,"template.i3-compacto"){return nil,fmt.Errorf("capacidade indisponível")}
- r,e:=read("template.i3-compacto");if e!=nil{return nil,e};if r.Action!="template.i3-compacto"||len(r.Content)==0||len(r.Content)>maxConfig{return nil,fmt.Errorf("template inválido")};return r.Content,nil
-}
 func validateI3(ctx context.Context,body []byte)error{
  dir,e:=os.MkdirTemp("","darfinos-check-");if e!=nil{return e};defer os.RemoveAll(dir)
  path:=filepath.Join(dir,"config");if e=os.WriteFile(path,body,0600);e!=nil{return e}
@@ -58,7 +51,7 @@ func (s Service) profileTarget(id string)(string,error){
  if !filepath.IsAbs(s.Home){return "",fmt.Errorf("HOME inválido")}
  // Deliberately preserve the existing legacy preset's target. Do not silently
  // write a different XDG config or overwrite a symlink/dotfile manager.
- if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&filepath.Clean(x)!=filepath.Join(s.Home,".config"){return "",fmt.Errorf("XDG_CONFIG_HOME não padrão: perfil legado não homologado")}
+ if id==ProfileID||id==StarshipProfileID||id==NotebookProfileID { if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&filepath.Clean(x)!=filepath.Join(s.Home,".config"){return "",fmt.Errorf("XDG_CONFIG_HOME não padrão: perfil legado não homologado")} }
  switch id {
  case ProfileID:return filepath.Join(s.Home,".config","i3","config"),nil
  case StarshipProfileID:
