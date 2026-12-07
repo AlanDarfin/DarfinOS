@@ -65,6 +65,8 @@ func (s Service) profileTarget(id string)(string,error){
   target:=filepath.Join(s.Home,".config","starship.toml")
   if x:=os.Getenv("STARSHIP_CONFIG");x!=""&&filepath.Clean(x)!=target{return "",fmt.Errorf("STARSHIP_CONFIG personalizado; nenhuma configuração será substituída")}
   return target,nil
+ case WorkstationProfileID:
+  return filepath.Join(s.Home,"GNUstep","Library","WindowMaker","Styles","DarfinOS-1995.style"),nil
  default:return "",fmt.Errorf("perfil sem alvo conhecido")
  }
 }
@@ -86,6 +88,7 @@ func (s Service) Plan(ctx context.Context,id string)(Plan,error){
  load,validate:=s.Template,s.Validate
  risk:="substitui configuração i3; não recarrega sessão"
  if id==StarshipProfileID{load=s.starshipTemplate;validate=validateStarship;risk="altera somente starship.toml; não edita a inicialização do shell"}
+ if id==WorkstationProfileID{load=s.workstationTemplate;validate=validateWindowMaker;risk="altera somente o arquivo de estilo do Window Maker; não recarrega a sessão"}
  body,e:=load(ctx);if e!=nil{return Plan{},e}
  if e=validate(ctx,body);e!=nil{return Plan{},e}
  p:=Plan{Schema:1,Profile:id,Action:actions[0],Target:target,Origin:"preset "+id+" do repositório local",Risk:risk,Recovery:"backup privado; restauração revisada se o arquivo não divergir",Before:fingerprint(old,exists),After:hash(body),Platform:platform,Mode:mode,Content:body}
