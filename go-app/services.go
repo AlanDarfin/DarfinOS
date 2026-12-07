@@ -73,7 +73,7 @@ func inspectService(ctx context.Context, p suite.Platform, item serviceDefinitio
 	return value
 }
 
-func buildServiceCatalog(p suite.Platform, inspect serviceInspector) moduleCatalog {
+func buildServiceCatalog(ctx context.Context, p suite.Platform, inspect serviceInspector) moduleCatalog {
 	c := moduleCatalog{Schema: 1, Distribution: p.ID, Note: "Inventário nativo somente leitura. Nenhum serviço é iniciado, parado ou habilitado."}
 	supported := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos" || p.ID == "omarchy" || p.ID == "artix")
 	for _, item := range darfinOSServices {
@@ -83,7 +83,7 @@ func buildServiceCatalog(p suite.Platform, inspect serviceInspector) moduleCatal
 		}
 		state := "Estado não consultado"
 		if blocked == "" {
-			state = inspect(context.Background(), p, item)
+			state = inspect(ctx, p, item)
 		}
 		c.Steps = append(c.Steps, moduleStep{
 			ID: item.id, Title: item.title, Group: p.Init,
@@ -98,5 +98,5 @@ func nativeServicesCatalog() catalogMsg {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	p := suite.Detect(ctx)
-	return catalogMsg{catalog: buildServiceCatalog(p, inspectService)}
+	return catalogMsg{catalog: buildServiceCatalog(ctx, p, inspectService)}
 }
