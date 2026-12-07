@@ -2,6 +2,7 @@
 
 - Matriz automatizada P4 valida os oito presets em Arch/systemd e rejeita distribuições incompatíveis; a prontidão também falha de forma segura quando o init não é detectado ou dependências executáveis estão ausentes. Homologação manual em VM permanece pendente.
 - Catálogo e prévias de resolução dos perfis de desempenho migrados para Go/Bubble Tea; `darfinos performance list|plan` agora usa o caminho nativo em Arch/CachyOS. Instalação, execução via GameMode e alterações de energia continuam bloqueadas ou no caminho legado.
+- Primeira fatia nativa de aparência em Go: catálogo dos sete perfis e prévias somente leitura dos presets i3 compacto e Window Maker. Renderizadores ainda não portados e qualquer escrita permanecem bloqueados até a migração transacional.
 - O terminal embutido do Darsh filtra controles C1 crus e em UTF-8, preservando texto UTF-8 fragmentado e cores SGR.
 
 - Reforçado o `dweb` do Darsh: rejeita esquemas fora de HTTP/HTTPS, URLs com credenciais e endereços longos antes de abrir qualquer navegador; Lynx/w3m aparecem no diagnóstico `dtools`.
