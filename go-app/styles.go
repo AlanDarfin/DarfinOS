@@ -27,7 +27,7 @@ var nativeStyleProfiles = []styleProfile{
 }
 
 func nativeStyleProfile(id string) bool {
-	return id == suite.ProfileID || id == suite.StarshipProfileID || id == suite.WorkstationProfileID
+	return id == suite.ProfileID || id == suite.StarshipProfileID || id == suite.NotebookProfileID || id == suite.WorkstationProfileID
 }
 
 func nativeStyleGoSupported(id string) bool { return nativeStyleProfile(id) }
@@ -35,7 +35,7 @@ func nativeStyleGoSupported(id string) bool { return nativeStyleProfile(id) }
 func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 	c := moduleCatalog{
 		Schema: 1, Distribution: p.ID,
-		Note: "i3 compacto, Terminal Gruvbox · Starship e Workstation 1995 usam renderização e transações Go. Os outros cinco perfis permanecem disponíveis pelo backend legado até a migração dos renderizadores.",
+		Note: "i3 compacto, i3 Notebook, Terminal Gruvbox · Starship e Workstation 1995 usam renderização e transações Go. Os outros quatro perfis permanecem disponíveis pelo backend legado até a migração dos renderizadores.",
 	}
 	hostOK := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos")
 	for _, item := range nativeStyleProfiles {
@@ -138,7 +138,7 @@ func nativeStyleUndoCatalog(root string) catalogMsg {
 		return catalogMsg{err: err}
 	}
 	for _, record := range history {
-		if record.Profile != suite.ProfileID && record.Profile != suite.WorkstationProfileID {
+		if record.Profile != suite.ProfileID && record.Profile != suite.StarshipProfileID && record.Profile != suite.NotebookProfileID && record.Profile != suite.WorkstationProfileID {
 			continue
 		}
 		if record.Status != "success" && record.Status != "committing" && record.Status != "error" {
