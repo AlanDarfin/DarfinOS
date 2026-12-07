@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -168,4 +169,25 @@ func nativePerformancePlan(ids []string) planMsg {
 	}
 	out.Commands = []string{"Prévia nativa de pacotes · nenhuma alteração será aplicada"}
 	return planMsg{plan: out}
+}
+
+func performanceCLI(args []string) int {
+	if len(args) == 1 && args[0] == "list" {
+		result := nativePerformanceCatalog()
+		if result.err != nil {
+			fmt.Fprintln(os.Stderr, safeText(result.err.Error()))
+			return 1
+		}
+		return json.NewEncoder(os.Stdout).Encode(result.catalog)
+	}
+	if len(args) == 2 && args[0] == "plan" {
+		result := nativePerformancePlan([]string{args[1]})
+		if result.err != nil {
+			fmt.Fprintln(os.Stderr, safeText(result.err.Error()))
+			return 1
+		}
+		return json.NewEncoder(os.Stdout).Encode(result.plan)
+	}
+	fmt.Fprintln(os.Stderr, "Uso: darfinos performance list | plan PERFIL")
+	return 2
 }
