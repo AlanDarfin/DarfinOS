@@ -81,7 +81,7 @@ func editFlatINI(data []byte, group, key, value string) ([]byte, error) {
 		lines[matches[0]]=key+"="+value+"\n"
 	} else {
 		if end>0 && !strings.HasSuffix(lines[end-1],"\n") { lines[end-1]+="\n" }
-		lines=append(lines,nil)
+		lines=append(lines,"")
 		copy(lines[end+1:],lines[end:])
 		lines[end]=key+"="+value+"\n"
 	}
