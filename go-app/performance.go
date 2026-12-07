@@ -47,7 +47,7 @@ func buildPerformanceCatalog(p suite.Platform, installed, available map[string]b
 			status = "installed"
 		} else if present > 0 {
 			status = "partial"
-		} else if available != nil {
+		} else if available == nil {
 			status = "unknown"
 		}
 		c.Steps = append(c.Steps, moduleStep{
