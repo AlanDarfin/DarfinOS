@@ -96,6 +96,9 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 		if kind == "performance" {
 			return nativePerformanceCatalog()
 		}
+		if kind == "styles" {
+			return nativeStylesCatalog(root)
+		}
 		var c moduleCatalog
 		args := []string{"catalog"}
 		if kind != "" {
@@ -132,6 +135,9 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		}
 		if kind == "performance" {
 			return nativePerformancePlan(ids)
+		}
+		if kind == "styles" {
+			return nativeStylePlan(ids)
 		}
 		var p modulePlan
 		args := []string{"plan"}
