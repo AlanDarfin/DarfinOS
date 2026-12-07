@@ -111,7 +111,14 @@ cleanup() {
   [[ -z "$i3_pid" ]] || kill "$i3_pid" 2>/dev/null || :
   [[ -z "$x_pid" ]] || kill "$x_pid" 2>/dev/null || :
   wait || :
-  rm -rf "$tmp"
+  # D-Bus and desktop helpers can briefly recreate runtime sockets while the
+  # session is shutting down. Retry cleanup, but preserve the original test
+  # status instead of turning a successful smoke run into a cleanup failure.
+  for attempt in 1 2 3 4 5; do
+    rm -rf -- "$tmp" 2>/dev/null && break
+    sleep 0.1
+  done
+  return "$status"
 }
 trap cleanup EXIT
 await_result() {
