@@ -197,7 +197,7 @@ func (m model) Init() tea.Cmd {
 }
 func (m model) pageSize() int {
 	n := m.height - 6
-	if m.prefs.compact(m.width, m.height) {
+	if m.mobile || m.prefs.compact(m.width, m.height) {
 		n = m.height - 4
 	}
 	if m.showSmallArt() {
@@ -303,7 +303,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.MouseButtonLeft:
 			if v.Action == tea.MouseActionPress && !m.viewing {
 				start := 3
-				if m.prefs.compact(m.width, m.height) {
+				if m.mobile || m.prefs.compact(m.width, m.height) {
 					start = 1
 				}
 				if m.showSmallArt() {
@@ -638,7 +638,7 @@ func (m model) rawView() string {
 	if m.height < 4 {
 		return b.String() + fit("Amplie o terminal · q sair", w)
 	}
-	compact := m.prefs.compact(m.width, m.height)
+	compact := m.mobile || m.prefs.compact(m.width, m.height)
 	if !compact {
 		subtitle := "Seu Arch, minhas regras."
 		if m.grouped && m.section >= 0 {
