@@ -90,6 +90,9 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 		if kind == "darsh-launcher" {
 			return catalogMsg{catalog: darshLauncherCatalog(root)}
 		}
+		if kind == "services" {
+			return nativeServicesCatalog()
+		}
 		var c moduleCatalog
 		args := []string{"catalog"}
 		if kind != "" {
