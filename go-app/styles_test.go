@@ -48,7 +48,11 @@ func TestNativeStylesCatalogBlocksUnsupportedHosts(t *testing.T) {
 	for _, p := range []suite.Platform{{ID:"arch",Guest:true},{ID:"termux",Mobile:true},{ID:"fedora"}} {
 		c := buildNativeStylesCatalog(p)
 		for _, row := range c.Steps {
-			if row.Blocked == "" || row.Status != "blocked" { t.Fatalf("host was not blocked: %+v / %+v", p, row) }
+			if nativeStyleGoSupported(row.ID) {
+				if row.Blocked == "" || row.Status != "blocked" { t.Fatalf("native profile was not blocked: %+v / %+v", p, row) }
+			} else if row.Warning == "" || row.Status != "legacy" {
+				t.Fatalf("legacy fallback disappeared on unsupported host: %+v / %+v", p, row)
+			}
 		}
 	}
 }
