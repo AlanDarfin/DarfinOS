@@ -693,6 +693,12 @@ func (m model) rawView() string {
 	if w < 42 && !m.viewing {
 		footer = "↑↓ Enter / ? Esc T B A Q"
 	}
+	// Termux users often have the extra-keys row and the Android keyboard
+	// consuming half the display. Keep the on-screen hints short and focused
+	// on navigation instead of advertising desktop appearance shortcuts.
+	if m.mobile && !m.viewing {
+		footer = "↑↓ mover · Enter abrir · / busca · ? ajuda · Esc voltar"
+	}
 	if m.section == -2 && !m.viewing {
 		footer = "Digite para buscar · Enter abrir · Esc voltar"
 	}
