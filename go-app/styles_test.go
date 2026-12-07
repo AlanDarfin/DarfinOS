@@ -20,9 +20,9 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 	service.State = filepath.Join(service.Home, ".local", "state", "darfinos", "native")
 	service.Detect = func(context.Context) suite.Platform {
 		return suite.Platform{
-			ID: "arch", Arch: "amd64",
+			ID: "arch", Arch: "amd64", Repositories: []string{"core", "extra"},
 			Tools: map[string]bool{
-				"i3": true, "i3status": true, "dmenu_run": true,
+				"pacman": true, "i3": true, "i3status": true, "dmenu_run": true,
 				"i3-sensible-terminal": true, "wmaker": true,
 			},
 		}
