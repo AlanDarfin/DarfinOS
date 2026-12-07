@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/packages"
+	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/transactions"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
