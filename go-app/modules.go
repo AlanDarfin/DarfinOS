@@ -108,6 +108,13 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 			c := buildRecommendedCatalog(hostRecommendedFacts())
 			return catalogMsg{c, nil}
 		}
+		if kind == "labs" {
+			entries, e := hostLabs(root)
+			if e != nil {
+				return catalogMsg{err: e}
+			}
+			return catalogMsg{buildLabsCatalog(entries, suite.Detect(context.Background())), nil}
+		}
 		var c moduleCatalog
 		args := []string{"catalog"}
 		if kind != "" {
@@ -153,6 +160,14 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		}
 		if kind == "recommended" {
 			p, e := buildRecommendedPlan(hostRecommendedFacts(), ids)
+			return planMsg{p, e}
+		}
+		if kind == "labs" {
+			entries, e := hostLabs(root)
+			if e != nil {
+				return planMsg{err: e}
+			}
+			p, e := buildLabsPlan(entries, ids, suite.Detect(context.Background()))
 			return planMsg{p, e}
 		}
 		var p modulePlan

@@ -307,7 +307,7 @@ Base 164f769: todos os 12 workflows main aprovados. Auditoria confirma que catá
 |---|---|---|
 | Dashboard e aparência | seis categorias desktop, quatro mobile, fundo, arte Chafa responsiva, preferências, CLI | validação visual real em terminais, wallpaper customizado |
 | Presets e módulos | todos os presets declarados, compatibilidade, detalhes, comparação, status via verificador Bash, auditoria, perfis Go e leitura dos antigos | execução das 65 etapas, reinstalação, opções específicas, export/import de arquivos externos |
-| Labs | catálogo upstream/risco e planos de módulos | execução assistida e guias completos |
+| Labs | Go `parseLabs/buildLabsCatalog/buildLabsPlan` lê o Bash sem executá-lo | Go: catálogo e prévia somente leitura; B: execução assistida e guias completos |
 | Temas | aplicação dos perfis existentes e restauração com prévia/backup via Go | seleção individual de arquivos, cor custom, paleta por imagem, backup ZIP e restauração genérica |
 | Histórico | monitor existente e plano de recuperação validado por hash | execução/resume com eventos, prompts, cancelamento, logs |
 | Serviços | inventário e planos start/stop por init, relatório de sistema | autorização e execução, hostname/timezone/locale/keymap, timer |
