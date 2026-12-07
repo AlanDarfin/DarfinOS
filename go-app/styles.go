@@ -170,9 +170,13 @@ func buildNativeStyleUndoPlan(service suite.Service, recordID string) planMsg {
 	if err != nil {
 		return planMsg{err: err}
 	}
+	preview := previewLines(string(plan.Content), 48)
+	if len(plan.Files) > 0 {
+		preview = suite.NotebookPreview(plan.Files)
+	}
 	summary := fmt.Sprintf(
 		"Destino: %s\nRisco: %s\nRecuperação: %s\nHash atual esperado: %s\nHash restaurado: %s\n\nConteúdo restaurado:\n%s",
-		plan.Target, plan.Risk, plan.Recovery, plan.Before, plan.After, previewLines(string(plan.Content), 48),
+		plan.Target, plan.Risk, plan.Recovery, plan.Before, plan.After, preview,
 	)
 	return planMsg{plan: modulePlan{
 		Schema: 1, Distribution: plan.Platform.ID,
