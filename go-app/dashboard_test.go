@@ -101,3 +101,23 @@ func TestTermuxDashboardFooterStaysNavigationFocused(t *testing.T) {
 		}
 	}
 }
+
+func TestTermuxUsesCompactLayoutEvenWhenTerminalReportsDesktopWidth(t *testing.T) {
+	m := model{
+		items: sectionRoutes(true), grouped: true, mobile: true, section: -1,
+		width: 80, height: 24,
+		prefs: uiPrefs{Theme: "gruvbox", Layout: "auto", Art: "off"},
+	}
+	view := m.View()
+	if strings.Contains(view, "Seu Arch, minhas regras.") {
+		t.Fatalf("Termux rendered the desktop subtitle: %q", view)
+	}
+	if got, want := m.pageSize(), 20; got != want {
+		t.Fatalf("mobile page size = %d, want %d", got, want)
+	}
+	for _, line := range strings.Split(view, "\n") {
+		if lipgloss.Width(line) > m.width {
+			t.Fatalf("mobile line exceeds terminal width: %q", line)
+		}
+	}
+}
