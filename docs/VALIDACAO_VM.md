@@ -4,6 +4,8 @@
 
 **This is a manual acceptance plan, not evidence that these steps were already tested.** A successful CI workflow does not prove a graphical Linux desktop will boot. Do not run risky display-server or boot changes on a primary installation without reliable recovery.
 
+**Kit:** `bash scripts/vm_homologation.sh [OUTPUT_DIR]` runs the offline verification, read-only checks and portable-plan matrix in a disposable VM, saves a log and prints this checklist. Requires a snapshot; run as a regular user; never pass sudo. Output directory defaults to `homologation-results/` (git-ignored); set `DARFINOS=/path/to/darfinos` if the app binary isn't `./darfinos`.
+
 ## 1. Prepare a clean Arch virtual machine
 
 - [ ] Install Arch in a disposable VM with snapshots enabled.

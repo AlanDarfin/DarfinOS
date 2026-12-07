@@ -5,6 +5,8 @@
 Este roteiro é uma **matriz manual de aceitação**, não o registro de um teste já executado.
 Não executar mudanças de servidor gráfico em máquina pessoal como experimento de CI.
 
+**Kit:** `bash scripts/vm_homologation.sh [SAIDA]` roda verificação offline, checagens somente leitura e matriz `portable-plan` numa VM descartável, salva log e imprime este checklist. Exige snapshot; usuário comum; nunca sudo. Saída em `homologation-results/`; `DARFINOS=/caminho/darfinos` se o binário não for `./darfinos`.
+
 ## 1. Preparar ambiente isolado
 
 - [ ] Criar VM descartável com Arch Linux atualizado, rede e acesso ao console/TTY.

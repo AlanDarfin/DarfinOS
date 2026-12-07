@@ -19,6 +19,12 @@
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
 
+## 0.1.1 in preparation · homologation kit (December 2026)
+
+- Synced latest `main`; incorporated schema v2, portable plan, embedded Darsh, workspace notes, services/styles/workstation, mobile dashboard and other maintainer updates.
+- Added `scripts/vm_homologation.sh`: disposable-VM, read-only + offline homologation kit (tests, doctor, check-modules, plan, portable matrix), log capture and checklist; no sudo, no package changes.
+- `homologation-results/` git-ignored; `docs/VALIDACAO_VM.md` (EN/PT-BR) links the kit.
+
 ## 0.1.1 in preparation · portable profiles (December 2026)
 
 - Merged portable profile schema v2 (per-distro targets, init/package manager, required packages, services, prerequisites) and the test adaptation.
