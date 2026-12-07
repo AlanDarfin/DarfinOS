@@ -783,6 +783,10 @@ func run(args []string) int {
 			fmt.Fprintln(os.Stderr, "doctor não recebe argumentos")
 			return 2
 		}
+		if args[0] == "control" && len(args) == 2 && args[1] == "snapshot" {
+			fmt.Println(snapshotStatusJSON())
+			return 0
+		}
 		cmd := command(root, r)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
