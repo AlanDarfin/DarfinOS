@@ -34,7 +34,7 @@ func nativeStyleGoSupported(id string) bool { return nativeStyleProfile(id) }
 func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 	c := moduleCatalog{
 		Schema: 1, Distribution: p.ID,
-		Note: "Renderização, prévia, aplicação transacional, histórico e desfazer nativos em Go para i3 compacto e Workstation 1995. Os outros cinco perfis permanecem bloqueados até a migração dos respectivos renderizadores.",
+		Note: "i3 compacto e Workstation 1995 usam renderização e transações Go. Os outros cinco perfis permanecem disponíveis pelo backend legado até a migração dos renderizadores.",
 	}
 	hostOK := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos")
 	for _, item := range nativeStyleProfiles {
@@ -42,7 +42,8 @@ func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 		if !hostOK {
 			blocked = "Aparência nativa homologada somente em host Arch/CachyOS; guest e mobile permanecem bloqueados."
 		} else if !nativeStyleProfile(item.id) {
-			blocked = "Renderizador e fluxo transacional deste perfil ainda não foram portados para Go."
+			status = "legacy"
+			warning = "Este perfil continua no backend Python até a migração do renderizador e do fluxo transacional."
 		} else {
 			for _, dep := range item.dependencies {
 				if !p.Tools[dep] {
@@ -53,9 +54,6 @@ func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 		}
 		if blocked != "" {
 			status = "blocked"
-		}
-		if !nativeStyleProfile(item.id) {
-			warning = "Este perfil permanece no backend legado; não é executado pelo novo fluxo Go."
 		}
 		c.Steps = append(c.Steps, moduleStep{
 			ID: item.id, Title: item.title, Description: item.description,
