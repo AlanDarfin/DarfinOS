@@ -47,3 +47,28 @@ func TestFailedResolution(t *testing.T){s:=fixture(t);base:=s.Query;s.Query=func
 
 func TestUnexpectedOriginAndProvider(t *testing.T){s:=fixture(t);q:=s.Query;s.Query=func(ctx context.Context,n string,a ...string)(Output,error){if n=="pacman"&&a[0]=="-Su"{return Output{Stdout:"unknown\tdemo\t3-1\t\t\t\t\n"},nil};return q(ctx,n,a...)};if _,e:=s.Preview(context.Background(),Install,[]string{"extra/demo"});e==nil{t.Fatal("unexpected origin accepted")}}
 func TestConfigDrift(t *testing.T){s:=fixture(t);q:=s.Query;calls:=0;s.Query=func(ctx context.Context,n string,a ...string)(Output,error){if n=="pacman-conf"&&len(a)==0{calls++;if calls>1{return Output{Stdout:"changed config"},nil}};return q(ctx,n,a...)};if _,e:=s.Preview(context.Background(),Upgrade,nil);e==nil{t.Fatal("configuration drift accepted")}}
+
+func TestExactNameLookupUsesSingleConsistentInventory(t *testing.T) {
+	s := fixture(t)
+	available, installed, err := s.Lookup(context.Background(), []string{"base", "demo", "missing"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if available["base"].ID != "core/base" || available["demo"].ID != "extra/demo" {
+		t.Fatalf("exact lookup returned wrong origins: %#v", available)
+	}
+	if installed["base"] != "1-1" || installed["demo"] != "" {
+		t.Fatalf("installed versions not preserved: %#v", installed)
+	}
+	if _, ok := available["missing"]; ok {
+		t.Fatal("unknown package unexpectedly available")
+	}
+}
+func TestExactNameLookupRejectsInvalidAndDuplicateNames(t *testing.T) {
+	s := fixture(t)
+	for _, names := range [][]string{{}, {"base", "base"}, {"../base"}} {
+		if _, _, err := s.Lookup(context.Background(), names); err == nil {
+			t.Fatalf("invalid lookup accepted: %#v", names)
+		}
+	}
+}

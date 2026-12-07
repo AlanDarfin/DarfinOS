@@ -126,3 +126,23 @@ func TestDarshTerminalSanitizerRejectsNonSGRCSI(t *testing.T) {
 		t.Fatalf("sanitized output = %q, want %q", got, want)
 	}
 }
+
+func TestDarshTerminalSanitizerRejectsC1AndPreservesUTF8(t *testing.T) {
+	var s terminalSanitizer
+	if got := s.Write("café 世界 🦊 "); got != "café 世界 🦊 " {
+		t.Fatalf("UTF-8 text changed: %q", got)
+	}
+	// Raw 8-bit CSI and its UTF-8 C1 encoding must not reach the terminal.
+	got := s.Write("safe" + string([]byte{0x9b}) + "31mraw" + string([]byte{0xc2, 0x9b}) + "2Jtail")
+	if got != "safe31mraw2Jtail" {
+		t.Fatalf("C1 control leaked or text lost: %q", got)
+	}
+	if got := s.Write("split-\xc3"); got != "split-" {
+		t.Fatalf("incomplete rune emitted: %q", got)
+	}
+	if got := s.Write("\xa9-ok"); got != "é-ok" {
+		t.Fatalf("split UTF-8 rune lost: %q", got)
+	}
+}
+
+

@@ -110,6 +110,37 @@ func (s Service) inventory(ctx context.Context)(inventory,error){
  v.locked,e=s.Locked(db);if e!=nil{return v,e};if v.locked{return v,fmt.Errorf("pacman iniciou transação; refaça a consulta")}
  return v,nil
 }
+// Lookup returns one consistent local snapshot for a bounded set of exact package names.
+func (s Service) Lookup(ctx context.Context, names []string) (map[string]Entry, map[string]string, error) {
+	if len(names) == 0 || len(names) > Limit {
+		return nil, nil, fmt.Errorf("seleção de consulta inválida")
+	}
+	requested := make(map[string]bool, len(names))
+	for _, name := range names {
+		if !token.MatchString(name) || requested[name] {
+			return nil, nil, fmt.Errorf("nome de pacote inválido ou repetido")
+		}
+		requested[name] = true
+	}
+	snapshot, err := s.inventory(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	available := make(map[string]Entry, len(names))
+	installed := make(map[string]string, len(names))
+	for name := range requested {
+		if version := snapshot.installed[name]; version != "" {
+			installed[name] = version
+		}
+	}
+	for _, entry := range snapshot.entries {
+		if requested[entry.Name] {
+			available[entry.Name] = entry
+		}
+	}
+	return available, installed, nil
+}
+
 func (s Service) Search(ctx context.Context,mode Mode,q string)(Catalog,error){
  var c Catalog;if mode!=Install&&mode!=Remove{return c,fmt.Errorf("modo de catálogo inválido")}
  if len(q)>200{return c,fmt.Errorf("busca longa demais")}

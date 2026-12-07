@@ -7,9 +7,9 @@ const bashCompletion = `_darfinos_complete() {
   local cur="${COMP_WORDS[COMP_CWORD]}" words=""
   case "${COMP_WORDS[1]}" in
     darsh) words="start status install uninstall help --minimal --plain --no-history --confirm" ;;
-    workspace) words="list search git obsidian help" ;;
+    workspace) words="list search git obsidian note tool suggest help" ;;
     packages) words="readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help" ;;
-    native) words="list platform plan apply history undo-plan undo export review-profile apply-profile" ;;
+    native) words="list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile" ;;
     update) words="check install rollback pause resume" ;;
     ui) words="theme layout icons background art" ;;
     performance) words="list plan apply game energy" ;;
@@ -17,6 +17,7 @@ const bashCompletion = `_darfinos_complete() {
     completion) words="bash fish zsh" ;;
     *) words="doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy" ;;
   esac
+  if [[ "${COMP_WORDS[1]} ${COMP_WORDS[2]}" == "workspace tool" ]] && (( COMP_CWORD == 3 )); then words="gitui lnav jless browsh"; fi
   if (( COMP_CWORD == 3 )); then
     case "${COMP_WORDS[1]} ${COMP_WORDS[2]}" in
       "ui theme") words="gruvbox darfinos breeze gruvbox-light mono" ;;
@@ -34,9 +35,15 @@ complete -F _darfinos_complete darfinos
 `
 const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy'
 complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
-complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian help'
+complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian note tool suggest help'
+complete -c darfinos -f -n '__fish_seen_subcommand_from workspace; and __fish_seen_subcommand_from tool' -a 'gitui lnav jless browsh'
+complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from theme' -a 'gruvbox darfinos breeze gruvbox-light mono'
+complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from layout' -a 'auto compact standard'
+complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from icons' -a 'nerd ascii off'
+complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from background' -a 'solid terminal'
+complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from art' -a 'auto off'
 complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help'
-complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo export review-profile apply-profile'
+complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons background art'
 complete -c darfinos -f -n '__fish_seen_subcommand_from icons' -a 'nerd ascii off'
@@ -50,9 +57,13 @@ _darfinos() {
   else
     case "$words[2]" in
       darsh) _values 'Darsh' start status install uninstall help --minimal --plain --no-history --confirm ;;
-      workspace) _values 'Workspace' list search git obsidian help ;;
+      workspace)
+        if [[ "$words[3]" == "tool" ]]; then _values 'Workspace tool' gitui lnav jless browsh
+        else _values 'Workspace' list search git obsidian note tool suggest help
+        fi ;;
+
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
-      native) _values 'Native' list platform plan apply history undo-plan undo export review-profile apply-profile ;;
+      native) _values 'Native' list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile ;;
       update) _values 'action' check install rollback pause resume ;;
       ui) _values 'preference' theme layout icons background art nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
       performance) _values 'profile' list plan apply game energy balanced gaming laptop workstation minimal performance power-saver ;;

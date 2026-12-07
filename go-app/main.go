@@ -162,7 +162,7 @@ type model struct {
 	darsh                              *darshRunner
 	native                             *nativePanel
 	nativeOpen                         bool
-	art, smallArt                      string
+	art, smallArt, artBackend         string
 	prefs                              uiPrefs
 }
 type recommendationsMsg struct{ count int }
@@ -211,6 +211,12 @@ func (m model) pageSize() int {
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if a, ok := msg.(artMsg); ok {
 		m.art, m.smallArt = a.text, a.small
+		m.artBackend = ""
+		if a.chafa {
+			m.artBackend = "CHAFA"
+		} else if a.text != "" {
+			m.artBackend = "ASCII"
+		}
 		return m, nil
 	}
 	if m.native != nil {
@@ -507,6 +513,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.output = dependencyReport().text
 				return m, nil
 			}
+			if r.file == "" && len(r.args) > 0 && r.args[0] == "workspace-browsh" {
+				cmd, e := workspaceToolCommand([]string{"browsh"})
+				if e != nil {
+					m.notice = safeText(e.Error())
+					return m, nil
+				}
+				return m, tea.ExecProcess(cmd, func(err error) tea.Msg { return exited{err} })
+			}
 			if r.file == "" && len(r.args) > 0 && r.args[0] == "workspace-obsidian" {
 				m.busy = true
 				m.viewing = true
@@ -736,6 +750,9 @@ func run(args []string) int {
 		}
 		return 0
 	}
+	if len(args) > 1 && args[0] == "performance" && (args[1] == "list" || args[1] == "plan") {
+		return performanceCLI(args[1:])
+	}
 	if len(args) > 0 {
 		if !legacyCLIAllowed(args) {
 			fmt.Fprintln(os.Stderr, "Operação ainda indisponível no motor nativo; use darfinos native help.")
@@ -750,7 +767,8 @@ func run(args []string) int {
 		case "performance":
 			r = route{"", "darfinos_profiles.py", args[1:], true}
 		case "update":
-			r = route{"", "darfinos_update.py", args[1:], true}
+			// The obvious command updates the app; "check" remains read-only.
+			r = route{"", "darfinos_update.py", updaterArgs(args[1:]), true}
 		case "recommended":
 			r = route{"", "darfinos_recommended.py", args[1:], true}
 		case "doctor":

@@ -1,8 +1,30 @@
+## Unreleased
+
+- Added an automated Arch/systemd compatibility matrix for the eight portable presets, including rejection of distro-specific profiles on incompatible targets. Readiness now fails closed when init detection is missing or declared executable dependencies are absent.
+- Ported the performance-profile catalog and package-resolution previews to Go/Bubble Tea; `darfinos performance list|plan` now uses the native Go path on Arch/CachyOS. Installation, GameMode execution and energy-profile changes remain gated or on the legacy path.
+- Migrated compact i3, Terminal Gruvbox · Starship, i3 Notebook and Workstation 1995 appearance profiles to native Go rendering and the existing transactional suite engine: reviewed plans, atomic writes, private backups, hash verification, history and drift-aware undo. The full Fish/Fastfetch terminal preset and four appearance profiles remain available through the legacy backend until their renderers and transaction flows are ported.
+- Started the native Go renderer for SonicDE · Kvantum: updates only managed `kdeglobals` and Kvantum selector keys, preserves unrelated settings, and copies the upstream KvDark SVG unchanged. It is not yet connected to the catalog or transactional applier.
+- Hardened portable JSON import against duplicate keys inside nested distribution targets.
+- Hardened the embedded Darsh terminal output filter against raw/UTF-8 C1 controls while preserving split UTF-8 text.
+
+- Hardened Darsh `dweb` to reject non-HTTP(S), credential-bearing and oversized URLs before launching any browser; added Lynx/w3m to `dtools` diagnostics.
+- Added the optional Browsh workspace launcher with strict HTTP(S)-only URL validation and fixed arguments; documented its Firefox dependency and AUR/manual install boundary.
+- Added `darfinos update` as the concise authenticated app-update command; `update check` remains read-only. System package upgrades stay separate.
+- Improved Darsh navigation helpers (`up`, `ll`, `la`, `lt`, `dweb`) with Eza and browser fallbacks; expanded tool diagnostics and shell completions.
+- Documented the existing Chafa banner pipeline and ASCII fallback, plus update trust requirements and rollback behavior.
+
 # DarfinOS development history
 
 **🇺🇸 English (default) · [🇧🇷 Português (Brasil)](CHANGELOG.pt-BR.md)**
 
 DarfinOS is under continuous development. These notes describe changes implemented in source and reviewed by automated CI; they do not imply complete compatibility with every Arch system, desktop or hardware configuration.
+
+## 0.1.1 in preparation · portable profiles (December 2026)
+
+- Merged portable profile schema v2 (per-distro targets, init/package manager, required packages, services, prerequisites) and the test adaptation.
+- New `internal/suite` complete read-only plan builder `PlanPortable` and CLI `darfinos native portable-plan PERFIL`: effective target selection, prerequisite checks, legible diff, profile revision and fixed native action IDs. Round-trip and nested duplicate-key rejection are tested.
+- Automated P4 Arch/systemd compatibility matrix covers eight presets and rejects distro-specific profiles on incompatible targets; manual VM acceptance remains pending.
+- Embedded Darsh terminal now filters raw and UTF-8 C1 controls while preserving split UTF-8 text and SGR colors. P3 transactional apply/review/recovery is implemented for the three native profiles; no privileged package installation is enabled.
 
 ## 0.1.1 in preparation · experimental sudo opt-in (December 2026)
 

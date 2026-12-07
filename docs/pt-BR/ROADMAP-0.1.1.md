@@ -37,13 +37,16 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 - `[ ]` **W3** Histórico privado testado em ambiente real (o laboratório PTY cobre isolamento e `--no-history`).
 - `[x]` **W4** FZF/Zoxide e Starship opcionais com guardas `command -v` e timeout no perfil Darsh.
 - `[x]` **W5** Workspace em Go; Git somente leitura e escrita controlada de notas em diretório allowlisted (`darfinos workspace note ... --apply`), sem sobrescrever arquivos.
+- `[x]` **W6** Arte adaptativa no dashboard: Chafa real, fallback ASCII, limites de saída e status do backend cobertos por testes.
+- `[x]` **W7** Browsh opcional no Workspace: launcher desktop, Firefox detectado, URL HTTP(S) validada e instalação AUR/manual separada.
+- `[x]` **W8** Atalho `darfinos update` e melhorias no Darsh: `dweb` com validação estrita, helpers, diagnóstico de ferramentas e autocompletar Bash/Fish/Zsh.
 
 ## Etapa 3 · Perfis portáteis
 
-- `[ ]` **P1** Esquema versionado com pacotes, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro.
-- `[ ]` **P2** Import/export de planos completos com diff legível.
-- `[ ]` **P3** Aplicação e reversão transacionais de preset.
-- `[ ]` **P4** Presets minimal/desktop/i3/retro/workstation/gaming/full/safe homologados em Arch.
+- `[x]` **P1** Esquema v2 com pacotes, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro.
+- `[x]` **P2** Import/export de planos completos com diff legível; `darfinos native portable-plan PERFIL` gera plano efetivo somente leitura.
+- `[x]` **P3** Aplicação transacional e desfazer dos arquivos gerenciados nos três perfis nativos revisados; pacotes/serviços permanecem fora do executor padrão.
+- `[~]` **P4** Matriz automatizada valida os oito presets em Arch/systemd e rejeita alvos incompatíveis; homologação manual em VM ainda pendente.
 
 ## Etapa 4 · Homologação e distribuição
 

@@ -25,7 +25,7 @@ func sections(mobile bool) []menuSection {
 		{"Instalação e presets", "download", []route{module("Presets completos", "presets-all"), module("Perfis salvos", "profiles-saved"), module("Seleção manual de módulos", "legacy-catalog"), {"Presets nativos · revisar / exportar / importar", "", nil, false}, module("Ambientes desktop", "desktop"), module("Perfis de sistema", "setup"), module("Configurações recomendadas", "recommended"), module("Histórico de instalação", "runs")}},
 		{"Pacotes e aplicativos", "package", []route{module("Repositórios · instalar / atualizar (prévia)", "native-packages"), module("Remover pacotes (prévia)", "native-removal"), module("Indie · aplicativos e ferramentas", "indie"), module("DarfinOS Labs", "labs"), report("Auditoria de uso", "darfinos_control.py", "usage")}},
 		{"Aparência e desempenho", "palette", []route{module("Temas do sistema", "styles"), module("Histórico e recuperação de temas", "style-undo"), report("Chicago95 · prévia", "darfinos_control.py", "xfce-look"), module("Perfis de desempenho", "performance"), report("Energia, kernel e swap ativos", "darfinos_profiles.py", "status")}},
-		{"Terminal e workspace", "terminal", []route{module("Workspace · arquivos e projetos", "workspace-native"), module("Darsh · DarfinOS Shell", "darsh-status"), module("Darsh · terminal embutido", "darsh-embedded"), module("Gerenciar launcher Darsh", "darsh-launcher"), module("Ferramentas do workspace", "workspace"), module("Obsidian CLI", "workspace-obsidian")}},
+		{"Terminal e workspace", "terminal", []route{module("Workspace · arquivos e projetos", "workspace-native"), module("Darsh · DarfinOS Shell", "darsh-status"), module("Darsh · terminal embutido", "darsh-embedded"), module("Gerenciar launcher Darsh", "darsh-launcher"), module("Ferramentas do workspace", "workspace"), module("Browsh · navegador no terminal", "workspace-browsh"), module("Obsidian CLI", "workspace-obsidian")}},
 		{"Sistema e serviços", "settings", []route{report("Visão geral do sistema", "darfinos_suite.py", "doctor"), report("Configuração do sistema", "darfinos_suite.py", "settings"), module("Serviços · inventário", "services"), report("Diagnóstico", "darfinos_control.py", "status", "--json"), module("Dependências do aplicativo", "suite-dependencies")}},
 		{"Manutenção e recuperação", "tools", []route{report("Manutenção", "darfinos_control.py", "maintenance", "--json"), report("Auditoria de uso", "darfinos_control.py", "usage"), module("Histórico de instalação", "runs"), module("Recuperação de temas", "style-undo"), module("Restaurar um arquivo gerenciado", "style-file-undo"), module("Recuperação i3", "native-history")}},
 	}
@@ -73,7 +73,13 @@ func (m model) menuWidth() int {
 func (m model) contextPane(w int) string {
 	colors := paletteFor(m.prefs.Theme)
 	inner := max(1, w-2)
-	lines := []string{colors.title().Render(fit("CONTEXTO", inner))}
+	lines := []string{
+		colors.title().Render(fit("⚡ DARFINOS", inner)),
+		colors.muted().Render(fit("SEU ARCH · MINHAS REGRAS", inner)),
+	}
+	if m.artBackend != "" {
+		lines = append(lines, colors.muted().Render(fit("ARTE · "+m.artBackend, inner)))
+	}
 	if m.cursor >= 0 && m.cursor < len(m.items) {
 		r := m.items[m.cursor]
 		lines = append(lines, fit(r.title, inner))

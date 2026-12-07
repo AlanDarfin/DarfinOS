@@ -30,17 +30,38 @@ darfinos control status --json
 darfinos legacy
 ```
 
+## Atualizar a própria suíte
+
+O comando curto atualiza **somente o aplicativo DarfinOS** instalado no diretório gerenciado pelo atualizador. Ele não executa `pacman`, `pkg`, Topgrade nem atualiza o restante do sistema.
+
+```sh
+darfinos update          # aplica a atualização autenticada disponível
+darfinos update check    # apenas verifica; não troca o executável
+darfinos update rollback # volta ao snapshot anterior e pausa atualizações automáticas
+darfinos update pause
+darfinos update resume
+```
+
+O atalho `darfinos update` equivale a `darfinos update install`. A instalação exige um canal de confiança já provisionado: chave Ed25519 independente no canal estável ou adesão explícita ao canal de prévia verificado por GitHub/Sigstore. Sem confiança configurada, o comando falha sem baixar nem substituir arquivos. Instalações feitas pelo pacman devem continuar sendo atualizadas pelo pacman. Após atualizar uma instalação gerenciada, encerre e abra `darfinos` novamente para usar o novo binário.
+
+A atualização é atômica por snapshots: valida manifesto/atestado, SHA-256, arquitetura e conteúdo do pacote, recusa downgrade e mantém o snapshot anterior para rollback. Não há fallback para binário sem assinatura nem atualização automática da branch `main`.
+
+## Navegador e ferramentas de terminal
+
+- **Chafa** renderiza o banner local do Darsh na interface Go. A imagem PPM incluída é convertida para PNG temporário e entregue ao Chafa; se o programa não estiver instalado ou falhar, a suíte usa uma silhueta ASCII interna. A saída externa aceita apenas sequências SGR, com limites de tamanho e tempo. **A** alterna a arte; `darfinos ui art auto|off` controla a preferência. Nenhuma configuração do emulador de terminal é alterada.
+- **Browsh** está disponível como ferramenta opcional do Workspace e como atalho direto em **Terminal e workspace**: `darfinos workspace tool browsh [URL]`. É um navegador interativo que usa Firefox como motor; exige Firefox e um terminal com suporte a true color. No Arch, a referência de pacote é `browsh` no AUR, fora do instalador nativo padrão. A Suite não instala o AUR nem baixa binários por conta própria. Consulte o [projeto Browsh](https://github.com/browsh-org/browsh) e o [pacote browsh no AUR](https://aur.archlinux.org/packages/browsh). O launcher aceita apenas URL HTTP/HTTPS sem credenciais e encaminha o endereço como argumento, nunca como shell.
+- No Darsh, `dweb [URL]` aceita somente HTTP/HTTPS sem credenciais e tenta Browsh primeiro (com Firefox presente), recuando para Lynx ou w3m. `up [N]` sobe N diretórios; `ll`, `la` e `lt` usam Eza quando instalado e comandos básicos como fallback. `dtools` lista também os navegadores alternativos e suas dependências. Essas funções não instalam dependências.
 ## Etapas
 - Preview: navegação, páginas de consulta, execução dos menus legados, instalação local persistente.
 - Seleção de módulos, catálogo Indie, desktops, perfis de sistema e Termux com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano).
 - Catálogo usa inventário local, distingue estado desconhecido, parcial e detectado; não atualiza índices nem ativa serviços. AUR e instalação parcial mobile permanecem na CLI clássica. Planos são revalidados antes da execução.
 - Monitor de instalação, PTY e executor do backend legado migrados para Go: na prévia de módulos, **X** habilita a execução após a leitura completa e **Enter** confirma. Nenhuma `tea.ExecProcess` contínua nem TUI curses é usada nesse caminho (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)). Demais telas legadas permanecem em avaliação.
 - Empacotar releases por arquitetura (Linux e Termux), fixar go.sum e verificar builds.
-- Implementar verificação de atualização com metadados autenticados, rollback, modo offline e canais. Não baixar nem executar automaticamente a branch main.
-- Adicionar atalho de desktop opcional e autocompletar.
+- Atualizador do app: verificação autenticada, snapshots e rollback implementados. Canal estável Ed25519 ainda depende de provisionar a chave pública; canal de prévia exige adesão explícita e verificação GitHub/Sigstore.
+- Validar o atalho de desktop opcional e concluir a homologação do autocomplete em Bash, Fish e Zsh.
 - Testar terminais pequenos, Artix, CachyOS, Omarchy e Termux reais.
 
-Até que o atualizador autenticado exista, nenhuma atualização automática é executada. A interface original e o bootstrap atual continuam intactos.
+Atualizações automáticas continuam desativadas por padrão. A interface original e o bootstrap atual continuam intactos.
 
 ## Recomendações adaptativas
 
@@ -219,11 +240,11 @@ darfinos native review-profile perfil.json
 darfinos native apply-profile perfil.json TOKEN_LOCAL
 ```
 
-Sem caminho, export escreve JSON no stdout. O arquivo não contém credenciais, conteúdo de dotfiles, HOME, tokens, comandos ou inventário pessoal. Declara apenas ações fixas, desktop, pré-requisitos de pacotes, serviços (nenhum nesta revisão) e caminhos relativos gerenciados. Não instala pacotes. Importação rejeita campos extras, duplicatas, divergências e versões desconhecidas. TUI: Instalação e presets → i3 compacto → E exportar / I importar; digite o caminho em diretório existente; revise até End antes de Enter. O motor verifica compatibilidade, dependências, conteúdo local e token a cada aplicação. A política atual requer XDG_CONFIG_HOME padrão para escrever ~/.config/i3/config; não contorna a proteção da instalação isolada. Histórico e recuperação existentes continuam válidos.
+Sem caminho, export escreve JSON no stdout. O arquivo usa schema 2 e não contém credenciais, conteúdo de dotfiles, HOME, tokens, comandos ou inventário pessoal. Cada entrada em `targets` descreve uma distribuição específica, seu gerenciador de pacotes, sistemas de inicialização, pacotes necessários, dependências e serviços. O perfil também declara compatibilidade, desktop, caminhos relativos gerenciados e identificadores de preferências. Esses campos são metadados revisados do catálogo, não comandos nem autorização para instalar pacotes, ativar serviços ou alterar o init. O destino recalcula compatibilidade, dependências, conteúdo local, hashes e token antes de qualquer aplicação. Não instala pacotes. Importação rejeita campos extras, duplicatas, valores nulos, divergências e versões desconhecidas. TUI: Instalação e presets → i3 compacto → E exportar / I importar; digite o caminho em diretório existente; revise até End antes de Enter. O motor verifica compatibilidade, init detectado, dependências executáveis, conteúdo local e token a cada aplicação. A política atual requer XDG_CONFIG_HOME padrão para escrever ~/.config/i3/config; não contorna a proteção da instalação isolada. Histórico e recuperação existentes continuam válidos.
 
 ## Perfis, ferramentas opcionais e manutenção
 
-- `darfinos native portable-list` mostra os 14 perfis exportáveis. No painel nativo, ←/→ escolhem o perfil; E exporta, I importa e Enter revisa. `i3-compacto` e `terminal-gruvbox` permitem aplicação revisada. O segundo só altera `~/.config/starship.toml`, requer Starship e Python já disponíveis e não altera o shell. O terceiro, `i3-notebook`, revisa e aplica os arquivos locais do i3, Polybar e tema como um conjunto, sem instalar dependências, trocar configurações globais ou recarregar a sessão. Os outros 11 são somente prévia. Use H para rever e desfazer pelo histórico.
+- `darfinos native portable-list` mostra os 14 perfis exportáveis. `darfinos native portable-plan PERFIL` imprime o alvo efetivo, pré-requisitos, diff, revisão e IDs de ações nativas em modo somente leitura; `executable` permanece sempre `false`. No painel nativo, ←/→ escolhem o perfil; E exporta, I importa e Enter revisa. `i3-compacto` e `terminal-gruvbox` permitem aplicação revisada. O segundo só altera `~/.config/starship.toml`, requer Starship e Python já disponíveis e não altera o shell. O terceiro, `i3-notebook`, revisa e aplica os arquivos locais do i3, Polybar e tema como um conjunto, sem instalar dependências, trocar configurações globais ou recarregar a sessão. Os outros 11 são somente prévia. Use H para rever e desfazer pelo histórico.
 - Em Workspace, X abre jless para JSON ou lnav para logs regulares quando instalados. CLI: `darfinos workspace tool jless ARQUIVO`, `darfinos workspace tool lnav ARQUIVO` ou `darfinos workspace tool gitui`. Sem instalar nada. `darfinos workspace suggest logs` só imprime uma referência local.
 - `darfinos performance status` consulta o host suportado. `darfinos performance energy performance -- PROGRAMA` usa a concessão temporária do daemon existente durante o processo, não altera o padrão permanentemente. `darfinos performance game -- PROGRAMA` delega ao GameMode já instalado. Nenhum comando é inventado pela Suite.
 - Em Manutenção e recuperação, a restauração seletiva se limita a arquivos independentes que a Suite registrou, mostra diff e exige nova revisão quando há divergência. A consulta de snapshot detecta ferramentas e, se acessível, a configuração Snapper de `/`; não confirma cobertura do HOME ou inicia criação/restauração de snapshot.

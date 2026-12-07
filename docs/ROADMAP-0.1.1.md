@@ -45,15 +45,18 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído nesta rodada.
 | W3 | `[ ]` Histórico privado em ambiente real | Teste em máquina real confirma isolamento e não exportação de histórico | W1 |
 | W4 | `[x]` FZF/Zoxide com fallback validado | Inicialização funciona com e sem as ferramentas; fallback não trava o shell | W1 |
 | W5 | `[x]` Workspace em Go + Obsidian/Git seguros | Operações de escrita do Obsidian exigem confirmação; Git permanece somente leitura | G5 |
+| W6 | `[x]` Arte adaptativa do dashboard | Chafa real validado no CI; fallback ASCII, limites de saída, tamanho mínimo e status do backend cobertos por testes | W1 |
+| W7 | `[x]` Browsh opcional no Workspace | Launcher desktop com Firefox detectado, URL HTTP(S) validada e argumentos fixos; instalação AUR/manual não executada pela suíte | W5 |
+| W8 | `[x]` Atalho do atualizador e comandos Darsh | `darfinos update` normaliza para install autenticado; `dweb` rejeita esquemas não web/credenciais; helpers e completions cobertos por CI | W1 |
 
 ## Etapa 3 · Perfis portáteis completos
 
 | ID | Tarefa | Critério de aceite | Depende |
 | --- | --- | --- | --- |
-| P1 | `[ ]` Esquema de perfil de máquina | JSON versionado cobre pacotes, dependências, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro | D2 |
-| P2 | `[ ]` Import/export de planos completos | Diff legível antes de aplicar; perfis atuais continuam importáveis | P1 |
-| P3 | `[ ]` Aplicação e reversão transacionais de preset | Prévia → confirmação → aplicação → desfazer, com teste offline | P1, P2 |
-| P4 | `[ ]` Homologar presets minimal/desktop/i3/retro/workstation/gaming/full/safe | Cada preset gera plano coerente e compatível em Arch; resultados registrados | G5, P3 |
+| P1 | `[x]` Esquema de perfil de máquina | JSON versionado cobre pacotes, dependências, serviços/init, desktop, arquivos, preferências e pré-requisitos por distro | D2 |
+| P2 | `[x]` Import/export de planos completos | Diff legível antes de aplicar; perfis atuais continuam importáveis | P1 |
+| P3 | `[x]` Aplicação e reversão transacionais de preset | Prévia → confirmação → aplicação → desfazer dos arquivos gerenciados nos três perfis nativos revisados; pacotes/serviços fora do executor padrão | P1, P2 |
+| P4 | `[~]` Homologação dos presets minimal/desktop/i3/retro/workstation/gaming/full/safe | Matriz automatizada verifica plano Arch/systemd, pré-requisitos e bloqueio de execução; homologação manual em VM ainda pendente | G5, P3 |
 
 ## Etapa 4 · Homologação e distribuição
 

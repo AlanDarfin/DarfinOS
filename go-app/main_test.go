@@ -25,6 +25,20 @@ func TestNavigation(t *testing.T) {
  if m.cursor!=len(m.items)-1 || m.top>m.cursor { t.Fatal("cursor bounds") }
  if !strings.Contains(m.View(),"Manutenção") { t.Fatal("selected entry hidden") }
 }
+func TestNestedCompletions(t *testing.T) {
+	for _, want := range []string{"browsh", "update", "portable-plan"} {
+		if !strings.Contains(bashCompletion, want) || !strings.Contains(fishCompletion, want) || !strings.Contains(zshCompletion, want) {
+			t.Fatalf("completion missing %q", want)
+		}
+	}
+	if !strings.Contains(fishCompletion, "__fish_seen_subcommand_from workspace; and __fish_seen_subcommand_from tool") {
+		t.Fatal("Fish workspace tool completion must be scoped to the nested command")
+	}
+	if !strings.Contains(fishCompletion, "__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from art") {
+		t.Fatal("Fish UI art completion missing")
+	}
+}
+
 func TestCommandNoShell(t *testing.T) {
  r:=route{"","darfinos_indie.py",[]string{"plan","a; echo b"},false}
  cmd:=command("/tmp/backend",r)

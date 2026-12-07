@@ -37,6 +37,24 @@
 - [ ] Verify JuNest creates its Arch environment after confirmation and does not modify the host. Do not run Decman/Metapac synchronization.
 - [ ] Keep yserver, xomposite, Wayback, Trinity and Booster in isolated sessions/VMs with an explicit recovery procedure.
 
+## 4.1 Portable profiles and experimental sudo (Etapa 3/4)
+
+- [ ] `darfinos native portable-plan <profile>` produces `schema:2`, correct per-distro target, `prerequisites_met`, legible `diff` and `executable:false`.
+- [ ] Export → import round-trip on a clean VM preserves profile identity and rejects tampered JSON.
+- [ ] Transactional apply of managed files is reviewed, then `undo` restores prior state; partial application is reported honestly.
+- [ ] Package/service changes are **not** implied by the plan. If using the experimental `DARFINOS_ALLOW_SUDO=1` route, verify `sudo-plan` shows exact argv, `EXECUTAR` is required, no password is captured, and there is no automatic rollback.
+- [ ] Record evidence (VM name, profile, plan, log) before marking P4/V-* items as done in `ROADMAP-0.1.1.md`.
+
+## 4.2 Terminal, Chafa, Browsh and app updates
+
+- [ ] Open the dashboard with Chafa installed; verify colored artwork stays within the available terminal width.
+- [ ] Repeat without Chafa and in a narrow/monochrome terminal; verify ASCII fallback or responsive hiding, with no unexpected control sequences.
+- [ ] Launch Browsh from the menu and `darfinos workspace tool browsh`; verify Firefox detection, startup URL and clean return to the dashboard.
+- [ ] Confirm missing Browsh or Firefox produces a clear diagnostic; no automatic AUR installation occurs.
+- [ ] Test `dweb` with HTTP/HTTPS, invalid schemes, credential-bearing URLs and oversized URLs; only HTTP/HTTPS without credentials should launch a browser.
+- [ ] In a disposable managed install with a trusted test key, exercise `darfinos update check`, `install`, `pause`, `resume` and `rollback`; verify previous snapshot retention and downgrade rejection. Never use the production private key in the VM.
+- [ ] Confirm pacman-managed installs and installs without provisioned trust reject the updater without modifying files.
+
 ## 5. Backup and recovery
 
 - [ ] Generate a HOME configuration backup and inspect its list of files.
