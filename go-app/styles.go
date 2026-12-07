@@ -104,9 +104,13 @@ func buildNativeStylePlan(service suite.Service, ids []string) planMsg {
 	if err != nil {
 		return planMsg{err: err}
 	}
+	preview := previewLines(string(plan.Content), 48)
+	if len(plan.Files) > 0 {
+		preview = suite.NotebookPreview(plan.Files)
+	}
 	summary := fmt.Sprintf(
-		"Destino: %s\nRisco: %s\nRecuperação: %s\nAntes: %s\nDepois: %s\n\nPrévia do arquivo proposto:\n%s",
-		plan.Target, plan.Risk, plan.Recovery, plan.Before, plan.After, previewLines(string(plan.Content), 48),
+		"Destino: %s\nRisco: %s\nRecuperação: %s\nAntes: %s\nDepois: %s\n\nPrévia dos arquivos propostos:\n%s",
+		plan.Target, plan.Risk, plan.Recovery, plan.Before, plan.After, preview,
 	)
 	out := modulePlan{
 		Schema: 1, Distribution: plan.Platform.ID,
