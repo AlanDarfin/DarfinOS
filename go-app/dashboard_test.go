@@ -82,3 +82,22 @@ func TestBannerWithoutChafa(t *testing.T){
  t.Setenv("PATH",t.TempDir());msg:=loadArt("..")().(artMsg)
  if msg.chafa||msg.text==""||msg.small==""{t.Fatal("fallback missing")}
 }
+
+func TestTermuxDashboardFooterStaysNavigationFocused(t *testing.T) {
+	m := model{
+		items: sectionRoutes(true), grouped: true, mobile: true, section: -1,
+		width: 56, height: 22, prefs: uiPrefs{Theme: "gruvbox"},
+	}
+	view := m.View()
+	if !strings.Contains(view, "↑↓ mover") || !strings.Contains(view, "Esc voltar") {
+		t.Fatalf("mobile footer missing: %q", view)
+	}
+	if strings.Contains(view, "T/B/A/C/I") {
+		t.Fatalf("desktop shortcuts leaked into Termux footer: %q", view)
+	}
+	for _, line := range strings.Split(view, "\n") {
+		if lipgloss.Width(line) > m.width {
+			t.Fatalf("mobile line exceeds terminal width: %q", line)
+		}
+	}
+}
