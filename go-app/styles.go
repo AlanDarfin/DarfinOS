@@ -83,6 +83,15 @@ func nativeStylePlan(root string, ids []string) planMsg {
 	if err != nil {
 		return planMsg{err: err}
 	}
+	return buildNativeStylePlan(service, ids)
+}
+
+func buildNativeStylePlan(service suite.Service, ids []string) planMsg {
+	if len(ids) != 1 {
+		return planMsg{err: fmt.Errorf("selecione exatamente um perfil de aparência")}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 	native, err := service.Plan(ctx, ids[0])
 	if err != nil {
 		return planMsg{err: err}
@@ -98,7 +107,7 @@ func nativeStylePlan(root string, ids []string) planMsg {
 		Requested: []string{native.Profile}, Steps: []string{native.Profile},
 		Token: native.Token, Note: "Plano de aparência gerado e validado pelo motor Go. A aplicação usa backup privado, verificação de hash e histórico.",
 		Warnings: map[string]string{native.Profile: summary},
-		NativeStyle: &native,
+		NativeSuite: &native,
 	}
 	return planMsg{plan: p}
 }
