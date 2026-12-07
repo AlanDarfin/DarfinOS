@@ -2,41 +2,48 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
 )
 
 type styleProfile struct {
-	id, title, description, target string
+	id, title, description string
 	dependencies []string
 }
 
 var nativeStyleProfiles = []styleProfile{
-	{"terminal", "Terminal", "Fish, Starship e Fastfetch do DarfinOS", "", nil},
-	{"i3-compacto", "i3 compacto", "i3 compacto para telas de 720p", ".config/i3/config", []string{"i3", "i3status", "dmenu_run", "i3-sensible-terminal"}},
-	{"workstation-1995", "Workstation 1995", "Window Maker grafite e amarelo", "GNUstep/Library/WindowMaker/Styles/DarfinOS-1995.style", []string{"wmaker"}},
-	{"sonicde-kvantum", "SonicDE · Kvantum", "Kvantum grafite e amarelo, sem mudar o painel", "", nil},
-	{"i3-notebook", "i3 Notebook · 720p", "Painel, áudio, rede, calendário e tema local", "", nil},
-	{"adwaita-yellow", "Adwaita Yellow", "GTK escuro, fontes e ícones DarfinOS", "", nil},
-	{"gruvbox-dark", "Gruvbox Dark", "GTK, Qt/Kvantum, KDE, i3 Notebook e terminal", "", nil},
+	{"terminal", "Terminal", "Fish, Starship e Fastfetch do DarfinOS", nil},
+	{"i3-compacto", "i3 compacto", "i3 compacto para telas de 720p", []string{"i3", "i3status", "dmenu_run", "i3-sensible-terminal"}},
+	{"workstation-1995", "Workstation 1995", "Window Maker grafite e amarelo", []string{"wmaker"}},
+	{"sonicde-kvantum", "SonicDE · Kvantum", "Kvantum grafite e amarelo, sem mudar o painel", nil},
+	{"i3-notebook", "i3 Notebook · 720p", "Painel, áudio, rede, calendário e tema local", nil},
+	{"adwaita-yellow", "Adwaita Yellow", "GTK escuro, fontes e ícones DarfinOS", nil},
+	{"gruvbox-dark", "Gruvbox Dark", "GTK, Qt/Kvantum, KDE, i3 Notebook e terminal", nil},
 }
+
+func nativeStyleProfile(id string) bool {
+	return id == suite.ProfileID || id == suite.WorkstationProfileID
+}
+
+func nativeStyleGoSupported(id string) bool { return nativeStyleProfile(id) }
 
 func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 	c := moduleCatalog{
-		Schema: 1,
-		Distribution: p.ID,
-		Note: "Catálogo Go nativo. i3 compacto e Window Maker já possuem prévia, aplicação transacional, histórico e restauração; os outros cinco perfis continuam no renderizador legado.",
+		Schema: 1, Distribution: p.ID,
+		Note: "Renderização, prévia, aplicação transacional, histórico e desfazer nativos em Go para i3 compacto e Workstation 1995. Os outros cinco perfis permanecem bloqueados até a migração dos respectivos renderizadores.",
 	}
 	hostOK := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos")
 	for _, item := range nativeStyleProfiles {
 		blocked, warning, status := "", "", "available"
-		native := item.target != ""
-		if native && !hostOK {
+		if !hostOK {
 			blocked = "Aparência nativa homologada somente em host Arch/CachyOS; guest e mobile permanecem bloqueados."
-		}
-		if native && blocked == "" {
+		} else if !nativeStyleProfile(item.id) {
+			blocked = "Renderizador e fluxo transacional deste perfil ainda não foram portados para Go."
+		} else {
 			for _, dep := range item.dependencies {
 				if !p.Tools[dep] {
 					blocked = "Pré-requisito ausente: " + dep
@@ -47,42 +54,40 @@ func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 		if blocked != "" {
 			status = "blocked"
 		}
-		if !native {
-			status = "legacy"
-			warning = "Este perfil permanece temporariamente no backend Python; a migração Go ainda não foi concluída."
+		if !nativeStyleProfile(item.id) {
+			warning = "Este perfil permanece no backend legado; não é executado pelo novo fluxo Go."
 		}
 		c.Steps = append(c.Steps, moduleStep{
 			ID: item.id, Title: item.title, Description: item.description,
 			Group: "Aparência", Blocked: blocked, Warning: warning, Status: status,
-			Dependencies: item.dependencies,
+			Dependencies: append([]string(nil), item.dependencies...),
 		})
 	}
 	return c
 }
 
 func nativeStylesCatalog(root string) catalogMsg {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	return catalogMsg{catalog: buildNativeStylesCatalog(suite.Detect(ctx))}
-}
-
-func nativeStyleGoSupported(id string) bool {
-	return id == suite.ProfileID || id == suite.WorkstationProfileID
+	service, err := suite.New(root)
+	if err != nil {
+		return catalogMsg{err: err}
+	}
+	catalog := buildNativeStylesCatalog(service.Detect(ctx))
+	for i := range catalog.Steps {
+		row := &catalog.Steps[i]
+		if row.Blocked != "" || !nativeStyleProfile(row.ID) {
+			continue
+		}
+		if _, err := service.Plan(ctx, row.ID); err != nil {
+			row.Blocked = err.Error()
+			row.Status = "blocked"
+		}
+	}
+	return catalogMsg{catalog: catalog}
 }
 
 func nativeStylePlan(root string, ids []string) planMsg {
-	if len(ids) != 1 {
-		return planMsg{err: fmt.Errorf("selecione exatamente um perfil de aparência")}
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	platform := suite.Detect(ctx)
-	catalog := buildNativeStylesCatalog(platform)
-	for _, row := range catalog.Steps {
-		if row.ID == ids[0] && row.Blocked != "" {
-			return planMsg{err: fmt.Errorf("%s", row.Blocked)}
-		}
-	}
 	service, err := suite.New(root)
 	if err != nil {
 		return planMsg{err: err}
@@ -91,29 +96,31 @@ func nativeStylePlan(root string, ids []string) planMsg {
 }
 
 func buildNativeStylePlan(service suite.Service, ids []string) planMsg {
-	if len(ids) != 1 {
-		return planMsg{err: fmt.Errorf("selecione exatamente um perfil de aparência")}
+	if len(ids) != 1 || !nativeStyleProfile(ids[0]) {
+		return planMsg{err: fmt.Errorf("selecione exatamente um perfil de aparência nativo")}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	native, err := service.Plan(ctx, ids[0])
+	plan, err := service.Plan(ctx, ids[0])
 	if err != nil {
 		return planMsg{err: err}
 	}
-	content := string(native.Content)
-	if len(content) > 16*1024 {
-		content = content[:16*1024] + "\n… prévia truncada …"
+	summary := fmt.Sprintf(
+		"Destino: %s\nRisco: %s\nRecuperação: %s\nAntes: %s\nDepois: %s\n\nPrévia do arquivo proposto:\n%s",
+		plan.Target, plan.Risk, plan.Recovery, plan.Before, plan.After, previewLines(string(plan.Content), 48),
+	)
+	out := modulePlan{
+		Schema: 1, Distribution: plan.Platform.ID,
+		Requested: []string{plan.Profile}, Steps: []string{plan.Profile},
+		Token: plan.Token, NativeSuite: &plan,
+		Warnings: map[string]string{plan.Profile: summary},
+		Commands: []string{"Executor transacional Go · backup privado · verificação por hash"},
+		Note: "A confirmação aplica somente o arquivo deste perfil. Não instala pacotes, não executa comandos de shell e não recarrega a sessão.",
 	}
-	summary := fmt.Sprintf("Destino: %s\nAntes: %s\nDepois: %s\nRisco: %s\nRecuperação: %s\n\nProposta:\n%s",
-		native.Target, native.Before, native.After, native.Risk, native.Recovery, content)
-	p := modulePlan{
-		Schema: 1, Distribution: native.Platform.ID,
-		Requested: []string{native.Profile}, Steps: []string{native.Profile},
-		Token: native.Token, Note: "Plano de aparência gerado e validado pelo motor Go. A aplicação usa backup privado, verificação de hash e histórico.",
-		Warnings: map[string]string{native.Profile: summary},
-		NativeSuite: &native,
+	if plan.Before == plan.After {
+		out.Note += " O arquivo já corresponde ao preset; nenhuma escrita será necessária."
 	}
-	return planMsg{plan: p}
+	return planMsg{plan: out}
 }
 
 func nativeStyleUndoCatalog(root string) catalogMsg {
@@ -183,4 +190,17 @@ func nativeStyleUndoPlan(root, selection string) planMsg {
 		return planMsg{err: err}
 	}
 	return buildNativeStyleUndoPlan(service, strings.TrimPrefix(selection, "native:"))
+}
+
+func previewLines(value string, limit int) string {
+	lines := strings.Split(strings.ReplaceAll(value, "\r\n", "\n"), "\n")
+	if len(lines) > limit {
+		lines = append(lines[:limit], "… prévia truncada …")
+	}
+	for i, line := range lines {
+		if len(line) > 240 {
+			lines[i] = line[:240] + "…"
+		}
+	}
+	return strings.Join(lines, "\n")
 }
