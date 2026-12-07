@@ -110,6 +110,12 @@ func nativeServicesCatalog() catalogMsg {
 }
 
 func nativeServicePlan(ids []string) planMsg {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	return buildNativeServicePlan(ctx, suite.Detect(ctx), ids, inspectService)
+}
+
+func buildNativeServicePlan(ctx context.Context, p suite.Platform, ids []string, inspect serviceInspector) planMsg {
 	if len(ids) != 1 {
 		return planMsg{err: fmt.Errorf("selecione exatamente um serviço para revisar")}
 	}
@@ -123,10 +129,7 @@ func nativeServicePlan(ids []string) planMsg {
 	if item == nil {
 		return planMsg{err: fmt.Errorf("serviço fora do catálogo nativo")}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-	defer cancel()
-	p := suite.Detect(ctx)
-	catalog := buildServiceCatalog(ctx, p, inspectService)
+	catalog := buildServiceCatalog(ctx, p, inspect)
 	row := moduleStep{ID: item.id, Title: item.title}
 	for _, candidate := range catalog.Steps {
 		if candidate.ID == item.id {
