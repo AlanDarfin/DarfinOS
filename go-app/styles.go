@@ -23,13 +23,13 @@ type styleProfile struct {
 }
 
 var nativeStyleProfiles = []styleProfile{
-	{"terminal", "Terminal", "Fish, Starship e Fastfetch do DarfinOS", ""},
+	{"terminal", "Terminal", "Fish, Starship e Fastfetch do DarfinOS", "", nil},
 	{"i3-compacto", "i3 compacto", "i3 compacto para telas de 720p", ".config/i3/config", []string{"i3", "i3status", "dmenu_run", "i3-sensible-terminal"}},
 	{"workstation-1995", "Workstation 1995", "Window Maker grafite e amarelo", "GNUstep/Library/WindowMaker/Styles/DarfinOS-1995.style", []string{"wmaker"}},
-	{"sonicde-kvantum", "SonicDE · Kvantum", "Kvantum grafite e amarelo, sem mudar o painel", ""},
-	{"i3-notebook", "i3 Notebook · 720p", "Painel, áudio, rede, calendário e tema local", ""},
-	{"adwaita-yellow", "Adwaita Yellow", "GTK escuro, fontes e ícones DarfinOS", ""},
-	{"gruvbox-dark", "Gruvbox Dark", "GTK, Qt/Kvantum, KDE, i3 Notebook e terminal", ""},
+	{"sonicde-kvantum", "SonicDE · Kvantum", "Kvantum grafite e amarelo, sem mudar o painel", "", nil},
+	{"i3-notebook", "i3 Notebook · 720p", "Painel, áudio, rede, calendário e tema local", "", nil},
+	{"adwaita-yellow", "Adwaita Yellow", "GTK escuro, fontes e ícones DarfinOS", "", nil},
+	{"gruvbox-dark", "Gruvbox Dark", "GTK, Qt/Kvantum, KDE, i3 Notebook e terminal", "", nil},
 }
 
 func styleProfileByID(id string) (styleProfile, bool) {
