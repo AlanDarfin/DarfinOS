@@ -1083,6 +1083,18 @@ func applyUser(root, kind string, p modulePlan) tea.Cmd {
 
 func auditSelection(root string, ids []string) tea.Cmd {
 	return func() tea.Msg {
+		source, e := auditScriptSource(root)
+		if e == nil {
+			var report map[string]any
+			report, e = buildSelectionAudit(source, ids, hostInstalledPackages())
+			if e == nil {
+				var pretty []byte
+				pretty, e = json.MarshalIndent(report, "", "  ")
+				if e == nil {
+					return auditResult{string(pretty), nil}
+				}
+			}
+		}
 		raw, e := bridge(root, append([]string{"audit-selection", "--"}, ids...)...)
 		if e != nil {
 			return auditResult{err: e}
