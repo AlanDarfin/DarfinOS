@@ -124,6 +124,9 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 			p, e := darshLauncherPlan(root, ids)
 			return planMsg{p, e}
 		}
+		if kind == "services" {
+			return nativeServicePlan(ids)
+		}
 		var p modulePlan
 		args := []string{"plan"}
 		if kind != "" {
