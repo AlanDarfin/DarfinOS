@@ -101,6 +101,9 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 		if kind == "styles" {
 			return nativeStylesCatalog(root)
 		}
+		if kind == "style-undo" {
+			return nativeStyleUndoCatalog(root)
+		}
 		var c moduleCatalog
 		args := []string{"catalog"}
 		if kind != "" {
@@ -138,8 +141,11 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		if kind == "performance" {
 			return nativePerformancePlan(ids)
 		}
-		if kind == "styles" && len(ids) == 1 && nativeStyleGoSupported(ids[0]) {
+		if kind == "styles" && len(ids) == 1 && nativeStyleProfile(ids[0]) {
 			return nativeStylePlan(root, ids)
+		}
+		if kind == "style-undo" && len(ids) == 1 && strings.HasPrefix(ids[0], "native:") {
+			return nativeStyleUndoPlan(root, ids[0])
 		}
 		var p modulePlan
 		args := []string{"plan"}
@@ -1025,7 +1031,7 @@ func applyUser(root, kind string, p modulePlan) tea.Cmd {
 			text, e := applyDarshLauncher(root, p)
 			return userApplyResult{text, e}
 		}
-		if kind == "styles" && p.NativeSuite != nil {
+		if (kind == "styles" || kind == "style-undo") && p.NativeSuite != nil {
 			service, e := suite.New(root)
 			if e != nil { return userApplyResult{err:e} }
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
