@@ -2,7 +2,7 @@
 
 - Added an automated Arch/systemd compatibility matrix for the eight portable presets, including rejection of distro-specific profiles on incompatible targets. Readiness now fails closed when init detection is missing or declared executable dependencies are absent.
 - Ported the performance-profile catalog and package-resolution previews to Go/Bubble Tea; `darfinos performance list|plan` now uses the native Go path on Arch/CachyOS. Installation, GameMode execution and energy-profile changes remain gated or on the legacy path.
-- Migrated compact i3 and Workstation 1995 appearance profiles to native Go rendering and the existing transactional suite engine: reviewed plans, atomic writes, private backups, hash verification, history and drift-aware undo. The other five appearance profiles remain blocked until their renderers are ported.
+- Migrated compact i3 and Workstation 1995 appearance profiles to native Go rendering and the existing transactional suite engine: reviewed plans, atomic writes, private backups, hash verification, history and drift-aware undo. The other five appearance profiles remain available through the legacy backend until their renderers and transaction flows are ported.
 - Hardened portable JSON import against duplicate keys inside nested distribution targets.
 - Hardened the embedded Darsh terminal output filter against raw/UTF-8 C1 controls while preserving split UTF-8 text.
 
