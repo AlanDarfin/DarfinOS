@@ -13,15 +13,17 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 	t.Helper()
 	root := t.TempDir()
 	service, err := suite.New(root)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	service.Home = t.TempDir()
-	service.State = t.TempDir()
+	service.State = filepath.Join(service.Home, ".local", "state", "darfinos", "native")
 	service.Detect = func(context.Context) suite.Platform {
 		return suite.Platform{
-			ID: "arch", Arch: "amd64", Repositories: []string{"core", "extra"},
+			ID: "arch", Arch: "amd64",
 			Tools: map[string]bool{
-				"pacman": true, "i3": true, "i3status": true,
-				"dmenu_run": true, "i3-sensible-terminal": true,
+				"i3": true, "i3status": true, "dmenu_run": true,
+				"i3-sensible-terminal": true, "wmaker": true,
 			},
 		}
 	}
@@ -32,26 +34,34 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 	return service
 }
 
-func TestNativeStylesCatalogListsLegacyProfiles(t *testing.T) {
-	c := buildNativeStylesCatalog(suite.Platform{ID:"arch", Tools:map[string]bool{
-		"i3":true, "i3status":true, "dmenu_run":true, "i3-sensible-terminal":true, "wmaker":true,
+func TestNativeStylesCatalogListsMigratedAndPendingProfiles(t *testing.T) {
+	c := buildNativeStylesCatalog(suite.Platform{ID: "arch", Tools: map[string]bool{
+		"i3": true, "i3status": true, "dmenu_run": true,
+		"i3-sensible-terminal": true, "wmaker": true,
 	}})
-	if c.Schema != 1 || len(c.Steps) != 7 { t.Fatalf("unexpected catalog: %+v", c) }
-	for _, id := range []string{"terminal","i3-compacto","workstation-1995","sonicde-kvantum","i3-notebook","adwaita-yellow","gruvbox-dark"} {
-		found := false
-		for _, row := range c.Steps { if row.ID == id { found = true; break } }
-		if !found { t.Fatalf("missing legacy profile %q", id) }
+	if c.Schema != 1 || len(c.Steps) != 7 {
+		t.Fatalf("unexpected catalog: %+v", c)
+	}
+	ready := map[string]bool{}
+	for _, row := range c.Steps {
+		ready[row.ID] = row.Blocked == ""
+	}
+	if !ready[suite.ProfileID] || !ready[suite.WorkstationProfileID] {
+		t.Fatalf("native profiles should be available: %+v", ready)
+	}
+	for _, id := range []string{"terminal", "sonicde-kvantum", "i3-notebook", "adwaita-yellow", "gruvbox-dark"} {
+		if ready[id] {
+			t.Fatalf("unported renderer was exposed: %s", id)
+		}
 	}
 }
 
 func TestNativeStylesCatalogBlocksUnsupportedHosts(t *testing.T) {
-	for _, p := range []suite.Platform{{ID:"arch",Guest:true},{ID:"termux",Mobile:true},{ID:"fedora"}} {
+	for _, p := range []suite.Platform{{ID: "arch", Guest: true}, {ID: "termux", Mobile: true}, {ID: "fedora"}} {
 		c := buildNativeStylesCatalog(p)
 		for _, row := range c.Steps {
-			if nativeStyleGoSupported(row.ID) {
-				if row.Blocked == "" || row.Status != "blocked" { t.Fatalf("native profile was not blocked: %+v / %+v", p, row) }
-			} else if row.Warning == "" || row.Status != "legacy" {
-				t.Fatalf("legacy fallback disappeared on unsupported host: %+v / %+v", p, row)
+			if row.Blocked == "" || row.Status != "blocked" {
+				t.Fatalf("host was not blocked: %+v / %+v", p, row)
 			}
 		}
 	}
@@ -60,22 +70,34 @@ func TestNativeStylesCatalogBlocksUnsupportedHosts(t *testing.T) {
 func TestNativeStylePlanUsesSuiteAndDoesNotWriteDuringReview(t *testing.T) {
 	service := styleSuiteFixture(t)
 	result := buildNativeStylePlan(service, []string{suite.ProfileID})
-	if result.err != nil { t.Fatal(result.err) }
-	if result.plan.NativeSuite == nil || result.plan.Token == "" || result.plan.Warnings[suite.ProfileID] == "" {
+	if result.err != nil {
+		t.Fatal(result.err)
+	}
+	if result.plan.NativeSuite == nil || result.plan.Token == "" || result.plan.Warnings[suite.ProfileID] == "" || result.plan.Denied != "" {
 		t.Fatalf("incomplete native plan: %+v", result.plan)
 	}
 	target := filepath.Join(service.Home, ".config", "i3", "config")
-	if _, err := os.Stat(target); !os.IsNotExist(err) { t.Fatal("review wrote to HOME") }
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Fatal("review wrote to HOME")
+	}
 }
 
 func TestNativeStylePlanRejectsSymlinkAndInvalidSelection(t *testing.T) {
 	service := styleSuiteFixture(t)
 	target := filepath.Join(service.Home, ".config", "i3", "config")
-	if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil { t.Fatal(err) }
-	if err := os.Symlink(filepath.Join(service.Home, "outside"), target); err != nil { t.Fatal(err) }
-	if got := buildNativeStylePlan(service, []string{suite.ProfileID}); got.err == nil { t.Fatal("symlink target accepted") }
-	for _, ids := range [][]string{{},{suite.ProfileID, suite.WorkstationProfileID},{"unknown"}} {
-		if got := buildNativeStylePlan(service, ids); got.err == nil { t.Fatalf("accepted selection %#v", ids) }
+	if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(service.Home, "outside"), target); err != nil {
+		t.Fatal(err)
+	}
+	if got := buildNativeStylePlan(service, []string{suite.ProfileID}); got.err == nil {
+		t.Fatal("symlink target accepted")
+	}
+	for _, ids := range [][]string{{}, {suite.ProfileID, suite.WorkstationProfileID}, {"unknown"}, {"gruvbox-dark"}} {
+		if got := buildNativeStylePlan(service, ids); got.err == nil {
+			t.Fatalf("accepted selection %#v", ids)
+		}
 	}
 }
 
@@ -83,9 +105,8 @@ func TestNativeStyleUndoPlanUsesSuiteRecoveryToken(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("native runner requires regular user")
 	}
-	home := t.TempDir()
-	service := styleService(home)
-	plan := buildNativeStylePlan(service, []string{"i3-compacto"})
+	service := styleSuiteFixture(t)
+	plan := buildNativeStylePlan(service, []string{suite.ProfileID})
 	if plan.err != nil || plan.plan.NativeSuite == nil {
 		t.Fatalf("style plan: %+v", plan.err)
 	}
