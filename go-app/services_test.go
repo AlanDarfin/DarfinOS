@@ -70,3 +70,43 @@ func TestNativeServiceCatalogSupportsArtixOpenRCMetadata(t *testing.T) {
 		t.Fatalf("unexpected OpenRC catalog: %+v", c)
 	}
 }
+
+func TestNativeServicePlanIsReadOnlyAndUsesFixedCommands(t *testing.T) {
+	p := suite.Platform{ID: "arch", Init: "systemd"}
+	plan := buildNativeServicePlan(context.Background(), p, []string{"networkmanager"}, func(context.Context, suite.Platform, serviceDefinition) string {
+		return "Ativo"
+	})
+	if plan.err != nil {
+		t.Fatal(plan.err)
+	}
+	got := plan.plan
+	if got.Token == "" || got.Denied == "" {
+		t.Fatalf("service plan must be reviewable but non-executable: %+v", got)
+	}
+	if len(got.Commands) != 2 || got.Commands[0] != "systemctl start NetworkManager.service" || got.Commands[1] != "systemctl stop NetworkManager.service" {
+		t.Fatalf("unexpected fixed systemd commands: %#v", got.Commands)
+	}
+	if got.Warnings["networkmanager"] == "" || got.Packages["networkmanager"][0] != "networkmanager" {
+		t.Fatalf("service context missing: %+v", got)
+	}
+}
+
+func TestNativeServicePlanRejectsUnknownOrMultipleServices(t *testing.T) {
+	p := suite.Platform{ID: "arch", Init: "systemd"}
+	inspect := func(context.Context, suite.Platform, serviceDefinition) string { return "Ativo" }
+	for _, ids := range [][]string{{}, {"nginx", "sshd"}, {"arbitrary-unit"}} {
+		if got := buildNativeServicePlan(context.Background(), p, ids, inspect); got.err == nil {
+			t.Fatalf("invalid service selection accepted: %#v", ids)
+		}
+	}
+}
+
+func TestNativeServicePlanDoesNotAuthorizeUnsupportedHost(t *testing.T) {
+	p := suite.Platform{ID: "fedora", Init: "systemd"}
+	got := buildNativeServicePlan(context.Background(), p, []string{"sshd"}, func(context.Context, suite.Platform, serviceDefinition) string {
+		return "Ativo"
+	})
+	if got.err != nil || got.plan.Denied == "" {
+		t.Fatalf("unsupported host must remain blocked: %+v", got)
+	}
+}
