@@ -35,7 +35,7 @@ Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqu
 
 | Fluxo | Backend atual / origem | Privilégio | Ambiente | Teste relacionado | Estado |
 |---|---|---|---|---|---|
-| i3-compacto | internal/suite + template bridge v1 | usuário | Arch/CachyOS com ferramentas; sem guest | runner_test, native_ui_test, test_native_bridge, native-preset CI | N, homologação VM pendente |
+| i3-compacto | internal/suite · template e executor Go | usuário | Arch/CachyOS com ferramentas; sem guest | runner_test, native_ui_test, test_native_bridge, native-preset CI | N, homologação VM pendente |
 | Seleção/presets, filtros, detalhes | catálogo legado v1 e modules.go | usuário | detecção histórica | test_manifest_presets, test_go_bridge, presets_test | L |
 | Plano de módulos, dependências, auditoria | Bash/legacy State | usuário (prévia) | política por ID | test_frontend, test_manifest_presets, test_distribution | L, mutação B |
 | Execução, prompts, sudo, recuperação de módulos | stream_install_v4 / Bash | usuário + sudo | política por ID | test_bash_protocol, test_frontend | B; PTY específico ainda não homologado |
@@ -44,7 +44,7 @@ Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqu
 | Inventário de serviços | catálogo, inspeção e plano start/stop somente leitura em Go | usuário; sem start/stop/enable | Arch/CachyOS/Omarchy/Artix; guest/mobile bloqueados | services_test, test_go_catalog | N catálogo/inspeção/plano; B mutação |
 | Recomendações, multilib e ajustes | darfinos_recommended | usuário/sudo | política histórica | test_recommended | L/B |
 | Perfis de desempenho / GameMode | catálogo e resolução de pacotes dos perfis em Go; status/GameMode/energia legados | usuário; sem alteração de energia ou instalação | prévia Go em host Arch/CachyOS; guest/mobile/Artix/Omarchy bloqueados | performance_test, test_profiles_go | N catálogo/plano somente leitura; L status/GameMode/energia; B instalação e alterações |
-| Temas terminal/Notebook/Gruvbox/GTK/Qt | `darfinos_control style_*` (legado); catálogo/prévia inicial Go | usuário, conforme perfil | conforme perfil | testes Python legados + `styles_test.go` | Go parcial: catálogo completo, prévia i3-compacto/Window Maker; escrita/histórico ainda bloqueados |
+| Aparência i3-compacto e Workstation 1995 | `internal/suite` + `go-app/styles.go` | usuário, sem sudo | host Arch/CachyOS; exige i3/i3status/dmenu ou wmaker | `runner_test`, `workstation_test`, `styles_test.go`, Go frontend CI | N: renderização, prévia, aplicação atômica, backup, histórico e desfazer com detecção de divergência |\n| Terminal/Notebook/Gruvbox/GTK/Qt/Kvantum/Adwaita Yellow | `darfinos_control style_*` (legado) | usuário, conforme perfil | conforme perfil | testes Python legados | L no backend antigo; bloqueados na interface Go até migração de cada renderizador e transação |
 | Auditoria/diagnóstico/manutenção | darfinos_control / TUI | usuário para leitura; sudo para manutenção | host/Termux conforme ação | test_control_center, test_termux_status | L/B |
 | Topgrade e atualização de pacotes | Bash/legacy launch_topgrade | sudo conforme etapa | host | test_control_center, test_bash_protocol | B; transação integral futura |
 | Histórico de execução legado | runMonitor / journal Python | usuário | local | runs_test | L |
