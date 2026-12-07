@@ -1,5 +1,6 @@
 ## Não lançado
 
+- Relatório de manutenção e catálogo/plano de recomendações portados para Go puro (`maintenance.go`, `recommended.go`), com leitores injetados, testes offline e sem bridge Python. Prévia de perfis portáteis não nativos agora usa `suite.PlanPortable` em Go.
 - Matriz automatizada P4 valida os oito presets em Arch/systemd e rejeita distribuições incompatíveis; a prontidão também falha de forma segura quando o init não é detectado ou dependências executáveis estão ausentes. Homologação manual em VM permanece pendente.
 - Catálogo e prévias de resolução dos perfis de desempenho migrados para Go/Bubble Tea; `darfinos performance list|plan` agora usa o caminho nativo em Arch/CachyOS. Instalação, execução via GameMode e alterações de energia continuam bloqueadas ou no caminho legado.
 - i3 compacto, Terminal Gruvbox · Starship, i3 Notebook e Workstation 1995 migrados para renderização Go e motor transacional nativo: prévia revisável, escrita atômica, backups privados, verificação por hash, histórico e desfazer com detecção de divergências. Os outros cinco perfis continuam disponíveis pelo backend legado até a migração dos renderizadores e das transações.

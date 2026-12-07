@@ -129,11 +129,13 @@ func nativeCLI(root string, s suite.Engine, args []string) int {
 			if apply {
 				return fail(fmt.Errorf("este perfil oferece somente revisão; não há executor nativo habilitado"))
 			}
-			raw, e := bridge(root, "portable-preview", profile.Profile)
+			// Legacy profiles are metadata-only. Build the preview in Go
+			// from schema v2 instead of calling the Python bridge.
+			plan, e := suite.PlanPortable(profile, suite.Detect(ctx))
 			if e != nil {
 				return fail(e)
 			}
-			fmt.Println(string(raw))
+			printJSON(plan)
 			return 0
 		}
 		p, e := suite.ReviewPortable(ctx, s, profile)

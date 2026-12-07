@@ -42,7 +42,7 @@ Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqu
 | Indie apps, AUR, workflows, tweaks | darfinos_indie / indie_workflow / indie_tweaks | usuário + sudo conforme ação | Arch-based e subset Termux | test_indie, test_indie_workflow, test_indie_tweaks | L/B |
 | Desktop e perfis de sistema | darfinos_suite | sudo pacote/serviço | host; Omarchy preservado; Artix exige init | test_arch_suite, test_go_catalog | L/B |
 | Inventário de serviços | catálogo, inspeção e plano start/stop somente leitura em Go | usuário; sem start/stop/enable | Arch/CachyOS/Omarchy/Artix; guest/mobile bloqueados | services_test, test_go_catalog | N catálogo/inspeção/plano; B mutação |
-| Recomendações, multilib e ajustes | darfinos_recommended | usuário/sudo | política histórica | test_recommended | L/B |
+| Recomendações, multilib e ajustes | Go `buildRecommendedCatalog`/`buildRecommendedPlan` | Go puro (somente leitura) | Arch/CachyOS/Omarchy/Artix/Termux | recommended_test.go | G: catálogo e plano; B: execução fora |
 | Perfis de desempenho / GameMode | catálogo e resolução de pacotes dos perfis em Go; status/GameMode/energia legados | usuário; sem alteração de energia ou instalação | prévia Go em host Arch/CachyOS; guest/mobile/Artix/Omarchy bloqueados | performance_test, test_profiles_go | N catálogo/plano somente leitura; L status/GameMode/energia; B instalação e alterações |
 | Aparência i3-compacto, Terminal Gruvbox · Starship, i3 Notebook e Workstation 1995 | `internal/suite` + `go-app/styles.go` | usuário, sem sudo | host Arch/CachyOS; dependências específicas por perfil | `runner_test`, `starship_test`, `workstation_test`, `notebook_test`, `styles_test.go`, Go frontend CI | N: renderização, prévia, aplicação atômica, backup privado, histórico e desfazer com detecção de divergência; Notebook revisa cada arquivo do conjunto |\n| Terminal completo/Fish/Fastfetch, SonicDE Kvantum (renderizador Go em testes), GTK/Qt/Adwaita Yellow e Gruvbox Dark | `darfinos_control style_*` (legado) + `internal/suite/kvantum.go` | usuário, sem sudo | Kvantum/KvDark instalado para renderização | `kvantum_test.go` e testes Python legados | L: SonicDE ainda não está ligado ao catálogo/aplicador transacional; renderer Go puro já testa preservação INI e SVG |
 | Auditoria/diagnóstico/manutenção | darfinos_control / TUI | usuário para leitura; sudo para manutenção | host/Termux conforme ação | test_control_center, test_termux_status | L/B |
@@ -94,7 +94,7 @@ Cada linha mapeia um ID existente. Privilégio conservador: **misto** significa 
 | apps | step_apps / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
 | gaming | step_gaming / Bash | misto | Arch, CachyOS*, Omarchy* | test_frontend/test_distribution | L/B |
 | browser | step_browser / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
-| maintenance | step_maintenance / Bash | misto | Arch, CachyOS*, Omarchy* | test_frontend/test_distribution | L/B |
+| maintenance | Go `buildMaintenanceReport` (relatório) | Go puro somente leitura | Arch, CachyOS*, Omarchy* | maintenance_test.go | G: relatório; B: timers/Topgrade |
 | firewall | step_firewall / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
 | cleanup | step_cleanup / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |
 | bobagens | step_bobagens / Bash | misto | Arch, CachyOS* | test_frontend/test_distribution | L/B |

@@ -56,6 +56,7 @@ A atualização é atômica por snapshots: valida manifesto/atestado, SHA-256, a
 - Seleção de módulos, catálogo Indie, desktops, perfis de sistema e Termux com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano).
 - Catálogo usa inventário local, distingue estado desconhecido, parcial e detectado; não atualiza índices nem ativa serviços. AUR e instalação parcial mobile permanecem na CLI clássica. Planos são revalidados antes da execução.
 - Monitor de instalação, PTY e executor do backend legado migrados para Go: na prévia de módulos, **X** habilita a execução após a leitura completa e **Enter** confirma. Nenhuma `tea.ExecProcess` contínua nem TUI curses é usada nesse caminho (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)). Demais telas legadas permanecem em avaliação.
+- Relatório de manutenção e catálogo/plano de recomendações agora são construídos em Go (`maintenance.go`, `recommended.go`), com leitores injetados e testes offline; não chamam `darfinos_control.py` nem `darfinos_recommended.py`. Prévia de perfis portáteis não nativos também é gerada em Go via `suite.PlanPortable`.
 - Empacotar releases por arquitetura (Linux e Termux), fixar go.sum e verificar builds.
 - Atualizador do app: verificação autenticada, snapshots e rollback implementados. Canal estável Ed25519 ainda depende de provisionar a chave pública; canal de prévia exige adesão explícita e verificação GitHub/Sigstore.
 - Validar o atalho de desktop opcional e concluir a homologação do autocomplete em Bash, Fish e Zsh.

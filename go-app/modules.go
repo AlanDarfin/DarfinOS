@@ -34,7 +34,7 @@ type moduleCatalog struct {
 	Note          string
 }
 type modulePlan struct {
-	NativeSuite *suite.Plan `json:"-"`
+	NativeSuite                       *suite.Plan `json:"-"`
 	Schema                            int
 	Distribution, Token, Note         string
 	Requested, Steps, Added, Commands []string
@@ -104,6 +104,10 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 		if kind == "style-undo" {
 			return nativeStyleUndoCatalog(root)
 		}
+		if kind == "recommended" {
+			c := buildRecommendedCatalog(hostRecommendedFacts())
+			return catalogMsg{c, nil}
+		}
 		var c moduleCatalog
 		args := []string{"catalog"}
 		if kind != "" {
@@ -146,6 +150,10 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		}
 		if kind == "style-undo" && len(ids) == 1 && strings.HasPrefix(ids[0], "native:") {
 			return nativeStyleUndoPlan(root, ids[0])
+		}
+		if kind == "recommended" {
+			p, e := buildRecommendedPlan(hostRecommendedFacts(), ids)
+			return planMsg{p, e}
 		}
 		var p modulePlan
 		args := []string{"plan"}
@@ -1033,12 +1041,18 @@ func applyUser(root, kind string, p modulePlan) tea.Cmd {
 		}
 		if (kind == "styles" || kind == "style-undo") && p.NativeSuite != nil {
 			service, e := suite.New(root)
-			if e != nil { return userApplyResult{err:e} }
+			if e != nil {
+				return userApplyResult{err: e}
+			}
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 			defer cancel()
 			var messages []string
-			e = service.Run(ctx, *p.NativeSuite, func(event suite.Event) { if event.Message != "" { messages = append(messages, event.Message) } })
-			return userApplyResult{text: strings.Join(messages, "\n"), err:e}
+			e = service.Run(ctx, *p.NativeSuite, func(event suite.Event) {
+				if event.Message != "" {
+					messages = append(messages, event.Message)
+				}
+			})
+			return userApplyResult{text: strings.Join(messages, "\n"), err: e}
 		}
 		// No automatic cancellation/retry during file writes.
 		args := append([]string{"darfinos_go_bridge.py", "store-user-apply", kind, "--token", p.Token, "--"}, p.Requested...)

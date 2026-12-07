@@ -162,7 +162,7 @@ type model struct {
 	darsh                              *darshRunner
 	native                             *nativePanel
 	nativeOpen                         bool
-	art, smallArt, artBackend         string
+	art, smallArt, artBackend          string
 	prefs                              uiPrefs
 }
 type recommendationsMsg struct{ count int }
@@ -178,14 +178,7 @@ func (m model) Init() tea.Cmd {
 		return nil
 	}
 	return tea.Batch(loadArt(m.root), func() tea.Msg {
-		raw, err := bridge(m.root, "store-catalog", "recommended")
-		if err != nil {
-			return recommendationsMsg{}
-		}
-		var catalog moduleCatalog
-		if json.Unmarshal(raw, &catalog) != nil {
-			return recommendationsMsg{}
-		}
+		catalog := buildRecommendedCatalog(hostRecommendedFacts())
 		count := 0
 		for _, s := range catalog.Steps {
 			if s.Blocked == "" && s.Status != "installed" {
@@ -572,6 +565,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.reportTitle = r.title
 			m.offset = 0
 			m.output = "Consultando..."
+			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "maintenance" {
+				return m, func() tea.Msg { return result{formatReport(r, maintenanceJSON()), nil} }
+			}
 			return m, query(m.root, r)
 		}
 	}
