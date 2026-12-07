@@ -1,9 +1,7 @@
 package suite
 
 import (
-	"bytes"
 	"context"
-	"fmt"
 )
 
 const workstationStyle = `{
@@ -26,12 +24,3 @@ func (s Service) workstationTemplate(ctx context.Context) ([]byte, error) {
 	return []byte(workstationStyle), nil
 }
 
-func validateWindowMaker(ctx context.Context, body []byte) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if len(body) == 0 || len(body) > 16*1024 || !bytes.Equal(body, []byte(workstationStyle)) {
-		return fmt.Errorf("arquivo de estilo Window Maker não corresponde ao preset nativo")
-	}
-	return nil
-}
