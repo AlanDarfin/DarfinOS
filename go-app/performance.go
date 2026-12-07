@@ -178,7 +178,11 @@ func performanceCLI(args []string) int {
 			fmt.Fprintln(os.Stderr, safeText(result.err.Error()))
 			return 1
 		}
-		return json.NewEncoder(os.Stdout).Encode(result.catalog)
+		if err := json.NewEncoder(os.Stdout).Encode(result.catalog); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		return 0
 	}
 	if len(args) == 2 && args[0] == "plan" {
 		result := nativePerformancePlan([]string{args[1]})
@@ -186,7 +190,11 @@ func performanceCLI(args []string) int {
 			fmt.Fprintln(os.Stderr, safeText(result.err.Error()))
 			return 1
 		}
-		return json.NewEncoder(os.Stdout).Encode(result.plan)
+		if err := json.NewEncoder(os.Stdout).Encode(result.plan); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		return 0
 	}
 	fmt.Fprintln(os.Stderr, "Uso: darfinos performance list | plan PERFIL")
 	return 2
