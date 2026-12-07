@@ -17,6 +17,7 @@ type styleProfile struct {
 
 var nativeStyleProfiles = []styleProfile{
 	{"terminal", "Terminal", "Fish, Starship e Fastfetch do DarfinOS", nil},
+	{"terminal-gruvbox", "Terminal Gruvbox · Starship", "Prompt Gruvbox nativo sem alterar Fish, Bash ou shell padrão", []string{"starship", "python3"}},
 	{"i3-compacto", "i3 compacto", "i3 compacto para telas de 720p", []string{"i3", "i3status", "dmenu_run", "i3-sensible-terminal"}},
 	{"workstation-1995", "Workstation 1995", "Window Maker grafite e amarelo", []string{"wmaker"}},
 	{"sonicde-kvantum", "SonicDE · Kvantum", "Kvantum grafite e amarelo, sem mudar o painel", nil},
@@ -26,7 +27,7 @@ var nativeStyleProfiles = []styleProfile{
 }
 
 func nativeStyleProfile(id string) bool {
-	return id == suite.ProfileID || id == suite.WorkstationProfileID
+	return id == suite.ProfileID || id == suite.StarshipProfileID || id == suite.WorkstationProfileID
 }
 
 func nativeStyleGoSupported(id string) bool { return nativeStyleProfile(id) }
@@ -34,7 +35,7 @@ func nativeStyleGoSupported(id string) bool { return nativeStyleProfile(id) }
 func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 	c := moduleCatalog{
 		Schema: 1, Distribution: p.ID,
-		Note: "i3 compacto e Workstation 1995 usam renderização e transações Go. Os outros cinco perfis permanecem disponíveis pelo backend legado até a migração dos renderizadores.",
+		Note: "i3 compacto, Terminal Gruvbox · Starship e Workstation 1995 usam renderização e transações Go. Os outros cinco perfis permanecem disponíveis pelo backend legado até a migração dos renderizadores.",
 	}
 	hostOK := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos")
 	for _, item := range nativeStyleProfiles {

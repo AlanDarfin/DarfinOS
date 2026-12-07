@@ -22,11 +22,14 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 		return suite.Platform{
 			ID: "arch", Arch: "amd64", Repositories: []string{"core", "extra"},
 			Tools: map[string]bool{
-				"pacman": true, "i3": true, "i3status": true, "dmenu_run": true,
+				"pacman": true, "starship": true, "python3": true, "i3": true, "i3status": true, "dmenu_run": true,
 				"i3-sensible-terminal": true, "wmaker": true,
 			},
 		}
 	}
+	starship := filepath.Join(root, "themes", "gruvbox-dark", "gruvbox-starship.toml")
+	if err := os.MkdirAll(filepath.Dir(starship), 0700); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(starship, []byte("format = \"{{ .accent }}\"\\n"), 0600); err != nil { t.Fatal(err) }
 	service.Template = func(context.Context) ([]byte, error) {
 		return []byte("# DarfinOS i3 fixture\n"), nil
 	}
@@ -39,14 +42,14 @@ func TestNativeStylesCatalogListsMigratedAndPendingProfiles(t *testing.T) {
 		"i3": true, "i3status": true, "dmenu_run": true,
 		"i3-sensible-terminal": true, "wmaker": true,
 	}})
-	if c.Schema != 1 || len(c.Steps) != 7 {
+	if c.Schema != 1 || len(c.Steps) != 8 {
 		t.Fatalf("unexpected catalog: %+v", c)
 	}
 	ready := map[string]bool{}
 	for _, row := range c.Steps {
 		ready[row.ID] = row.Blocked == ""
 	}
-	if !ready[suite.ProfileID] || !ready[suite.WorkstationProfileID] {
+	if !ready[suite.ProfileID] || !ready[suite.StarshipProfileID] || !ready[suite.WorkstationProfileID] {
 		t.Fatalf("native profiles should be available: %+v", ready)
 	}
 	for _, id := range []string{"terminal", "sonicde-kvantum", "i3-notebook", "adwaita-yellow", "gruvbox-dark"} {
