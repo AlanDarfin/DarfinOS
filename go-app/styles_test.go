@@ -40,7 +40,7 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 func TestNativeStylesCatalogListsMigratedAndPendingProfiles(t *testing.T) {
 	c := buildNativeStylesCatalog(suite.Platform{ID: "arch", Tools: map[string]bool{
 		"i3": true, "i3status": true, "dmenu_run": true,
-		"i3-sensible-terminal": true, "wmaker": true, "starship": true, "python3": true,
+		"i3-sensible-terminal": true, "wmaker": true, "starship": true, "python3": true, "polybar": true, "polybar-msg": true, "rofi": true, "dunst": true, "xterm": true, "i3status-rs": true, "xdotool": true, "feh": true,
 	}})
 	if c.Schema != 1 || len(c.Steps) != 8 {
 		t.Fatalf("unexpected catalog: %+v", c)
