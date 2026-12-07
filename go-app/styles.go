@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
@@ -110,20 +109,4 @@ func buildNativeStylePlan(service suite.Service, ids []string) planMsg {
 		NativeSuite: &native,
 	}
 	return planMsg{plan: p}
-}
-
-func runNativeStyle(root string, plan suite.Plan) userApplyResult {
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	defer cancel()
-	service, err := suite.New(root)
-	if err != nil {
-		return userApplyResult{err: err}
-	}
-	var events []string
-	err = service.Run(ctx, plan, func(event suite.Event) {
-		if event.Message != "" {
-			events = append(events, event.Kind+" · "+event.Message)
-		}
-	})
-	return userApplyResult{text: strings.Join(events, "\n"), err: err}
 }
