@@ -75,7 +75,7 @@ func readConfig(path string)([]byte,bool,uint32,error){
 func seal(p Plan)string{p.Token="";raw,_:=json.Marshal(p);return hash(raw)}
 func (s Service) Plan(ctx context.Context,id string)(Plan,error){
  actions,ok:=Profile(id);if !ok{return Plan{},fmt.Errorf("perfil ainda indisponível")}
- platform:=s.Detect(ctx);if e:=platform.eligibleFor(id);e!=nil{return Plan{},e}
+ platform:=s.Detect(ctx);var eligible error;if id==ProfileID||id==WorkstationProfileID{eligible=platform.appearanceEligibleFor(id)}else{eligible=platform.eligibleFor(id)};if eligible!=nil{return Plan{},eligible}
  if id==NotebookProfileID{return s.notebookPlan(ctx,platform)}
  target,e:=s.profileTarget(id);if e!=nil{return Plan{},e}
  old,exists,mode,e:=readConfig(target);if e!=nil{return Plan{},e}
