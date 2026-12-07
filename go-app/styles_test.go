@@ -50,9 +50,11 @@ func TestNativeStylesCatalogListsMigratedAndPendingProfiles(t *testing.T) {
 		t.Fatalf("native profiles should be available: %+v", ready)
 	}
 	for _, id := range []string{"terminal", "sonicde-kvantum", "i3-notebook", "adwaita-yellow", "gruvbox-dark"} {
-		if ready[id] {
-			t.Fatalf("unported renderer was exposed: %s", id)
+		found := false
+		for _, row := range c.Steps {
+			if row.ID == id { found = true; if row.Status != "legacy" || row.Warning == "" || row.Blocked != "" { t.Fatalf("legacy fallback unavailable: %+v", row) } }
 		}
+		if !found { t.Fatalf("missing legacy profile: %s", id) }
 	}
 }
 
