@@ -33,6 +33,7 @@ type moduleCatalog struct {
 	Note          string
 }
 type modulePlan struct {
+	NativeSuite *suite.Plan `json:"-"`
 	Schema                            int
 	Distribution, Token, Note         string
 	Requested, Steps, Added, Commands []string
@@ -137,7 +138,7 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 			return nativePerformancePlan(ids)
 		}
 		if kind == "styles" {
-			return nativeStylePlan(ids)
+			return nativeStylePlan(root, ids)
 		}
 		var p modulePlan
 		args := []string{"plan"}
@@ -1022,6 +1023,15 @@ func applyUser(root, kind string, p modulePlan) tea.Cmd {
 		if kind == "darsh-launcher" {
 			text, e := applyDarshLauncher(root, p)
 			return userApplyResult{text, e}
+		}
+		if kind == "styles" && p.NativeSuite != nil {
+			service, e := suite.New(root)
+			if e != nil { return userApplyResult{err:e} }
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			defer cancel()
+			var messages []string
+			e = service.Run(ctx, *p.NativeSuite, func(event suite.Event) { if event.Message != "" { messages = append(messages, event.Message) } })
+			return userApplyResult{text: strings.Join(messages, "\n"), err:e}
 		}
 		// No automatic cancellation/retry during file writes.
 		args := append([]string{"darfinos_go_bridge.py", "store-user-apply", kind, "--token", p.Token, "--"}, p.Requested...)
