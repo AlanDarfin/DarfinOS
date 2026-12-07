@@ -29,7 +29,7 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 	}
 	starship := filepath.Join(root, "themes", "gruvbox-dark", "gruvbox-starship.toml")
 	if err := os.MkdirAll(filepath.Dir(starship), 0700); err != nil { t.Fatal(err) }
-	if err := os.WriteFile(starship, []byte("format = \"{{ .accent }}\"\\n"), 0600); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(starship, []byte("format = \"{{ .accent }}\"\n"), 0600); err != nil { t.Fatal(err) }
 	service.Template = func(context.Context) ([]byte, error) {
 		return []byte("# DarfinOS i3 fixture\n"), nil
 	}
@@ -40,7 +40,7 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 func TestNativeStylesCatalogListsMigratedAndPendingProfiles(t *testing.T) {
 	c := buildNativeStylesCatalog(suite.Platform{ID: "arch", Tools: map[string]bool{
 		"i3": true, "i3status": true, "dmenu_run": true,
-		"i3-sensible-terminal": true, "wmaker": true,
+		"i3-sensible-terminal": true, "wmaker": true, "starship": true, "python3": true,
 	}})
 	if c.Schema != 1 || len(c.Steps) != 8 {
 		t.Fatalf("unexpected catalog: %+v", c)
@@ -85,6 +85,18 @@ func TestNativeStylePlanUsesSuiteAndDoesNotWriteDuringReview(t *testing.T) {
 	if _, err := os.Stat(target); !os.IsNotExist(err) {
 		t.Fatal("review wrote to HOME")
 	}
+}
+
+func TestNativeStarshipProfileUsesNativeSuite(t *testing.T) {
+	service := styleSuiteFixture(t)
+	result := buildNativeStylePlan(service, []string{suite.StarshipProfileID})
+	if result.err != nil { t.Fatal(result.err) }
+	if result.plan.NativeSuite == nil || result.plan.NativeSuite.Action != suite.StarshipActionID {
+		t.Fatalf("Starship profile did not use native suite: %+v", result.plan)
+	}
+	target := filepath.Join(service.Home, ".config", "starship.toml")
+	if _, err := os.Stat(target); !os.IsNotExist(err) { t.Fatal("review wrote Starship configuration") }
+	if result.plan.NativeSuite.Target != target { t.Fatalf("unexpected target: %s", result.plan.NativeSuite.Target) }
 }
 
 func TestNativeStylePlanRejectsSymlinkAndInvalidSelection(t *testing.T) {
