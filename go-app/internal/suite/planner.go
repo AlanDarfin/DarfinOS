@@ -34,7 +34,7 @@ func New(root string)(Service,error){
  home,e:=os.UserHomeDir();if e!=nil{return Service{},e}
  state:=os.Getenv("XDG_STATE_HOME");if state==""{state=filepath.Join(home,".local/state")};if !filepath.IsAbs(state){return Service{},fmt.Errorf("XDG_STATE_HOME inválido")}
  s:=Service{Root:root,Home:home,State:filepath.Join(state,"darfinos","native"),Detect:Detect}
- s.Template=func(ctx context.Context)([]byte,error){return template(ctx,root)}
+ s.Template=func(ctx context.Context)([]byte,error){return s.i3CompactTemplate(ctx)}
  s.Validate=validateI3
  return s,nil
 }
