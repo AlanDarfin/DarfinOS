@@ -794,6 +794,10 @@ func run(args []string) int {
 			fmt.Println(usageJSON())
 			return 0
 		}
+		if args[0] == "control" && len(args) == 2 && args[1] == "maintenance" {
+			fmt.Println(maintenanceJSON())
+			return 0
+		}
 		cmd := command(root, r)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
