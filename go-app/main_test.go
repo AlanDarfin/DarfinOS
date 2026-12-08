@@ -44,3 +44,15 @@ func TestCommandNoShell(t *testing.T) {
  cmd:=command("/tmp/backend",r)
  if cmd.Args[3]!="a; echo b" || cmd.Dir!="/tmp/backend" { t.Fatal("argument changed") }
 }
+
+func TestNativeControlReadOnlyCommandsAllowed(t *testing.T) {
+	for _, args := range [][]string{
+		{"control", "maintenance"},
+		{"control", "usage"},
+		{"control", "snapshot"},
+	} {
+		if !legacyCLIAllowed(args) {
+			t.Fatalf("read-only control command rejected: %v", args)
+		}
+	}
+}
