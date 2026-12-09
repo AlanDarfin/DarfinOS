@@ -21,6 +21,7 @@ Start with the [English README](../README.md), or browse these guides:
 | Typography | [OpenMono](OPENMONO.md) | [OpenMono](pt-BR/OPENMONO.md) |
 | Mobile (beta) | [Termux](TERMUX.md) | [Termux](pt-BR/TERMUX.md) |
 | Native Go application | [Go app](go-app.md) | — |
+| Go command reference | [CLI commands](CLI.md) | [Comandos da CLI](pt-BR/CLI.md) |
 | Package transactions (experimental) | [Transactions](transactions.md) | — |
 | Release 0.1.1 plan | [Roadmap](ROADMAP-0.1.1.md) | [Roadmap](pt-BR/ROADMAP-0.1.1.md) |
 
