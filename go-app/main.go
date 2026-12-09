@@ -162,7 +162,7 @@ type model struct {
 	darsh                              *darshRunner
 	native                             *nativePanel
 	nativeOpen                         bool
-	art, smallArt, artBackend         string
+	art, smallArt, artBackend          string
 	prefs                              uiPrefs
 }
 type recommendationsMsg struct{ count int }
@@ -178,14 +178,7 @@ func (m model) Init() tea.Cmd {
 		return nil
 	}
 	return tea.Batch(loadArt(m.root), func() tea.Msg {
-		raw, err := bridge(m.root, "store-catalog", "recommended")
-		if err != nil {
-			return recommendationsMsg{}
-		}
-		var catalog moduleCatalog
-		if json.Unmarshal(raw, &catalog) != nil {
-			return recommendationsMsg{}
-		}
+		catalog := buildRecommendedCatalog(hostRecommendedFacts())
 		count := 0
 		for _, s := range catalog.Steps {
 			if s.Blocked == "" && s.Status != "installed" {
@@ -572,6 +565,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.reportTitle = r.title
 			m.offset = 0
 			m.output = "Consultando..."
+			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "maintenance" {
+				return m, func() tea.Msg { return result{formatReport(r, maintenanceReportJSON()), nil} }
+			}
+			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "usage" {
+				return m, func() tea.Msg { return result{formatReport(r, usageJSON()), nil} }
+			}
 			return m, query(m.root, r)
 		}
 	}
@@ -760,6 +759,23 @@ func run(args []string) int {
 		}
 		var r route
 		switch args[0] {
+		case "palette":
+			if len(args) != 2 {
+				fmt.Fprintln(os.Stderr, "use: darfinos palette IMAGEM")
+				return 2
+			}
+			colors, err := hostPalette(args[1])
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "DarfinOS:", err)
+				return 2
+			}
+			raw, err := json.Marshal(colors)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			fmt.Println(string(raw))
+			return 0
 		case "obsidian":
 			r = route{"", "darfinos_workspace.py", append([]string{"obsidian"}, args[1:]...), true}
 		case "integrate":
@@ -786,6 +802,18 @@ func run(args []string) int {
 		if args[0] == "doctor" && len(args) > 1 {
 			fmt.Fprintln(os.Stderr, "doctor não recebe argumentos")
 			return 2
+		}
+		if args[0] == "control" && len(args) == 2 && args[1] == "snapshot" {
+			fmt.Println(snapshotStatusJSON())
+			return 0
+		}
+		if args[0] == "control" && len(args) == 2 && args[1] == "usage" {
+			fmt.Println(usageJSON())
+			return 0
+		}
+		if args[0] == "control" && len(args) == 2 && args[1] == "maintenance" {
+			fmt.Println(maintenanceReportJSON())
+			return 0
 		}
 		cmd := command(root, r)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr

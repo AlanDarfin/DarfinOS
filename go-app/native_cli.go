@@ -22,6 +22,9 @@ func legacyCLIAllowed(a []string) bool {
 	if a[0] == "doctor" {
 		return len(a) == 1
 	}
+	if a[0] == "palette" {
+		return len(a) == 2
+	}
 	if a[0] == "obsidian" {
 		return len(a) == 2 && a[1] == "help"
 	}
@@ -32,7 +35,7 @@ func legacyCLIAllowed(a []string) bool {
 		return false
 	}
 	if a[0] == "control" {
-		return a[1] == "status" || a[1] == "maintenance" || a[1] == "style-history" || a[1] == "usage"
+		return a[1] == "status" || a[1] == "maintenance" || a[1] == "style-history" || a[1] == "usage" || a[1] == "snapshot"
 	}
 	if a[0] == "suite" {
 		return len(a) == 2 && (a[1] == "doctor" || a[1] == "mobile-features") || len(a) >= 3 && (a[1] == "desktop" || a[1] == "setup" || a[1] == "mobile") && (a[2] == "list" || a[2] == "plan")
@@ -129,11 +132,13 @@ func nativeCLI(root string, s suite.Engine, args []string) int {
 			if apply {
 				return fail(fmt.Errorf("este perfil oferece somente revisão; não há executor nativo habilitado"))
 			}
-			raw, e := bridge(root, "portable-preview", profile.Profile)
+			// Legacy profiles are metadata-only. Build the preview in Go
+			// from schema v2 instead of calling the Python bridge.
+			plan, e := suite.PlanPortable(profile, suite.Detect(ctx))
 			if e != nil {
 				return fail(e)
 			}
-			fmt.Println(string(raw))
+			printJSON(plan)
 			return 0
 		}
 		p, e := suite.ReviewPortable(ctx, s, profile)

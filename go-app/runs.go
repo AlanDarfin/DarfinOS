@@ -14,11 +14,12 @@ import (
 )
 
 type runRecord struct {
-	Schema   int               `json:"schema"`
-	State    string            `json:"state"`
-	Selected []string          `json:"selected"`
-	Statuses map[string]string `json:"statuses"`
-	ExitCode *int              `json:"exit_code"`
+	Schema       int               `json:"schema"`
+	State        string            `json:"state"`
+	Selected     []string          `json:"selected"`
+	Statuses     map[string]string `json:"statuses"`
+	ExitCode     *int              `json:"exit_code"`
+	ScriptSHA256 string            `json:"script_sha256"`
 }
 
 var journalName = regexp.MustCompile(`^run-[0-9TZ]+\.json$`)
@@ -288,17 +289,15 @@ func (m runMonitor) view() string {
 
 func (m runMonitor) recoveryCmd() tea.Cmd {
 	return func() tea.Msg {
-		raw, e := bridge(m.root, "recovery-plan", m.name)
+		selected, warning, e := buildRecoveryPlan(m.dir, m.name, filepath.Join(m.root, "DarfinOSInstallScript.sh"))
 		if e != nil {
 			return recoveryMsg{id: m.id, err: e}
 		}
-		var v struct {
+		v := struct {
 			Selected      []string
 			Warning, Note string
-		}
-		if e = json.Unmarshal(raw, &v); e != nil {
-			return recoveryMsg{id: m.id, err: e}
-		}
+		}{Selected: selected, Warning: warning,
+			Note: "Prévia de recuperação. Não executa novamente etapas nem altera o sistema."}
 		return recoveryMsg{id: m.id, text: v.Warning + "\n" + v.Note + "\n\n" + strings.Join(v.Selected, "\n")}
 	}
 }

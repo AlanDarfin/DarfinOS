@@ -34,7 +34,7 @@ type moduleCatalog struct {
 	Note          string
 }
 type modulePlan struct {
-	NativeSuite *suite.Plan `json:"-"`
+	NativeSuite                       *suite.Plan `json:"-"`
 	Schema                            int
 	Distribution, Token, Note         string
 	Requested, Steps, Added, Commands []string
@@ -104,6 +104,17 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 		if kind == "style-undo" {
 			return nativeStyleUndoCatalog(root)
 		}
+		if kind == "recommended" {
+			c := buildRecommendedCatalog(hostRecommendedFacts())
+			return catalogMsg{c, nil}
+		}
+		if kind == "labs" {
+			entries, e := hostLabs(root)
+			if e != nil {
+				return catalogMsg{err: e}
+			}
+			return catalogMsg{buildLabsCatalog(entries, suite.Detect(context.Background())), nil}
+		}
 		var c moduleCatalog
 		args := []string{"catalog"}
 		if kind != "" {
@@ -146,6 +157,18 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		}
 		if kind == "style-undo" && len(ids) == 1 && strings.HasPrefix(ids[0], "native:") {
 			return nativeStyleUndoPlan(root, ids[0])
+		}
+		if kind == "recommended" {
+			p, e := buildRecommendedPlan(hostRecommendedFacts(), ids)
+			return planMsg{p, e}
+		}
+		if kind == "labs" {
+			entries, e := hostLabs(root)
+			if e != nil {
+				return planMsg{err: e}
+			}
+			p, e := buildLabsPlan(entries, ids, suite.Detect(context.Background()))
+			return planMsg{p, e}
 		}
 		var p modulePlan
 		args := []string{"plan"}
@@ -1033,12 +1056,18 @@ func applyUser(root, kind string, p modulePlan) tea.Cmd {
 		}
 		if (kind == "styles" || kind == "style-undo") && p.NativeSuite != nil {
 			service, e := suite.New(root)
-			if e != nil { return userApplyResult{err:e} }
+			if e != nil {
+				return userApplyResult{err: e}
+			}
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 			defer cancel()
 			var messages []string
-			e = service.Run(ctx, *p.NativeSuite, func(event suite.Event) { if event.Message != "" { messages = append(messages, event.Message) } })
-			return userApplyResult{text: strings.Join(messages, "\n"), err:e}
+			e = service.Run(ctx, *p.NativeSuite, func(event suite.Event) {
+				if event.Message != "" {
+					messages = append(messages, event.Message)
+				}
+			})
+			return userApplyResult{text: strings.Join(messages, "\n"), err: e}
 		}
 		// No automatic cancellation/retry during file writes.
 		args := append([]string{"darfinos_go_bridge.py", "store-user-apply", kind, "--token", p.Token, "--"}, p.Requested...)
@@ -1054,6 +1083,18 @@ func applyUser(root, kind string, p modulePlan) tea.Cmd {
 
 func auditSelection(root string, ids []string) tea.Cmd {
 	return func() tea.Msg {
+		source, e := auditScriptSource(root)
+		if e == nil {
+			var report map[string]any
+			report, e = buildSelectionAudit(source, ids, hostInstalledPackages())
+			if e == nil {
+				var pretty []byte
+				pretty, e = json.MarshalIndent(report, "", "  ")
+				if e == nil {
+					return auditResult{string(pretty), nil}
+				}
+			}
+		}
 		raw, e := bridge(root, append([]string{"audit-selection", "--"}, ids...)...)
 		if e != nil {
 			return auditResult{err: e}
