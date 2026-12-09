@@ -7,7 +7,9 @@ Plano único de execução da 0.1.1: **terminar e validar** o que existe antes d
 ## Regras de escopo
 
 - A 0.1.1 **não libera operações reais de pacotes no host**. libalpm continua experimental em frente separada.
-- CI aprovado não é homologação: suporte declarado exige evidência em VM ou dispositivo registrada em [VALIDACAO_VM.md](VALIDACAO_VM.md).
+- O núcleo de suporte da 1.0 é somente Arch Linux upstream (systemd + pacman).
+- Homologação manual/gráfica e compatibilidade com CachyOS, Omarchy, Artix, outros derivados e Termux ficam em trilha beta separada; não bloqueiam nem ampliam o contrato de suporte Arch.
+- CI comprova somente os testes automatizados descritos no workflow; nunca declarar homologação física sem evidência.
 - PRs antigos (#20, #25) não são mesclados inteiros: apenas funções úteis são reconciliadas na base atual.
 - Cada tarefa tem critério de aceite verificável.
 
@@ -48,11 +50,11 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído.
 - `[x]` **P3** Aplicação transacional e desfazer dos arquivos gerenciados nos três perfis nativos revisados; pacotes/serviços permanecem fora do executor padrão.
 - `[~]` **P4** Matriz automatizada valida os oito presets em Arch/systemd e rejeita alvos incompatíveis; homologação manual em VM ainda pendente.
 
-## Etapa 4 · Homologação e distribuição
+## Etapa 4 · Homologação beta e capacidades independentes (fora do suporte de plataforma 1.0)
 
-- `[ ]` **V1** VM Arch · `[ ]` **V2** CachyOS e Omarchy · `[ ]` **V3** Artix/OpenRC/Runit/s6/dinit
-- `[ ]` **V4** Android ARM64 físico, Termux:X11 e PRoot · `[ ]` **V5** Notebook 720p em monitor real
-- `[ ]` **V6** Canal estável Ed25519, instalação/rollback reais.
+- `[ ]` **V1** VM Arch · validação manual beta · `[ ]` **V2** CachyOS/Omarchy beta · `[ ]` **V3** Artix/init alternativo, pesquisa beta
+- `[ ]` **V4** Android ARM64 físico, Termux:X11 e PRoot · beta · `[ ]` **V5** Notebook 720p em monitor real · beta
+- `[ ]` **V6** Canal de atualização Ed25519 · capacidade separada, com chave independente e testes reais de instalação/rollback.
 
 ## Etapa 5 · Motor transacional (fora da 0.1.1)
 
@@ -66,7 +68,7 @@ Etapa 0 → Etapa 1 → {Etapa 2, Etapa 3, Etapa 4} → Etapa 5 (separada)
 
 ## Definição de pronto
 
-Etapas 0–4 concluídas com evidência; testes Go e Python verdes; nenhuma operação privilegiada habilitada por padrão; documentação e changelogs coerentes; candidato gerado somente depois disso.
+Os gates automatizados do núcleo Arch descritos em `docs/LANCAMENTO.md` devem passar no commit candidato; tarefas pendentes deste roadmap mantêm seu próprio status. Etapa 4 permanece beta e não é gate da release Arch 1.0; testes Go e Python verdes; nenhuma operação privilegiada habilitada por padrão; documentação e changelogs coerentes; candidato gerado somente depois disso.
 
 ## Mudança de política: sudo opt-in experimental
 
