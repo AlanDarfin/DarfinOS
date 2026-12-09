@@ -18,6 +18,7 @@ Leia o [README completo em português](../../README.pt-BR.md) e os guias:
 - [Compatibilidade beta entre distribuições](DISTRIBUTIONS.md).
 - [OpenMono](OPENMONO.md), tipografia da suíte.
 - [Termux (beta)](TERMUX.md), perfil experimental para Android.
+- [Comandos da CLI Go](CLI.md), incluindo update do app e upgrade do Arch.
 - [Roadmap da 0.1.1](ROADMAP-0.1.1.md), tarefas e critérios de aceite.
 
 ## Antes de instalar
