@@ -52,10 +52,12 @@ func buildMaintenanceReport(home string, look func(string) (string, error), run 
 			timers["reason"] = "systemctl --user não acessível nesta sessão"
 		}
 	}
-	pending := []any{}
+	// nil means the check could not be performed; an empty slice means the
+	// check succeeded and found no pending files. Keep these states distinct.
+	var pending []any
 	if _, err := look("pacdiff"); err == nil {
-		out, err := run("pacdiff", "--output")
-		if err == nil {
+		if out, err := run("pacdiff", "--output"); err == nil {
+			pending = []any{}
 			for _, line := range strings.Split(out, "\n") {
 				if strings.TrimSpace(line) != "" {
 					pending = append(pending, strings.TrimSpace(line))
