@@ -6,7 +6,9 @@ import (
 const bashCompletion = `_darfinos_complete() {
   local cur="${COMP_WORDS[COMP_CWORD]}" words=""
   case "${COMP_WORDS[1]}" in
-    darsh) words="start status install uninstall help --minimal --plain --no-history --confirm" ;;\n    upgrade) words="--check --plan --apply --help" ;;\n    install|maintenance|status|usage|snapshot) words="" ;;
+    darsh) words="start status install uninstall help --minimal --plain --no-history --confirm" ;;
+    upgrade) words="--check --plan --apply --help" ;;
+    install|maintenance|status|usage|snapshot) words="" ;;
     workspace) words="list search git obsidian note tool suggest help" ;;
     packages) words="readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help" ;;
     native) words="list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile" ;;
@@ -33,7 +35,8 @@ const bashCompletion = `_darfinos_complete() {
 }
 complete -F _darfinos_complete darfinos
 `
-const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages tui legacy'\ncomplete -c darfinos -f -n '__fish_seen_subcommand_from upgrade' -a '--check --plan --apply --help'
+const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages tui legacy'
+complete -c darfinos -f -n '__fish_seen_subcommand_from upgrade' -a '--check --plan --apply --help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian note tool suggest help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace; and __fish_seen_subcommand_from tool' -a 'gitui lnav jless browsh'
@@ -64,7 +67,8 @@ _darfinos() {
 
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
       native) _values 'Native' list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile ;;
-      update) _values 'action' check install rollback pause resume bootstrap --preview ;;\n      upgrade) _values 'options' --check --plan --apply --help ;;
+      update) _values 'action' check install rollback pause resume bootstrap --preview ;;
+      upgrade) _values 'options' --check --plan --apply --help ;;
       ui) _values 'preference' theme layout icons background art nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
       performance) _values 'profile' list plan apply game energy balanced gaming laptop workstation minimal performance power-saver ;;
       completion|integrate) _values 'shell' bash fish zsh desktop ;;
