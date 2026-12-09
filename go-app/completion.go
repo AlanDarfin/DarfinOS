@@ -7,15 +7,17 @@ const bashCompletion = `_darfinos_complete() {
   local cur="${COMP_WORDS[COMP_CWORD]}" words=""
   case "${COMP_WORDS[1]}" in
     darsh) words="start status install uninstall help --minimal --plain --no-history --confirm" ;;
+    upgrade) words="--check --plan --apply --help" ;;
+    install|maintenance|status|usage|snapshot) words="" ;;
     workspace) words="list search git obsidian note tool suggest help" ;;
     packages) words="readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help" ;;
     native) words="list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile" ;;
-    update) words="check install rollback pause resume" ;;
+    update) words="check install --check --install rollback pause resume bootstrap --preview --help" ;;
     ui) words="theme layout icons background art" ;;
     performance) words="list plan apply game energy" ;;
     integrate) words="desktop bash fish zsh" ;;
     completion) words="bash fish zsh" ;;
-    *) words="doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy" ;;
+    *) words="install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages tui legacy" ;;
   esac
   if [[ "${COMP_WORDS[1]} ${COMP_WORDS[2]}" == "workspace tool" ]] && (( COMP_CWORD == 3 )); then words="gitui lnav jless browsh"; fi
   if (( COMP_CWORD == 3 )); then
@@ -33,7 +35,8 @@ const bashCompletion = `_darfinos_complete() {
 }
 complete -F _darfinos_complete darfinos
 `
-const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy'
+const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages tui legacy'
+complete -c darfinos -f -n '__fish_seen_subcommand_from upgrade' -a '--check --plan --apply --help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian note tool suggest help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace; and __fish_seen_subcommand_from tool' -a 'gitui lnav jless browsh'
@@ -44,7 +47,7 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subc
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from art' -a 'auto off'
 complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile'
-complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install rollback pause resume'
+complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install --check --install rollback pause resume bootstrap --preview --help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons background art'
 complete -c darfinos -f -n '__fish_seen_subcommand_from icons' -a 'nerd ascii off'
 complete -c darfinos -f -n '__fish_seen_subcommand_from performance' -a 'list plan apply game energy balanced gaming laptop workstation minimal'
@@ -53,7 +56,7 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from completion integrate' -a
 const zshCompletion = `#compdef darfinos
 _darfinos() {
   if (( CURRENT == 2 )); then
-    _values 'command' doctor suite indie control recommended performance ui update completion integrate darsh workspace obsidian native packages tui legacy
+    _values 'command' install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages tui legacy
   else
     case "$words[2]" in
       darsh) _values 'Darsh' start status install uninstall help --minimal --plain --no-history --confirm ;;
@@ -64,7 +67,8 @@ _darfinos() {
 
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
       native) _values 'Native' list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile ;;
-      update) _values 'action' check install rollback pause resume ;;
+      update) _values 'action' check install --check --install rollback pause resume bootstrap --preview ;;
+      upgrade) _values 'options' --check --plan --apply --help ;;
       ui) _values 'preference' theme layout icons background art nerd ascii off gruvbox darfinos breeze gruvbox-light mono auto compact standard ;;
       performance) _values 'profile' list plan apply game energy balanced gaming laptop workstation minimal performance power-saver ;;
       completion|integrate) _values 'shell' bash fish zsh desktop ;;

@@ -701,12 +701,27 @@ func (m model) rawView() string {
 
 func run(args []string) int {
 	if len(args) > 0 && (args[0] == "--help" || args[0] == "help") {
-		fmt.Println("darfinos [doctor|suite|indie|control|recommended|performance|ui|update|completion|integrate|darsh|workspace|obsidian|native|packages|tui] [argumentos]\nSem argumentos: abre a interface Bubble Tea.")
+		fmt.Println("darfinos [install|doctor|status|maintenance|usage|snapshot|suite|indie|control|recommended|performance|ui|update|upgrade|completion|integrate|darsh|workspace|obsidian|native|packages|tui] [argumentos]\ninstall abre o instalador Go/Bubble Tea; update atualiza somente o app; upgrade planeja a atualização do Arch. Use darfinos <comando> --help para detalhes.\nSem argumentos: abre o dashboard Bubble Tea.")
 		return 0
 	}
 	if os.Geteuid() == 0 {
 		fmt.Fprintln(os.Stderr, "Execute como usuário normal, sem sudo.")
 		return 1
+	}
+	if len(args) > 0 && args[0] == "upgrade" {
+		return upgradeCLI(args[1:])
+	}
+	if len(args) == 1 && args[0] == "maintenance" {
+		fmt.Println(maintenanceReportJSON())
+		return 0
+	}
+	if len(args) == 1 && args[0] == "usage" {
+		fmt.Println(usageJSON())
+		return 0
+	}
+	if len(args) == 1 && args[0] == "snapshot" {
+		fmt.Println(snapshotStatusJSON())
+		return 0
 	}
 	if len(args) > 0 && args[0] == "completion" {
 		return completionCLI(args[1:])
@@ -725,8 +740,18 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
+	if len(args) == 1 && args[0] == "status" {
+		args = []string{"control", "status", "--json"}
+	}
 	if len(args) > 0 && args[0] == "darsh" {
 		return darshCLI(root, args[1:])
+	}
+	if len(args) > 0 && args[0] == "update" {
+		if _, e := exec.LookPath("python3"); e != nil {
+			fmt.Fprintln(os.Stderr, "Python 3 é necessário para o atualizador autenticado.")
+			return 1
+		}
+		return updateCLI(root, args[1:])
 	}
 	if _, err = exec.LookPath("python3"); err != nil {
 		fmt.Fprintln(os.Stderr, "Python 3 é necessário para o backend.")
@@ -740,7 +765,7 @@ func run(args []string) int {
 		}
 		return nativeCLI(root, s, args[1:])
 	}
-	if len(args) == 1 && args[0] == "tui" {
+	if len(args) == 1 && (args[0] == "tui" || args[0] == "install") {
 		mobile := isMobile()
 		_, err = tea.NewProgram(model{root: root, items: sections(mobile)[0].items, grouped: true, mobile: mobile, section: 0, width: 80, height: 24, prefs: loadPrefs()}, tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
 		if err != nil {
@@ -782,9 +807,6 @@ func run(args []string) int {
 			r = route{"", "darfinos_integration.py", args[1:], true}
 		case "performance":
 			r = route{"", "darfinos_profiles.py", args[1:], true}
-		case "update":
-			// The obvious command updates the app; "check" remains read-only.
-			r = route{"", "darfinos_update.py", updaterArgs(args[1:]), true}
 		case "recommended":
 			r = route{"", "darfinos_recommended.py", args[1:], true}
 		case "doctor":
