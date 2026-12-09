@@ -740,7 +740,10 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	if len(args) == 1 && args[0] == "status" {\n\t\targs = []string{"control", "status", "--json"}\n\t}\n	if len(args) > 0 && args[0] == "darsh" {
+	if len(args) == 1 && args[0] == "status" {
+		args = []string{"control", "status", "--json"}
+	}
+	if len(args) > 0 && args[0] == "darsh" {
 		return darshCLI(root, args[1:])
 	}
 	if len(args) > 0 && args[0] == "update" {
