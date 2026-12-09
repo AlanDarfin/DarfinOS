@@ -70,3 +70,28 @@ func TestGoMaintenanceWithoutToolsDoesNotFail(t *testing.T) {
 		t.Fatalf("incomplete report: %+v", data)
 	}
 }
+
+func TestCombineMaintenanceSnapshot(t *testing.T) {
+	got := combineMaintenanceSnapshot(
+		`{"tools":{"pacman":true},"config_review":{"pending":[]}}`,
+		`{"root_filesystem":"btrfs","automatic_snapshot":false}`,
+	)
+	var report map[string]any
+	if err := json.Unmarshal([]byte(got), &report); err != nil {
+		t.Fatal(err)
+	}
+	if report["tools"] == nil || report["config_review"] == nil || report["snapshots"] == nil {
+		t.Fatalf("combined report lost a section: %s", got)
+	}
+	snapshots := object(report["snapshots"])
+	if snapshots["root_filesystem"] != "btrfs" || snapshots["automatic_snapshot"] != false {
+		t.Fatalf("unexpected snapshot report: %+v", snapshots)
+	}
+}
+
+func TestCombineMaintenanceSnapshotKeepsMaintenanceOnInvalidOptionalData(t *testing.T) {
+	maintenance := `{"tools":{"pacman":true}}`
+	if got := combineMaintenanceSnapshot(maintenance, "not-json"); got != maintenance {
+		t.Fatalf("invalid optional snapshot data changed maintenance report: %s", got)
+	}
+}
