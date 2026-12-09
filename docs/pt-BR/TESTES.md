@@ -12,7 +12,7 @@
 
 ---
 
-Esta camada adiciona testes **sem instalar pacotes**, sem chamar `sudo` e sem precisar de Arch Linux. O instalador de produção permanece independente dos testes.
+O suporte da versão 1.0 é limitado ao Arch Linux original x86_64 com systemd e pacman. Esta camada adiciona testes **sem instalar pacotes**, sem chamar `sudo` e sem alterar o sistema do usuário. CachyOS, Omarchy, outros derivados, Artix e Termux permanecem em trilha beta separada.
 
 ![GitHub Actions](https://img.shields.io/github/actions/workflow/status/AlanDarfin/DarfinOS/tests.yml?branch=main&label=Testes&style=for-the-badge&labelColor=171717&color=FFCB2E)
 
@@ -69,7 +69,7 @@ A auditoria `--doctor` é somente leitura. O Bash agora retorna erro quando term
 
 ## Smoke test em ambiente Arch
 
-O workflow `.github/workflows/arch-smoke.yml` usa um contêiner
+O workflow `.github/workflows/arch-smoke.yml` (DarfinOS · Arch CI smoke) usa um contêiner
 `archlinux:latest` descartável. Ele instala Python/Git/sudo/curl **dentro
 do contêiner** e executa `tests/integration_arch_smoke.sh` para:
 validar sintaxe, testes unitários, `--preflight`, `--doctor-json`, manifesto,
@@ -79,8 +79,9 @@ ou `--preflight` e não altera o Arch do usuário.
 O job `package` do workflow normal verifica que o pacote candidato
 pode ser gerado e que seu SHA256 confere. Isso não é publicar um release.
 
-**Ainda precisa de VM** para testar instalações efetivas, pacman/AUR,
-serviços gráficos e recuperação. Veja [VALIDACAO_VM.md](VALIDACAO_VM.md).
+A validação manual de instalação efetiva, serviços gráficos e recuperação permanece beta. Veja [VALIDACAO_VM.md](VALIDACAO_VM.md) para Arch e [BETA-HOMOLOGACAO.md](BETA-HOMOLOGACAO.md) para outras plataformas.
+
+O workflow manual **DarfinOS · Beta graphical homologation** concentra os testes i3/X11 virtual e prévias de temas GTK/Qt. Ele não bloqueia a release e não comprova suporte físico a 720p.
 
 A opção `--audit` compara pacotes literais previstos por um perfil com o inventário local. A ausência de detecção **não é** prova de falha da etapa ou de ausência de pacotes condicionais.
 
