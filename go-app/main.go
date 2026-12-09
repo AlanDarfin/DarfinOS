@@ -759,6 +759,23 @@ func run(args []string) int {
 		}
 		var r route
 		switch args[0] {
+		case "palette":
+			if len(args) != 2 {
+				fmt.Fprintln(os.Stderr, "use: darfinos palette IMAGEM")
+				return 2
+			}
+			colors, err := hostPalette(args[1])
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "DarfinOS:", err)
+				return 2
+			}
+			raw, err := json.Marshal(colors)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			fmt.Println(string(raw))
+			return 0
 		case "obsidian":
 			r = route{"", "darfinos_workspace.py", append([]string{"obsidian"}, args[1:]...), true}
 		case "integrate":

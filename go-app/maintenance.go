@@ -91,7 +91,6 @@ func maintenanceJSON() string {
 	return string(raw)
 }
 
- 
 // combineMaintenanceSnapshot keeps the maintenance report aligned with the
 // legacy CLI contract while collecting both sections through read-only Go
 // probes. Invalid optional snapshot data never discards the maintenance data.
