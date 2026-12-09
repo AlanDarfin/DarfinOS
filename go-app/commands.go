@@ -7,9 +7,6 @@ import (
 	"path/filepath"
 )
 
-// parseUpgradeArgs keeps the default read-only and rejects arbitrary pacman
-// flags. Applying an upgrade always passes through the existing guarded
-// transaction executor and its typed confirmation.
 func parseUpgradeArgs(args []string) (apply, help bool, err error) {
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "help") {
 		return false, true, nil
@@ -25,6 +22,8 @@ func parseUpgradeArgs(args []string) (apply, help bool, err error) {
 	return apply, false, err
 }
 
+// upgradeCLI previews by default. Applying uses the existing experimental
+// privileged transaction executor and typed confirmation, never raw sudo.
 func upgradeCLI(args []string) int {
 	apply, help, err := parseUpgradeArgs(args)
 	if err != nil {
@@ -45,8 +44,6 @@ func upgradeCLI(args []string) int {
 	return packagesCLI([]string{"sudo-apply", "upgrade"})
 }
 
-// normalizeUpdateArgs maps short flags to the authenticated updater actions.
-// Bootstrap is deliberately explicit and must select a trust source.
 func normalizeUpdateArgs(args []string) ([]string, error) {
 	if len(args) == 0 {
 		return []string{"install"}, nil
