@@ -708,7 +708,22 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stderr, "Execute como usuário normal, sem sudo.")
 		return 1
 	}
-	if len(args) > 0 && args[0] == "upgrade" {\n\t\treturn upgradeCLI(args[1:])\n\t}\n\tif len(args) == 1 && args[0] == "maintenance" {\n\t\tfmt.Println(maintenanceReportJSON())\n\t\treturn 0\n\t}\n\tif len(args) == 1 && args[0] == "usage" {\n\t\tfmt.Println(usageJSON())\n\t\treturn 0\n\t}\n\tif len(args) == 1 && args[0] == "snapshot" {\n\t\tfmt.Println(snapshotStatusJSON())\n\t\treturn 0\n\t}\n	if len(args) > 0 && args[0] == "completion" {
+	if len(args) > 0 && args[0] == "upgrade" {
+		return upgradeCLI(args[1:])
+	}
+	if len(args) == 1 && args[0] == "maintenance" {
+		fmt.Println(maintenanceReportJSON())
+		return 0
+	}
+	if len(args) == 1 && args[0] == "usage" {
+		fmt.Println(usageJSON())
+		return 0
+	}
+	if len(args) == 1 && args[0] == "snapshot" {
+		fmt.Println(snapshotStatusJSON())
+		return 0
+	}
+	if len(args) > 0 && args[0] == "completion" {
 		return completionCLI(args[1:])
 	}
 	if len(args) > 0 && args[0] == "ui" {
@@ -728,7 +743,14 @@ func run(args []string) int {
 	if len(args) > 0 && args[0] == "darsh" {
 		return darshCLI(root, args[1:])
 	}
-	if len(args) > 0 && args[0] == "update" {\n\t\tif _, e := exec.LookPath("python3"); e != nil {\n\t\t\tfmt.Fprintln(os.Stderr, "Python 3 é necessário para o atualizador autenticado.")\n\t\t\treturn 1\n\t\t}\n\t\treturn updateCLI(root, args[1:])\n\t}\n	if _, err = exec.LookPath("python3"); err != nil {
+	if len(args) > 0 && args[0] == "update" {
+		if _, e := exec.LookPath("python3"); e != nil {
+			fmt.Fprintln(os.Stderr, "Python 3 é necessário para o atualizador autenticado.")
+			return 1
+		}
+		return updateCLI(root, args[1:])
+	}
+	if _, err = exec.LookPath("python3"); err != nil {
 		fmt.Fprintln(os.Stderr, "Python 3 é necessário para o backend.")
 		return 1
 	}
