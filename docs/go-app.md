@@ -22,13 +22,25 @@ darfinos
 O instalador não usa sudo, mantém snapshots por commit e troca o link do executável após a compilação. No Termux usa PREFIX/bin; no Linux, ~/.local/bin por padrão. Não execute como root.
 
 ## CLI
+
+O dashboard Bubble Tea abre com `darfinos`; use comandos diretos para tarefas frequentes:
+
 ```sh
+darfinos install
 darfinos doctor
-darfinos suite desktop list
-darfinos indie list
-darfinos control status --json
-darfinos legacy
+darfinos status
+darfinos maintenance
+darfinos usage
+darfinos snapshot
+darfinos update check
+darfinos update
+darfinos upgrade
 ```
+
+`darfinos maintenance`, `usage` e `snapshot` são relatórios Go nativos e somente leitura. `darfinos status` é um atalho para o Control Center. `darfinos install` abre o instalador Go/Bubble Tea.
+
+A referência completa dos comandos está em [CLI.md](CLI.md) e [CLI em português](pt-BR/CLI.md).
+
 
 ## Atualizar a própria suíte
 
@@ -46,6 +58,13 @@ O atalho `darfinos update` equivale a `darfinos update install`. A instalação 
 
 A atualização é atômica por snapshots: valida manifesto/atestado, SHA-256, arquitetura e conteúdo do pacote, recusa downgrade e mantém o snapshot anterior para rollback. Não há fallback para binário sem assinatura nem atualização automática da branch `main`.
 
+## Upgrade do sistema Arch
+
+`darfinos upgrade` e `darfinos upgrade --check` mostram uma prévia somente leitura da atualização completa dos pacotes do Arch. Isso é separado de `darfinos update`, que atualiza somente o aplicativo DarfinOS.
+
+A execução `darfinos upgrade --apply` continua experimental: exige `DARFINOS_ALLOW_SUDO=1`, usa o executor transacional privilegiado existente e pede a confirmação digitada `EXECUTAR`. Não usa `--noconfirm`, não esconde prompts e não oferece rollback automático. Revise o plano e garanta uma rota de recuperação antes de executar. O app deve ser iniciado como usuário normal, nunca com sudo. A operação integra o caminho oficial Arch x86_64, mas o executor privilegiado permanece explicitamente opt-in.
+
+
 ## Navegador e ferramentas de terminal
 
 - **Chafa** renderiza o banner local do Darsh na interface Go. A imagem PPM incluída é convertida para PNG temporário e entregue ao Chafa; se o programa não estiver instalado ou falhar, a suíte usa uma silhueta ASCII interna. A saída externa aceita apenas sequências SGR, com limites de tamanho e tempo. **A** alterna a arte; `darfinos ui art auto|off` controla a preferência. Nenhuma configuração do emulador de terminal é alterada.
@@ -53,14 +72,13 @@ A atualização é atômica por snapshots: valida manifesto/atestado, SHA-256, a
 - No Darsh, `dweb [URL]` aceita somente HTTP/HTTPS sem credenciais e tenta Browsh primeiro (com Firefox presente), recuando para Lynx ou w3m. `up [N]` sobe N diretórios; `ll`, `la` e `lt` usam Eza quando instalado e comandos básicos como fallback. `dtools` lista também os navegadores alternativos e suas dependências. Essas funções não instalam dependências.
 ## Etapas
 - Preview: navegação, páginas de consulta, execução dos menus legados, instalação local persistente.
-- Seleção de módulos, catálogo Indie, desktops, perfis de sistema e Termux com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano).
+- Seleção de módulos, catálogo Indie, desktops e perfis de sistema com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano). Termux é uma integração beta separada.
 - Catálogo usa inventário local, distingue estado desconhecido, parcial e detectado; não atualiza índices nem ativa serviços. AUR e instalação parcial mobile permanecem na CLI clássica. Planos são revalidados antes da execução.
 - Monitor de instalação, PTY e executor do backend legado migrados para Go: na prévia de módulos, **X** habilita a execução após a leitura completa e **Enter** confirma. Nenhuma `tea.ExecProcess` contínua nem TUI curses é usada nesse caminho (Etapa 1 do [Roadmap 0.1.1](ROADMAP-0.1.1.md)). Demais telas legadas permanecem em avaliação.
-- Relatório de manutenção e catálogo/plano de recomendações agora são construídos em Go (`maintenance.go`, `recommended.go`), com leitores injetados e testes offline; não chamam `darfinos_control.py` nem `darfinos_recommended.py`. Prévia de perfis portáteis não nativos também é gerada em Go via `suite.PlanPortable`.
-- Empacotar releases por arquitetura (Linux e Termux), fixar go.sum e verificar builds.
+- Empacotar o alvo oficial Arch Linux x86_64; builds Linux ARM64 e Android ficam no workflow beta manual.
 - Atualizador do app: verificação autenticada, snapshots e rollback implementados. Canal estável Ed25519 ainda depende de provisionar a chave pública; canal de prévia exige adesão explícita e verificação GitHub/Sigstore.
 - Validar o atalho de desktop opcional e concluir a homologação do autocomplete em Bash, Fish e Zsh.
-- Testar terminais pequenos, Artix, CachyOS, Omarchy e Termux reais.
+- Testes de terminal pequeno e plataformas não-Arch/Termux permanecem beta; não fazem parte da qualificação estável 1.0.
 
 Atualizações automáticas continuam desativadas por padrão. A interface original e o bootstrap atual continuam intactos.
 
@@ -74,7 +92,7 @@ bash DarfinOSInstallScript.sh --recommended
 bash DarfinOSInstallScript.sh --recommended --apply flathub maintenance
 ```
 
-Sem argumentos, apenas relatório. No menu Go, selecione itens com Espaço e revise o plano. Instala pacotes nativos disponíveis e, quando selecionado, adiciona Flathub ao usuário sem substituir remotes. Não ativa firewall, zram, daemons, timers, schedulers nem altera sysctl, kernel ou bootloader. A única alteração de repositório oferecida é multilib no Arch nativo mediante confirmação separada. Multilib pode ser habilitado separadamente em Arch x86-64 nativo, apenas com seção oficial reconhecida, backup, validação e pacman -Syu completo; zram/zswap, I/O e energia têm orientações contextuais; não se presume que a configuração CachyOS sirva para todos. Em Artix, apenas repos nativos homologados pela Suite; em Omarchy e CachyOS preserva a política original; em Termux usa pkg; em PRoot não toca o host.
+Sem argumentos, apenas relatório. No menu Go, selecione itens com Espaço e revise o plano. Instala pacotes nativos disponíveis e, quando selecionado, adiciona Flathub ao usuário sem substituir remotes. Não ativa firewall, zram, daemons, timers, schedulers nem altera sysctl, kernel ou bootloader. A única alteração de repositório oferecida é multilib no Arch nativo mediante confirmação separada. Multilib pode ser habilitado separadamente em Arch x86-64 nativo, apenas com seção oficial reconhecida, backup, validação e pacman -Syu completo; zram/zswap, I/O e energia têm orientações contextuais; não se presume que a configuração CachyOS sirva para todos. Os caminhos Artix, Omarchy, CachyOS e Termux são beta, fora do suporte 1.0 e sem garantia de compatibilidade. Quando usados experimentalmente, devem preservar a política nativa da plataforma; Termux usa pkg e PRoot não altera o host.
 
 ## Atualizador autenticado (infraestrutura de release pendente)
 
@@ -88,7 +106,7 @@ darfinos update resume
 
 O updater só gerencia instalações persistentes do DarfinOS App. A chave pública Ed25519 confiável deve ser distribuída oficialmente, por canal independente, em `$XDG_CONFIG_HOME/darfinos-app/update-public.pem` (fallback ~/.config). Sem chave não há download nem atualização automática. Requer openssl. O startup consulta o manifesto assinado quando a chave estiver configurada; offline mantém a instalação atual. Após rollback, pausa a automação. DARFINOS_NO_UPDATE=1 desativa a consulta naquele processo.
 
-Contrato para a futura pipeline de release: assets `darfinos-update-{linux|android}-{amd64|arm64}.json` e `.json.sig` (assinatura Ed25519 binária de 64 bytes do JSON exato). JSON schema 1, sequence monotônica positiva, target, asset `darfinos-app-<sequence>-<target>.tar.gz`, sha256 e size. Arquivo tar.gz com executável e backend na raiz, sem links. A chave privada nunca deve ficar no repositório. Exemplo de assinatura local: `openssl pkeyutl -sign -inkey private.pem -rawin -in manifest.json -out manifest.json.sig`. Publicação e chave oficial ainda não provisionadas; não é uma atualização operacional da release estável. Os testes não executam atualizações reais.
+Contrato de atualização: o canal oficial 1.0 mira `linux-amd64` (Arch x86_64). O schema também reconhece alvos Linux ARM64 e Android, mas esses builds ficam na trilha beta manual e não são artefatos da release Arch. JSON schema 1, sequence monotônica positiva, target, asset `darfinos-app-<sequence>-<target>.tar.gz`, sha256 e size. Arquivo tar.gz com executável e backend na raiz, sem links. A chave privada nunca deve ficar no repositório. Exemplo de assinatura local: `openssl pkeyutl -sign -inkey private.pem -rawin -in manifest.json -out manifest.json.sig`. Publicação e chave oficial ainda não provisionadas; não é uma atualização operacional da release estável. Os testes não executam atualizações reais.
 
 ## Fase 5: aparência e perfis
 
@@ -103,7 +121,7 @@ darfinos performance apply gaming
 darfinos performance game -- ./meu-jogo
 ```
 
-Balanced/Gaming/Laptop/Workstation/Minimal são perfis de **ferramentas nativas**, não mudanças globais de desempenho. GameMode pode ser usado explicitamente por processo em hosts suportados. Termux recebe equivalentes de diagnóstico/produtividade; PRoot não recebe alterações no host. Nenhum perfil troca kernel, governador, scheduler, sysctl, serviços ou repositórios. Pacotes indisponíveis aparecem na prévia; a seleção restante exige consentimento. CachyOS e Omarchy preservam as políticas originais.
+Balanced/Gaming/Laptop/Workstation/Minimal são perfis de **ferramentas nativas**, não mudanças globais de desempenho. GameMode pode ser usado explicitamente por processo em hosts suportados. Termux recebe equivalentes de diagnóstico/produtividade; PRoot não recebe alterações no host. Nenhum perfil troca kernel, governador, scheduler, sysctl, serviços ou repositórios. Pacotes indisponíveis aparecem na prévia; a seleção restante exige consentimento. CachyOS e Omarchy preservam as políticas originais nos caminhos beta; isso não equivale a suporte oficial.
 
 Para uso temporário do gerenciador de energia existente (sem instalar daemon, sem trocar governador permanentemente):
 ```sh
@@ -114,7 +132,7 @@ O modo precisa ser oferecido por `powerprofilesctl list`. Em telas compactas, Pl
 
 ## Fase 6: distribuição
 
-O workflow Binary packages gera quatro artefatos **não assinados**, Linux e Android (amd64/arm64). Android usa o NDK e API 24; é compilação cruzada, não teste físico. O executável não exige Go no dispositivo; o backend ainda exige Python 3, Bash e as ferramentas nativas necessárias.
+O workflow oficial Binary packages gera somente o artefato Linux amd64 para o núcleo Arch 1.0. O workflow manual `beta-platform-packages.yml` pode gerar Linux ARM64 e Android amd64/arm64, sem atestação oficial; Android usa NDK/API 24 e compilação cruzada não é teste físico. O executável não exige Go no dispositivo; o backend ainda exige Python 3, Bash e as ferramentas nativas necessárias.
 
 Instalação universal autenticada: obtenha e revise `darfinos_update.py` de uma revisão confiável e obtenha a chave pública oficial por canal independente. Quando os assets assinados existirem:
 ```sh
@@ -143,11 +161,12 @@ A integração não altera os arquivos de inicialização do shell e não sobres
 
 ## Release gate
 
-The preview is not a stable release. Before publishing: verify the committed go.mod/go.sum, pass all Go/Python/Arch/package workflows on the same SHA, test a real Termux ARM64 device and desktop session, provision an independently distributed Ed25519 public key, sign and verify all four manifests, validate offline bootstrap and rollback, and publish a stable GitHub release containing the matching assets. Do not publish a private signing key or enable unsigned fallback. Source installations refuse to replace a signed installation.
+The preview is not a stable release. The 1.0 support target is upstream Arch Linux x86_64. The Arch container gate now installs Go and validates the Go frontend in the native Arch toolchain: it checks the committed go.mod/go.sum, verifies the pinned Bubble Tea 1.3.10 and Lip Gloss 1.1.0 modules, runs `go test -mod=readonly ./...`, `go vet`, builds the CLI and checks its help entry point. This proves that the Bubble Tea application compiles and its Go tests pass on Arch; it does not claim interactive desktop or physical-terminal homologation. The separate Go frontend workflow continues testing bridge, catalog, updater and profile integration.
 
+Before publishing, pass the matching Go, Python/Bash, Arch CI smoke, native safety and Linux-amd64 package/checksum workflows on the same SHA. Manual graphical VM and physical hardware remain beta. Non-Arch distributions and Termux remain in separate beta tracks. The stable Ed25519 updater channel is a separate capability and stays disabled until its trust material and rollback are independently reviewed. Do not publish a private signing key or enable unsigned fallback. Source installations refuse to replace a signed installation.
 ## Public development candidate
 
-The main-branch publisher requires matching Go tests, offline tests, Arch smoke and binary-package CI before publishing. The public prerelease includes the source archive, Linux/Android amd64/arm64 candidates and SHA256SUMS. Preview manifests use a different filename from signed updater manifests. Checksums are not authenticity signatures; the Ed25519 updater remains disabled without official trust material. The Go UI preserves the legacy interactive installer for sudo/password and arbitrary prompts; no credentials are captured by Go.
+The main-branch publisher requires matching Go tests, offline tests, Arch container smoke and the official Linux-amd64 package before publishing. The public prerelease includes the source archive, Arch x86_64 app package and SHA256SUMS. Preview manifests use a different filename from signed updater manifests. ARM64/Android packages are available only through the separate manual beta workflow. Checksums are not authenticity signatures; the Ed25519 updater remains disabled without official trust material. The Go UI preserves the legacy interactive installer for sudo/password and arbitrary prompts; no credentials are captured by Go.
 
 ## Authenticated preview channel (GitHub/Sigstore)
 
@@ -162,7 +181,7 @@ This path requires no Go compiler. It requires network access for attestation ve
 
 ## Monitoramento e integração de PRs antigos
 
-A tela Go "Progresso e histórico de instalação" lê apenas os registros locais estruturados, atualizando automaticamente a execução mais recente e permitindo consultar as anteriores. Não lê nem captura senhas. As instalações interativas continuam delegadas ao monitor PTY clássico para preservar prompts arbitrários, sudo e recuperação. O Termux reutiliza a paleta Fish e o preset Starship Gruvbox Rainbow, com fallback local e migração apenas do hook Fastfetch legado reconhecido. A rolagem clássica mantém a posição textual após redimensionar.
+A tela Go "Progresso e histórico de instalação" lê apenas os registros locais estruturados, atualizando automaticamente a execução mais recente e permitindo consultar as anteriores. Não lê nem captura senhas. As instalações interativas continuam delegadas ao monitor PTY clássico para preservar prompts arbitrários, sudo e recuperação. A integração beta Termux reutiliza a paleta Fish e o preset Starship Gruvbox Rainbow, com fallback local e migração apenas do hook Fastfetch legado reconhecido. A rolagem clássica mantém a posição textual após redimensionar.
 
 ## Ícones Nerd Font
 
@@ -170,15 +189,15 @@ A TUI usa ícones Nerd Font (Font Awesome) por padrão nos menus, catálogo, pla
 
 ## Correção da experiência de uso
 
-A central Go abre com o instalador completo (TUI original) em primeiro lugar, preservando presets, Labs, revisão, recuperação, auditoria, temas e prompts existentes. Também pode abrir diretamente com `darfinos tui` (ou `darfinos legacy`). Os relatórios de Visão geral, Diagnóstico, Manutenção, Auditoria de uso e Recursos do Termux são formatados para leitura, e JSON permanece disponível nos comandos CLI. No Termux, diagnóstico usa dpkg e não apresenta ferramentas exclusivas do host Arch como falhas. Módulos incompatíveis ficam ocultos por padrão no catálogo nativo (B alterna). A TUI original continua sendo o caminho completo enquanto a paridade nativa não estiver homologada.
+A central Go abre com o instalador completo (TUI original) em primeiro lugar, preservando presets, Labs, revisão, recuperação, auditoria, temas e prompts existentes. Também pode abrir diretamente com `darfinos tui` (ou `darfinos legacy`). Os relatórios de Visão geral, Diagnóstico, Manutenção e Recursos do Termux são formatados para leitura, e JSON permanece disponível nos comandos CLI. Na integração beta Termux, diagnóstico usa dpkg e não apresenta ferramentas exclusivas do host Arch como falhas. Módulos incompatíveis ficam ocultos por padrão no catálogo nativo (B alterna). A TUI original continua sendo o caminho completo enquanto a paridade nativa não estiver homologada.
 
 ## Instalador completo: interface compacta
 
-A TUI clássica preserva a instalação, os presets, Labs, perfis, revisão, histórico e recuperação. Por padrão mostra apenas etapas compatíveis; ] alterna as bloqueadas, Tab alterna categorias e F filtra as marcadas. No Termux, os cinco módulos nativos recebem nomes e descrições próprias. A seleção é preservada ao filtrar. A tela principal funciona a partir de 36×14; algumas telas auxiliares ainda exigem mais espaço. A aparência segue a preferência de ícones do app (Nerd Font/ASCII/off, com caixas de seleção textuais como fallback). Nenhuma seleção é executada sem passar pela revisão e confirmação originais.
+A TUI clássica preserva a instalação, os presets, Labs, perfis, revisão, histórico e recuperação. Por padrão mostra apenas etapas compatíveis; ] alterna as bloqueadas, Tab alterna categorias e F filtra as marcadas. Na integração beta Termux, os cinco módulos nativos recebem nomes e descrições próprias. A seleção é preservada ao filtrar. A tela principal funciona a partir de 36×14; algumas telas auxiliares ainda exigem mais espaço. A aparência segue a preferência de ícones do app (Nerd Font/ASCII/off, com caixas de seleção textuais como fallback). Nenhuma seleção é executada sem passar pela revisão e confirmação originais.
 
 ## Darsh e instalação nativa (desenvolvimento)
 
-A primeira opção abre diretamente o seletor Bubble Tea; `darfinos tui` também abre essa tela. O seleciona presets nativos, com Termux/CachyOS/Omarchy pré-selecionados somente conforme ambiente; demais começam manuais. A prévia é revisada antes de executar. A execução interativa ainda usa o PTY clássico para sudo e prompts arbitrários. `darfinos legacy` continua disponível até a paridade completa. Darsh é o nome do novo perfil Bash do projeto.
+A primeira opção abre diretamente o seletor Bubble Tea; `darfinos tui` também abre essa tela. O seleciona presets nativos; Termux/CachyOS/Omarchy são seleções beta separadas conforme ambiente; demais começam manuais. A prévia é revisada antes de executar. A execução interativa ainda usa o PTY clássico para sudo e prompts arbitrários. `darfinos legacy` continua disponível até a paridade completa. Darsh é o nome do novo perfil Bash do projeto.
 
 ### Darsh — DarfinOS Shell
 
@@ -190,15 +209,15 @@ Chafa, quando instalado, renderiza o banner Darsh incluído no projeto em modo s
 
 ## Fatia nativa — branch experimental
 
-O primeiro painel de instalação e `darfinos tui` abrem o fluxo nativo i3-compacto. O catálogo legado continua navegável e somente leitura; nenhuma confirmação chama a TUI Python. Outras mutações ainda estão indisponíveis, não removidas dos scripts originais. Darsh permanece um comando explícito; menu interativo antigo bloqueado. A atualização no startup exige DARFINOS_AUTO_UPDATE=1, além da confiança provisionada. O perfil exige i3, i3status, dmenu_run, i3-sensible-terminal, chezmoi, pacman e repositórios locais, host Arch/CachyOS, HOME padrão e usuário normal. Nenhum pacote, serviço, sessão ou login é modificado. CLI e UI compartilham internal/suite: `darfinos native plan i3-compacto`, `darfinos native apply i3-compacto TOKEN`, `darfinos native history`, `darfinos native undo-plan ID`, `darfinos native undo ID TOKEN`. H abre histórico na interface. Não use sudo. Backups privados em XDG_STATE_HOME/darfinos/native. Antes do commit, C solicita cancelamento; após o commit, aguarda verificação.
+O primeiro painel de instalação e `darfinos tui` abrem o fluxo nativo i3-compacto. O catálogo legado continua navegável e somente leitura; nenhuma confirmação chama a TUI Python. Outras mutações ainda estão indisponíveis, não removidas dos scripts originais. Darsh permanece um comando explícito; menu interativo antigo bloqueado. A atualização no startup exige DARFINOS_AUTO_UPDATE=1, além da confiança provisionada. O perfil exige i3, i3status, dmenu_run, i3-sensible-terminal, chezmoi, pacman e repositórios locais, host Arch upstream, HOME padrão e usuário normal; CachyOS é beta e não integra o alvo 1.0. Nenhum pacote, serviço, sessão ou login é modificado. CLI e UI compartilham internal/suite: `darfinos native plan i3-compacto`, `darfinos native apply i3-compacto TOKEN`, `darfinos native history`, `darfinos native undo-plan ID`, `darfinos native undo ID TOKEN`. H abre histórico na interface. Não use sudo. Backups privados em XDG_STATE_HOME/darfinos/native. Antes do commit, C solicita cancelamento; após o commit, aguarda verificação.
 
 Auditoria de compatibilidade, upstreams e matriz de módulos/fluxos: [native-parity.md](native-parity.md).
 
-No Termux host, o menu experimental só apresenta catálogos e diagnóstico auxiliares. A entrada em PRoot e Mobile Home permanece indisponível até migração; não oferece presets desktop. A recuperação do i3 não exige que as ferramentas de renderização continuem instaladas, mas exige host e alvo compatíveis e backup íntegro.
+No host Termux (beta), o menu experimental só apresenta catálogos e diagnóstico auxiliares. A entrada em PRoot e Mobile Home permanece indisponível até migração; não oferece presets desktop. A recuperação do i3 não exige que as ferramentas de renderização continuem instaladas, mas exige host e alvo compatíveis e backup íntegro.
 
 ## Planejador nativo de pacotes (preview, sem execução)
 
-O menu desktop Pacotes usa internal/packages em Go, com busca por origem e nome, versões instaladas, prévia de instalação junto a atualização integral, atualização integral isolada (U) e remoção exata (sem cascata). CLI: `darfinos packages search htop`, `darfinos packages installed tree`, `darfinos packages plan install extra/htop`, `darfinos packages plan upgrade`, `darfinos packages plan remove tree`. Apenas repositórios configurados e índices locais. Nenhuma operação -Sy, sudo, AUR, download, remoção ou escrita é executada; o --print do pacman não comprova resolução final de conflitos, remoções implícitas, espaço, hooks ou assinaturas. Metadados declarados são exibidos, não avaliados como shell. O token identifica a prévia, não concede autorização de execução. Configuração e inventários são conferidos antes/depois, lock existente bloqueia; nunca é removido. Não homologado em VM Arch/CachyOS; outros hosts e Proot ficam bloqueados. Próxima fatia: preparação transacional com libalpm/worker privilegiado aprovado, revisão de removals/providers, fila/lock e autenticação nativa; só então liberar execução.
+O menu desktop Pacotes usa internal/packages em Go, com busca por origem e nome, versões instaladas, prévia de instalação junto a atualização integral, atualização integral isolada (U) e remoção exata (sem cascata). CLI: `darfinos packages search htop`, `darfinos packages installed tree`, `darfinos packages plan install extra/htop`, `darfinos packages plan upgrade`, `darfinos packages plan remove tree`. Apenas repositórios configurados e índices locais. Nenhuma operação -Sy, sudo, AUR, download, remoção ou escrita é executada; o --print do pacman não comprova resolução final de conflitos, remoções implícitas, espaço, hooks ou assinaturas. Metadados declarados são exibidos, não avaliados como shell. O token identifica a prévia, não concede autorização de execução. Configuração e inventários são conferidos antes/depois, lock existente bloqueia; nunca é removido. Ainda não homologado em VM Arch; CachyOS e outros hosts permanecem beta, e Proot fica bloqueado. Próxima fatia: preparação transacional com libalpm/worker privilegiado aprovado, revisão de removals/providers, fila/lock e autenticação nativa; só então liberar execução.
 
 ## Etapa 3: preparação transacional
 
@@ -206,9 +225,9 @@ O menu desktop Pacotes usa internal/packages em Go, com busca por origem e nome,
 
 ## Darsh nativo — perfil opt-in
 
-O launcher agora pertence ao Go, sem Python na inicialização. `darfinos darsh` preserva o diretório atual e abre Bash explícito; `darfinos darsh start --minimal`, `--plain`, `--no-history` oferecem alternativas. `darfinos darsh status` e o painel Go mostram disponibilidade real. `darfinos darsh install --confirm` cria apenas ~/.local/bin/darsh se ausente, `uninstall --confirm` remove somente o launcher gerenciado, preservando histórico, Fish, .bashrc e shell de login. Histórico privado no XDG_STATE_HOME/darfinos-darsh; falha explícita se inseguro, nunca fallback para .bash_history. O menu é diagnóstico e instruções, não terminal embutido. Nenhum pacote instalado automaticamente. Mantido crédito Sloth-Bash. Ambiente Arch-based/Termux auxiliar, não homologação física.
+O launcher agora pertence ao Go, sem Python na inicialização. `darfinos darsh` preserva o diretório atual e abre Bash explícito; `darfinos darsh start --minimal`, `--plain`, `--no-history` oferecem alternativas. `darfinos darsh status` e o painel Go mostram disponibilidade real. `darfinos darsh install --confirm` cria apenas ~/.local/bin/darsh se ausente, `uninstall --confirm` remove somente o launcher gerenciado, preservando histórico, Fish, .bashrc e shell de login. Histórico privado no XDG_STATE_HOME/darfinos-darsh; falha explícita se inseguro, nunca fallback para .bash_history. O menu é diagnóstico e instruções, não terminal embutido. Nenhum pacote instalado automaticamente. Mantido crédito Sloth-Bash. Ambiente Arch upstream é o núcleo; Termux permanece beta auxiliar, sem homologação física.
 
-O atalho independente só é oferecido no host Arch-based (shebang /bin/sh); Termux usa `darfinos darsh` diretamente. O teste PTY dedicado verifica diretório atual, perfis, isolamento do histórico, instalação/remoção e preservação dos dotfiles. `--no-history` desliga o histórico da sessão. A remoção do launcher é permitida mesmo quando o ambiente deixa de ser elegível.
+O atalho independente só é oferecido no host Arch Linux upstream (shebang /bin/sh); Termux usa `darfinos darsh` diretamente na trilha beta. O teste PTY dedicado verifica diretório atual, perfis, isolamento do histórico, instalação/remoção e preservação dos dotfiles. `--no-history` desliga o histórico da sessão. A remoção do launcher é permitida mesmo quando o ambiente deixa de ser elegível.
 
 ## Workspace e revisão autorizada
 
@@ -224,9 +243,9 @@ Instala somente a release regular 0.1.0, verificando o tamanho e SHA-256 fixados
 
 ## Suite como entrada principal · dashboard e paridade
 
-O menu principal Go passa a usar categorias: Instalação e presets, Pacotes e aplicativos, Aparência e desempenho, Terminal e workspace, Sistema e serviços, Manutenção e recuperação. Termux possui categorias próprias. `darfinos tui` abre a categoria de instalação do mesmo app. T alterna temas, B fundo, A arte, C layout, I ícones. Chafa opcional: lateral a partir de 72 colunas; banner compacto a partir de 44 colunas e 18 linhas. `darfinos ui background solid|terminal` e `darfinos ui art auto|off`. Sem alterações na configuração do terminal externo.
+O menu principal Go passa a usar categorias: Instalação e presets, Pacotes e aplicativos, Aparência e desempenho, Terminal e workspace, Sistema e serviços, Manutenção e recuperação. Termux possui categorias próprias. O relatório de manutenção, o catálogo/plano de recomendações e a prévia de recuperação são construídos em Go com leitores injetados e testes offline; os comandos `darfinos maintenance`, `darfinos usage` e `darfinos snapshot` não dependem da bridge Python. `darfinos tui` abre a categoria de instalação do mesmo app. T alterna temas, B fundo, A arte, C layout, I ícones. Chafa opcional: lateral a partir de 72 colunas; banner compacto a partir de 44 colunas e 18 linhas. `darfinos ui background solid|terminal` e `darfinos ui art auto|off`. Sem alterações na configuração do terminal externo.
 
-Presets completos: O abre todos os presets definidos pelo backend original, incluindo os incompatíveis (bloqueados e explicados); I detalhes, D compara com a seleção atual, Enter seleciona compatíveis. F verifica estado, E audita pacotes da seleção, V salva perfil, L carrega perfis Go ou antigos somente leitura, X duas vezes remove somente perfil Go. ? ajuda. Histórico: R mostra recuperação revisada (hash do Bash deve coincidir). Labs e serviços têm catálogo e prévia; o catálogo Labs é lido diretamente do Bash por `parseLabs` em Go, sem chamar o bridge Python. Temas do sistema e recuperação: escolha um item, Espaço, Enter, leia até End, A e Enter para confirmar; aplica apenas arquivos do HOME via backend de personalização com backup e proteção contra divergência. Não instala pacotes nem usa sudo. Recuperação preserva alterações posteriores. Os demais planos privilegiados permanecem bloqueados até integração de um executor produtivo.
+Presets completos: O abre todos os presets definidos pelo backend original, incluindo os incompatíveis (bloqueados e explicados); I detalhes, D compara com a seleção atual, Enter seleciona compatíveis. F verifica estado, E audita pacotes da seleção, V salva perfil, L carrega perfis Go ou antigos somente leitura, X duas vezes remove somente perfil Go. ? ajuda. Histórico: R mostra recuperação revisada (hash do Bash deve coincidir). Labs e serviços têm catálogo e prévia. Temas do sistema e recuperação: escolha um item, Espaço, Enter, leia até End, A e Enter para confirmar; aplica apenas arquivos do HOME via backend de personalização com backup e proteção contra divergência. Não instala pacotes nem usa sudo. Recuperação preserva alterações posteriores. Os demais planos privilegiados permanecem bloqueados até integração de um executor produtivo.
 
 ### Interface contextual
 
@@ -248,4 +267,4 @@ Sem caminho, export escreve JSON no stdout. O arquivo usa schema 2 e não conté
 - `darfinos native portable-list` mostra os 14 perfis exportáveis. `darfinos native portable-plan PERFIL` imprime o alvo efetivo, pré-requisitos, diff, revisão e IDs de ações nativas em modo somente leitura; `executable` permanece sempre `false`. No painel nativo, ←/→ escolhem o perfil; E exporta, I importa e Enter revisa. `i3-compacto` e `terminal-gruvbox` permitem aplicação revisada. O segundo só altera `~/.config/starship.toml`, requer Starship e Python já disponíveis e não altera o shell. O terceiro, `i3-notebook`, revisa e aplica os arquivos locais do i3, Polybar e tema como um conjunto, sem instalar dependências, trocar configurações globais ou recarregar a sessão. Os outros 11 são somente prévia. Use H para rever e desfazer pelo histórico.
 - Em Workspace, X abre jless para JSON ou lnav para logs regulares quando instalados. CLI: `darfinos workspace tool jless ARQUIVO`, `darfinos workspace tool lnav ARQUIVO` ou `darfinos workspace tool gitui`. Sem instalar nada. `darfinos workspace suggest logs` só imprime uma referência local.
 - `darfinos performance status` consulta o host suportado. `darfinos performance energy performance -- PROGRAMA` usa a concessão temporária do daemon existente durante o processo, não altera o padrão permanentemente. `darfinos performance game -- PROGRAMA` delega ao GameMode já instalado. Nenhum comando é inventado pela Suite.
-- Em Manutenção e recuperação, a restauração seletiva se limita a arquivos independentes que a Suite registrou, mostra diff e exige nova revisão quando há divergência. A consulta de snapshot (`darfinos control snapshot`) é nativa em Go: detecta ferramentas e, se acessível, a configuração Snapper de `/`; não confirma cobertura do HOME e nunca cria/restaura snapshots.
+- Em Manutenção e recuperação, a restauração seletiva se limita a arquivos independentes que a Suite registrou, mostra diff e exige nova revisão quando há divergência. A consulta de snapshot detecta ferramentas e, se acessível, a configuração Snapper de `/`; não confirma cobertura do HOME ou inicia criação/restauração de snapshot.
