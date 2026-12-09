@@ -23,4 +23,14 @@ python DarfinOSInstallScript-TUI.py --compare-presets minimal gaming | python -c
 python DarfinOSInstallScript-TUI.py --audit --preset minimal | python -c 'import json,sys; x=json.load(sys.stdin); assert x["accuracy"] == "partial_static" and x["selected_steps"] > 0'
 python DarfinOSInstallScript-TUI.py --status-json | python -c 'import json,sys; x=json.load(sys.stdin); assert x["arch"] and x["tools"]["pacman"], x'
 python darfinos_control.py status --json | python -c 'import json,sys; x=json.load(sys.stdin); assert x["arch"] and x["tools"]["pacman"], x'
-echo "Smoke de Arch sem alterações no host: OK"
+
+# O frontend Go faz parte do núcleo Arch: Bubble Tea/Lip Gloss são dependências
+# fixadas em go.mod/go.sum e precisam compilar no próprio ambiente Arch.
+command -v go >/dev/null || { echo "Go ausente do ambiente de homologação Arch" >&2; exit 1; }
+(cd go-app && go version && go mod tidy -diff && go mod verify && \
+  test "$(go list -m -f '{{.Version}}' github.com/charmbracelet/bubbletea)" = "v1.3.10" && \
+  test "$(go list -m -f '{{.Version}}' github.com/charmbracelet/lipgloss)" = "v1.1.0" && \
+  go test -mod=readonly ./... && go vet -mod=readonly ./... && \
+  go build -mod=readonly -buildvcs=false -trimpath -o /tmp/darfinos-arch-smoke . && \
+  /tmp/darfinos-arch-smoke --help)
+echo "Smoke de Arch + Go/Bubble Tea sem alterações no host: OK"
