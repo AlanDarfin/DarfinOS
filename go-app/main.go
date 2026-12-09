@@ -566,7 +566,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.offset = 0
 			m.output = "Consultando..."
 			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "maintenance" {
-				return m, func() tea.Msg { return result{formatReport(r, maintenanceJSON()), nil} }
+				return m, func() tea.Msg { return result{formatReport(r, maintenanceReportJSON()), nil} }
 			}
 			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "usage" {
 				return m, func() tea.Msg { return result{formatReport(r, usageJSON()), nil} }
@@ -795,7 +795,7 @@ func run(args []string) int {
 			return 0
 		}
 		if args[0] == "control" && len(args) == 2 && args[1] == "maintenance" {
-			fmt.Println(maintenanceJSON())
+			fmt.Println(maintenanceReportJSON())
 			return 0
 		}
 		cmd := command(root, r)
