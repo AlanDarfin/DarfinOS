@@ -92,6 +92,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Gerar candidato local (sem publicar)
-        run: bash scripts/package_release.sh 0.1.0-rc1
+        run: bash scripts/package_release.sh 1.0.0-rc1
       - name: Verificar pacote SHA256
-        run: (cd dist && sha256sum -c darfinos-0.1.0-rc1.tar.gz.sha256)
+        run: (cd dist && sha256sum -c darfinos-1.0.0-rc1.tar.gz.sha256)
