@@ -1,7 +1,13 @@
-# Compatibilidade de distribuições
+# Distribution compatibility · BETA
 
-Detecta Arch, CachyOS e Omarchy (inclusive ID=arch com marcadores nativos). Outros derivados ficam em modo de consulta. Bash `--distribution` e TUI `--distribution` mostram restrições; `--preset cachyos` e `--preset omarchy` selecionam complementos. × indica bloqueio e ! indica aviso. Seleção explícita incompatível falha antes de sudo; modos em lote ignoram etapas protegidas.
+**DarfinOS 1.0 officially targets upstream Arch Linux only.** This page records experimental compatibility work outside the core support contract.
 
-CachyOS preserva pacman.conf, mirrors, repositórios, kernel e drivers. SonicDE/XLibre são opcionais e precisam de seleção explícita. Use ferramentas nativas para atualizações offline e drivers de 32 bits.
+- **CachyOS:** beta integration. Preserve its native kernel, mirrors, repositories and update tools. No release guarantee.
+- **Omarchy:** beta integration. Preserve Hyprland/Wayland, repositories and native updater. No release guarantee.
+- **Other Arch derivatives:** best-effort detection and read-only diagnostics only.
+- **Artix and non-systemd init systems:** research only; OpenRC, runit, s6 and dinit are not supported by the 1.0 core.
+- **Termux/Android:** separate terminal-oriented beta backend, not an Arch distribution target.
 
-Omarchy preserva Hyprland e Wayland, repositórios e atualizador. sysupgrade usa o atualizador nativo, manutenção não instala Topgrade, OpenMono usa o seletor nativo. Labs e módulos não homologados ficam bloqueados. Steam/Wine opcional apenas x86_64. As transações precisam ser revistas; não há certificação de todas as combinações de pacotes nem testes em VMs reais ainda.
+Runtime detection or a preset being present in the source does not imply support. Incompatible operations must remain blocked or require explicit review; do not silently replace a platform's native package manager, kernel, repositories, init system or desktop.
+
+See [Beta homologation](BETA-HOMOLOGATION.md) for the separate test track and [Arch validation](VALIDACAO_VM.md) for the core manual checklist.
