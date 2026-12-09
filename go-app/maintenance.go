@@ -90,3 +90,27 @@ func maintenanceJSON() string {
 	}
 	return string(raw)
 }
+
+ 
+// combineMaintenanceSnapshot keeps the maintenance report aligned with the
+// legacy CLI contract while collecting both sections through read-only Go
+// probes. Invalid optional snapshot data never discards the maintenance data.
+func combineMaintenanceSnapshot(maintenanceRaw, snapshotRaw string) string {
+	var report map[string]any
+	if err := json.Unmarshal([]byte(maintenanceRaw), &report); err != nil || report == nil {
+		return maintenanceRaw
+	}
+	var snapshots map[string]any
+	if err := json.Unmarshal([]byte(snapshotRaw), &snapshots); err == nil && snapshots != nil {
+		report["snapshots"] = snapshots
+	}
+	raw, err := json.Marshal(report)
+	if err != nil {
+		return maintenanceRaw
+	}
+	return string(raw)
+}
+
+func maintenanceReportJSON() string {
+	return combineMaintenanceSnapshot(maintenanceJSON(), snapshotStatusJSON())
+}
