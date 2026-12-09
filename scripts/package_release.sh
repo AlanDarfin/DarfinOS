@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 version="${1:-}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
-  echo "Uso: bash scripts/package_release.sh 0.1.0-rc1" >&2
+  echo "Uso: bash scripts/package_release.sh 1.0.0-rc1" >&2
   exit 2
 fi
 command -v git >/dev/null || { echo "git ausente" >&2; exit 1; }
