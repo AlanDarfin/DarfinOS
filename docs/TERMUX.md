@@ -1,6 +1,6 @@
-# DarfinOS para Termux
+# DarfinOS para Termux · BETA
 
-Execute no aplicativo Termux nativo, não dentro de proot ou como root. Instale os pré-requisitos com `pkg install curl tar python`.
+**Experimental beta integration; not part of the Arch Linux 1.0 support contract.** Execute no aplicativo Termux nativo, não dentro de proot ou como root. Instale os pré-requisitos com `pkg install curl tar python`.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --preset termux

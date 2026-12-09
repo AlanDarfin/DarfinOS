@@ -1,0 +1,34 @@
+name: DarfinOS · Beta cross-platform binary builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Beta package (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux-arm64, android-amd64, android-arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-app/go.mod
+          cache: false
+      - name: Build experimental platform package
+        run: bash scripts/package-go-app.sh "${GITHUB_RUN_ID}" "${{ matrix.target }}"
+      - name: Verify package
+        run: python3 packaging/verify-package.py dist "${{ matrix.target }}"
+      - if: startsWith(matrix.target, 'linux-')
+        name: Generate local package recipe
+        run: python3 packaging/make-pkgbuild.py dist "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darfinos-beta-unsigned-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error

@@ -1,122 +1,67 @@
-[🇺🇸 English (default)](../VALIDACAO_VM.md) · **🇧🇷 Português (Brasil)**
+# Validação manual do Arch Linux · BETA
 
-# DarfinOS · Validação de instalação em VM
+**Status: BETA. Este checklist é um exercício manual opcional, não um gate de release nem prova de suporte a outras distribuições.**
 
-Este roteiro é uma **matriz manual de aceitação**, não o registro de um teste já executado.
-Não executar mudanças de servidor gráfico em máquina pessoal como experimento de CI.
+O núcleo do DarfinOS 1.0 tem como alvo o Arch Linux upstream x86_64 com pacman e systemd. A CI automatizada continua sendo a base obrigatória dos candidatos. Este checklist manual serve para mantenedores que desejam inspecionar a instalação e o comportamento gráfico em uma VM isolada.
 
-## 1. Preparar ambiente isolado
+Nunca experimente mudanças de alto impacto no servidor gráfico, boot ou pacotes em uma máquina principal. Use uma VM descartável com snapshot testado e uma conta de usuário comum.
 
-- [ ] Criar VM descartável com Arch Linux atualizado, rede e acesso ao console/TTY.
-- [ ] Criar usuário sem privilégios root com sudo configurado.
-- [ ] Registrar versão do Arch, arquitetura, modo de vídeo, snapshot e SHA do commit testado.
-- [ ] Criar **snapshot real da VM** antes de instalar; testar como restaurá-lo.
-- [ ] Confirmar espaço disponível e acesso à internet. `--preflight` não garante isso.
+## 1. Preparar uma VM Arch limpa
 
-## 2. Testar inspeção sem alterações
+- [ ] Instalar Arch Linux upstream atualizado em VM descartável com snapshots.
+- [ ] Registrar versão do Arch, arquitetura, modo de vídeo da VM, pacotes iniciais, serviços ativos e rede.
+- [ ] Confirmar usuário comum com sudo e conexão estável.
+- [ ] Criar snapshot de base e verificar se é possível restaurá-lo.
+- [ ] Clonar o commit exato do DarfinOS em teste.
+
+## 2. Checagens somente leitura
 
 ```bash
 bash DarfinOSInstallScript.sh --preflight
 python3 DarfinOSInstallScript-TUI.py --doctor
+python3 DarfinOSInstallScript-TUI.py --check-modules
 python3 DarfinOSInstallScript-TUI.py --plan --preset minimal
-python3 DarfinOSInstallScript-TUI.py --status-json
-python3 darfinos_control.py status --json
 python3 DarfinOSInstallScript-TUI.py --local --dry-run
 ```
 
-- [ ] O plano Minimal não inclui Bedrock, firewall nem substituição gráfica.
-- [ ] A TUI não modifica o sistema enquanto usada somente para inspeção.
-- [ ] A tecla C abre a visão de estado do Control Center sem exigir sudo.
+- [ ] Diagnósticos terminam sem sudo ou alterações no sistema.
+- [ ] O plano Minimal exclui componentes opcionais de alto impacto.
+- [ ] Estados dos módulos distinguem completo, parcial, ausente e desconhecido.
 
-## 3. Testar instalação real (somente na VM)
+## 3. Preset Minimal
 
-- [ ] Executar primeiro o preset Minimal, revisar transações do pacman e registrar o log.
-- [ ] Conferir `pacman -Qi` dos pacotes esperados e distinguir pacotes condicionais.
-- [ ] Executar `command -v topgrade arch-update arch-update-tray`.
-- [ ] Conferir o autostart do tray **após login gráfico**, avisos, timers e permissões do usuário.
-- [ ] Executar um teste **interativo supervisionado** do Topgrade. Não presumir atualização automática.
-- [ ] Reexecutar seleção limitada e checar comportamento de etapas já atendidas.
-- [ ] Forçar falha não destrutiva controlada para conferir log, estado incompleto e retomada.
-- [ ] Confirmar que `--resume` pede revisão e não promete desfazer mudanças.
+- [ ] Revisar a transação exata do pacman antes de confirmar.
+- [ ] Aplicar o preset Minimal interativamente, somente dentro da VM.
+- [ ] Inspecionar logs, pacotes instalados, serviços e prompts de confirmação.
+- [ ] Repetir a mesma seleção e verificar se etapas completas usam `STEP_ALREADY`.
+- [ ] Testar `--reinstall` e confirmar que o pacman continua respeitando `--needed`.
+- [ ] Exercitar uma falha controlada e não destrutiva e revisar as mensagens de recuperação.
 
-## 4. Desktop e compatibilidade (snapshot separado)
+## 4. Sessões gráficas opcionais
 
-Restaurar snapshot ou criar nova VM antes das etapas mais arriscadas.
+Restaure o snapshot de base antes de cada experimento de alto impacto.
 
-- [ ] Executar pelo console/TTY as etapas para repositórios, XLibre e SonicDE.
-- [ ] Confirmar origem de chaves, repositórios, conflitos e prompts do gerenciador.
-- [ ] Reiniciar VM e verificar login, sessão X11, áudio, rede, monitor, logout e troca de TTY.
-- [ ] Documentar logs e versões efetivas para XLibre, SonicDE, Arch-Update e Topgrade.
-- [ ] Restaurar snapshot e verificar que o sistema anterior inicializa.
+- [ ] Instalar XLibre/SonicDE a partir de um TTY, somente após revisar a transação.
+- [ ] Inicializar, entrar, sair da sessão e reiniciar a VM.
+- [ ] Conferir geometria da tela, rede, áudio, inicialização da sessão e troca de TTY.
+- [ ] Instalar i3 como sessão separada e verificar se SonicDE continua selecionável.
+- [ ] Testar assets do Retro/Xfce sem sobrescrever temas ou configurações existentes do usuário.
+- [ ] Restaurar o snapshot de base e confirmar que a VM original inicializa.
 
-## 4.1 Perfis portáveis e sudo experimental (Etapa 3/4)
+Esses testes não certificam todas as GPUs, monitores, notebooks ou configurações de desktop. Testes físicos em 720p, suspensão, brilho, notificações, bandeja e GTK/Qt/Flatpak ficam na [trilha beta de homologação](BETA-HOMOLOGACAO.md).
 
-- [ ] `darfinos native portable-plan <perfil>` gera `schema:2`, alvo por distro correto, `prerequisites_met`, `diff` legível e `executable:false`.
-- [ ] Round-trip exportar→importar numa VM limpa preserva identidade do perfil e rejeita JSON adulterado.
-- [ ] Aplicação transacional de arquivos gerenciados é revisada e `undo` restaura o estado anterior; aplicação parcial é reportada honestamente.
-- [ ] Mudanças de pacote/serviço não são implícitas no plano. Com `DARFINOS_ALLOW_SUDO=1`, verifique `sudo-plan` com argv exato, `EXECUTAR`, nenhuma senha capturada e ausência de rollback automático.
-- [ ] Registrar evidência (VM, perfil, plano, log) antes de marcar P4/V-* como concluídos no `ROADMAP-0.1.1.md`.
+## 5. Formato das evidências
 
-## 4.2 Terminal, Chafa, Browsh e atualização do app
+Para qualquer resultado que mereça ser registrado, informe:
 
-- [ ] Abrir o dashboard com Chafa instalado; verificar arte colorida sem ultrapassar a largura disponível.
-- [ ] Repetir sem Chafa e em terminal estreito/monocromático; confirmar fallback ASCII ou ocultação responsiva, sem sequências de controle inesperadas.
-- [ ] Abrir Browsh pelo menu e por `darfinos workspace tool browsh`; verificar detecção do Firefox, URL inicial e retorno ao dashboard.
-- [ ] Confirmar que Browsh ou Firefox ausente gera diagnóstico claro; nenhuma instalação AUR automática ocorre.
-- [ ] Testar `dweb` com HTTP/HTTPS, esquemas inválidos, URLs com credenciais e URLs longas; somente HTTP/HTTPS sem credenciais deve iniciar navegador.
-- [ ] Em instalação gerenciada descartável com chave de teste confiável, exercitar `darfinos update check`, `install`, `pause`, `resume` e `rollback`; verificar snapshot anterior e recusa de downgrade. Nunca usar chave privada de produção na VM.
-- [ ] Confirmar que instalações gerenciadas pelo pacman e instalações sem confiança provisionada recusam o atualizador sem modificar arquivos.
+- SHA exato do commit e data.
+- Imagem/versão upstream do Arch e software de virtualização.
+- Recursos da VM e geometria de vídeo.
+- Comandos e preset selecionado.
+- Log completo sem segredos ou caminhos pessoais.
+- Resultado: aprovado, falhou, bloqueado ou não testado.
+- Resultado da restauração do snapshot.
 
-## 5. Critério para lançamento estável
+Não marque um teste como aprovado com base apenas em plano, smoke test de contêiner ou build de pacote. Não envie chaves privadas de assinatura, credenciais ou dados pessoais.
 
-Somente publicar v0.1.0 após:
-- [ ] CI Python/Bash aprovada.
-- [ ] Smoke test no contêiner Arch aprovado.
-- [ ] Instalação Minimal real aprovada na VM.
-- [ ] Desktop + XLibre testados e recuperação via snapshot demonstrada.
-- [ ] PR revisado, documentação e links de download conferidos.
-- [ ] Pacote e SHA256 publicados com notas indicando riscos conhecidos.
-
-**O Control Center faz backup apenas de certos arquivos do HOME**.
-Não cria snapshot, não reverte pacotes e não oferece rollback de pacman/Bedrock/XLibre.
-
-
-## Verificação complementar (não equivale à VM)
-
-Opcionalmente, após mesclar uma versão revisada dos workflows,
-execute manualmente o teste de instalação Base no GitHub Actions em
-`.github/workflows/install-base-manual.yml`. Ele modifica somente o
-contêiner descartável e não testa inicialização gráfica. Registre o link
-exato da execução e o commit SHA antes de considerar o resultado válido.
-
-
-- [ ] Verificar que o preset Minimal seleciona `aur_helper` antes de `maintenance`.
-- [ ] Simular indisponibilidade do AUR: a etapa `maintenance` deve marcar `FAIL`
-  quando Topgrade/Arch-Update não forem instalados, sem relatar sucesso falso.
-
-## 5. Validar Labs e i3 em VMs separadas
-
-- [ ] Conferir 28 URLs no catálogo Bash/TUI e confirmar que listar não pede sudo.
-- [ ] Verificar que `full`, `--all`, `--skip` e tecla A excluem etapas `lab_*`.
-- [ ] No i3 Notebook em 720p, conferir brilho, teclas de mídia, bloqueio antes de suspender e pop-ups do Dunst sem compositor.
-- [ ] Instalar `i3` no Arch com `--only i3` e verificar sessão alternativa,
-  arquivos pessoais intactos e saída para o SonicDE.
-- [ ] Testar o preset `i3` com XLibre a partir de TTY e login após reinicialização.
-- [ ] Revisar PKGBUILDs NsCDE, JuNest, Decman e Metapac antes de instalar
-  individualmente; confirmar que o `-y` é rejeitado e que cancelamentos não
-  declaram sucesso.
-- [ ] Conferir que o JuNest prepara o ambiente somente após confirmação e
-  que o DarfinOS não aplica perfis Decman nem sincroniza com Metapac.
-- [ ] Projetos gráficos yserver, xomposite, Wayback e Trinity: somente em
-  sessão separada, com snapshot funcional e sem afetar a instalação principal.
-- [ ] Booster: documentar configurações, imagens initramfs e procedimento de
-  recuperação antes de sequer considerar substituir o boot.
-
-## 6. Validar detecção e Chicago95/Xfce
-
-- [ ] Simular pacotes completos e parciais: só `installed` pode registrar `STEP_ALREADY`.
-- [ ] Testar TUI `I`, `X`, status `ALREADY` e retomada sem reinstalar o que já está completo.
-- [ ] Validar preset `retro` na VM: Xfce instalado e sessão SonicDE preservada.
-- [ ] Confirmar temas, ícones, cursores e fontes Chicago95 no HOME, preservando painel e configurações antigas.
-- [ ] Repetir Chicago95: não sobrescrever arquivos, nem executar `installer.py` remoto.
-- [ ] Confirmar que `--reinstall` não remove `--needed` e exige confirmação das operações.
+[Homologação beta](BETA-HOMOLOGACAO.md) · [Testes automatizados](TESTES.md) · [Política de lançamento](LANCAMENTO.md)

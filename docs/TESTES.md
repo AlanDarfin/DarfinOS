@@ -2,7 +2,7 @@
 
 **🇺🇸 English (default) · [🇧🇷 Português (Brasil)](pt-BR/TESTES.md)**
 
-Automated tests validate the installer structure, read-only commands, optional Labs metadata, conservative package detection, interactive confirmation protocol, module skip logic and terminal-run records. They deliberately do not change the host operating system.
+DarfinOS 1.0's supported platform is upstream Arch Linux x86_64 with systemd and pacman. Automated tests validate the installer structure, read-only commands, optional Labs metadata, conservative package detection, interactive confirmation protocol, module skip logic and terminal-run records. They deliberately do not change the host operating system. CachyOS, Omarchy, other derivatives, Artix and Termux remain separate beta work.
 
 ## Local validation
 
@@ -17,11 +17,11 @@ bash DarfinOSInstallScript.sh --list
 ## GitHub Actions
 
 - **DarfinOS · Testes:** Python 3.10, 3.12, 3.13 and 3.14 offline test matrix; Bash syntax; ShellCheck report and checksum/packaging checks.
-- **DarfinOS · Smoke real de ambiente Arch:** safe checks inside an ephemeral `archlinux:latest` container. It is *not* a bootable VM or full desktop installation.
+- **DarfinOS · Arch CI smoke (container):** safe checks inside an ephemeral `archlinux:latest` container. It is *not* a bootable VM or full desktop installation.
 - **DarfinOS · Preparar pacote candidato:** manually prepare an artifact for review without publishing a release.
 - **DarfinOS · Development preview:** after the Arch smoke succeeds on `main`, verify the offline test matrix also succeeded for the **same exact commit**, package with SHA-256 and publish a clearly marked **GitHub prerelease**. If any check fails, no candidate is published.
 
-The development preview workflow does not create stable releases or ISO images. It uses a `0.1.0-rcN` version suffix so it is visibly a release candidate.
+The development preview workflow does not create stable releases or ISO images. It uses a `1.0.0-rcN` version suffix so it is visibly a release candidate.
 
 ## What the tests cover
 
@@ -34,10 +34,10 @@ The development preview workflow does not create stable releases or ISO images. 
 - Chicago95/Xfce integration planning without running a graphical session, remote Python installer or real clone during offline CI.
 - Profile diff, read-only maintenance status, limited ZIP backup validation and restore-preparation behavior.
 
-The Arch CI also runs an isolated 720p X11 session to check the Notebook bar, pocket terminal, Rofi theme parsing and Dunst notification display, history and pause. Physical brightness keys and suspend still need manual testing.
+The separate manual workflow **DarfinOS · Beta graphical homologation** runs the virtual X11/i3 Notebook checks and GTK/Qt theme previews. It is not a release gate and does not prove physical 720p support. Run it manually when reviewing beta desktop changes.
 
 ## Not yet certified
 
-Real XLibre and SonicDE login, i3/Xfce sessions, Chicago95 appearance activation, reboot, full recovery, the behavior of every upstream AUR package and low-level Bedrock/Booster changes still require the separate manual [VM acceptance checklist](VALIDACAO_VM.md).
+Real XLibre and SonicDE login, i3/Xfce sessions, Chicago95 appearance activation, reboot and full recovery remain manual beta checks in [Arch validation](VALIDACAO_VM.md). Other distributions and physical-device testing are tracked separately in [Beta homologation](BETA-HOMOLOGATION.md).
 
 [Documentation index](README.md) · [Publishing policy](LANCAMENTO.md) · [CI runs](https://github.com/AlanDarfin/DarfinOS/actions)

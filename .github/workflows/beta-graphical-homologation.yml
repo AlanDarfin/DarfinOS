@@ -1,0 +1,64 @@
+name: DarfinOS · Beta graphical homologation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  i3-notebook:
+    name: Arch Linux · i3 Notebook em X11 virtual (CI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Preparar i3 e servidor virtual no contêiner
+        run: |
+          pacman -Syu --noconfirm --needed python git curl dbus i3-wm i3status i3lock xss-lock xterm ttf-dejavu rofi dunst libnotify i3status-rust chezmoi xorg-server-xvfb xorg-xrandr xorg-xrdb xorg-xsetroot xorg-xprop feh adwaita-cursors polybar xdotool xorg-xwininfo ttf-jetbrains-mono-nerd powerline-fonts librsvg xdg-utils gtk3 python-gobject python-xlib playerctl thunar gvfs adwaita-icon-theme papirus-icon-theme xsettingsd gtk4 libadwaita kvantum kvantum-qt5 python-pyqt5 python-pyqt6 dolphin fastfetch chafa imagemagick
+      - uses: actions/checkout@v4
+      - name: Preparar OpenMono verificado no contêiner descartável
+        run: |
+          mkdir -p /usr/local/share/fonts/darfinos-openmono
+          curl -fsSL --retry 2 --max-time 120 -o /tmp/OpenMono.zip https://github.com/anomalyco/openmono/releases/download/v1.001/OpenMono-1.001.zip
+          curl -fsSL --retry 2 --max-time 120 -o /tmp/OpenMonoNerd.zip https://github.com/anomalyco/openmono/releases/download/v1.001/OpenMonoNerd-1.001.zip
+          printf '%s  %s\n' 9432b508cb1e7a839262616e6967c58cdafcf18d1ef6dba46d11ac3695637477 /tmp/OpenMono.zip 1ce41fc09ec180244ecc1c15d01da2b755fe49128c47964b8a23e7631dc0e667 /tmp/OpenMonoNerd.zip | sha256sum -c -
+          python - <<'PY'
+          import pathlib, zipfile
+          dest = pathlib.Path('/usr/local/share/fonts/darfinos-openmono')
+          for family in ('OpenMono', 'OpenMonoNerd'):
+              with zipfile.ZipFile('/tmp/' + family + '.zip') as archive:
+                  for style in ('Regular', 'Bold', 'Italic', 'BoldItalic'):
+                      filename = f'{family}-{style}.ttf'
+                      entry, = [i for i in archive.infolist() if pathlib.PurePosixPath(i.filename).name == filename]
+                      assert entry.file_size < 16 * 1024 * 1024
+                      (dest / filename).write_bytes(archive.read(entry))
+          PY
+          fc-cache -f /usr/local/share/fonts/darfinos-openmono
+      - name: Validar perfil e notificações sem alterar o host
+        env:
+          DARFINOS_PREVIEW_DIR: ${{ github.workspace }}/i3-notebook-preview
+        run: bash tests/integration_i3_notebook.sh
+      - name: Guardar prévias em 720p
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: i3-notebook-preview
+          path: |
+            i3-notebook-preview/*.png
+            i3-notebook-preview/*.log
+            i3-notebook-preview/x11-condition
+            i3-notebook-preview/bar-geometry
+          if-no-files-found: ignore
+      - name: Validar Adwaita Yellow global com GTK3 e GTK4
+        env:
+          DARFINOS_PREVIEW_DIR: ${{ github.workspace }}/adwaita-yellow-preview
+        run: bash tests/integration_adwaita_yellow.sh --download
+      - name: Guardar prévias do tema global
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adwaita-yellow-preview
+          path: adwaita-yellow-preview/*.png
+          if-no-files-found: ignore

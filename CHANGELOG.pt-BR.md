@@ -1,8 +1,14 @@
 ## Não lançado
 
-- Relatório de manutenção, catálogo/plano de recomendações e prévia de recuperação portados para Go puro (`maintenance.go`, `recommended.go`, `recovery.go`), com leitores injetados, testes offline e sem bridge Python. Prévia de perfis portáteis não nativos agora usa `suite.PlanPortable` em Go. `darfinos control snapshot` e a prévia de recuperação são nativos em Go, somente leitura e com leitores injetados. Catálogo/plano Labs são lidos do Bash por `parseLabs` sem bridge Python; auditoria de seleção, prévia literal de `install_pkgs` e relatório de uso somente leitura e paleta por imagem (`darfinos palette`) também são feitos em Go, com argv fixo do matugen e sem Python.
+### Homologação da versão 1.0.0
+
+- Iniciada a linha de candidatos `1.0.0-rcN`. Os candidatos permanecem como pré-lançamentos; a release estável 0.1.0 e seus artefatos fixados não foram alterados.
+- O suporte da versão 1.0 fica limitado ao Arch Linux original. Homologação manual em VM, testes gráficos, hardware físico e plataformas não-Arch permanecem em uma trilha beta separada; isso não certifica nem promete suporte a CachyOS, Omarchy, Artix ou Termux. A matriz automatizada do núcleo Arch continua sendo o gate da release.
+- Relatório de manutenção, catálogo/plano de recomendações e prévia de recuperação portados para Go puro, com leitores injetados e testes offline; `darfinos maintenance`, `usage` e `snapshot` expõem relatórios nativos somente leitura, sem bridge Python.
+- Adicionados comandos diretos na CLI Go/Bubble Tea para instalação, status, manutenção, uso, snapshots, atualização autenticada do app e upgrade protegido do Arch. `update` e `upgrade` têm funções distintas.
+
 - Matriz automatizada P4 valida os oito presets em Arch/systemd e rejeita distribuições incompatíveis; a prontidão também falha de forma segura quando o init não é detectado ou dependências executáveis estão ausentes. Homologação manual em VM permanece pendente.
-- Catálogo e prévias de resolução dos perfis de desempenho migrados para Go/Bubble Tea; `darfinos performance list|plan` agora usa o caminho nativo em Arch/CachyOS. Instalação, execução via GameMode e alterações de energia continuam bloqueadas ou no caminho legado.
+- Catálogo e prévias de resolução dos perfis de desempenho migrados para Go/Bubble Tea; `darfinos performance list|plan` usa o caminho Go nativo no Arch; CachyOS permanece uma integração beta. Instalação, execução via GameMode e alterações de energia continuam bloqueadas ou no caminho legado.
 - i3 compacto, Terminal Gruvbox · Starship, i3 Notebook e Workstation 1995 migrados para renderização Go e motor transacional nativo: prévia revisável, escrita atômica, backups privados, verificação por hash, histórico e desfazer com detecção de divergências. Os outros cinco perfis continuam disponíveis pelo backend legado até a migração dos renderizadores e das transações.
 - Iniciado o renderizador Go do SonicDE · Kvantum: atualiza somente as chaves gerenciadas em `kdeglobals` e no seletor Kvantum, preserva as demais configurações e copia o SVG KvDark sem alterações. Ainda não está conectado ao catálogo nem ao aplicador transacional.
 - O terminal embutido do Darsh filtra controles C1 crus e em UTF-8, preservando texto UTF-8 fragmentado e cores SGR.

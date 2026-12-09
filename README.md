@@ -21,7 +21,7 @@
 
 ## DarfinOS Suite (Go)
 
-The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. The first regular release is 0.1.0. Native package execution on the host remains preview-only.
+The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. The first regular release remains 0.1.0. The 1.0.0 release-candidate line is now being qualified; no stable 1.0.0 is claimed. Native package execution on the host remains experimental and gated.
 
 ```bash
 git clone https://github.com/AlanDarfin/DarfinOS.git
@@ -31,9 +31,9 @@ bash scripts/install-go-app.sh
 darfinos
 ```
 
-The source installer requires Go 1.24+, Git, Bash, tar and Python 3. CI builds Linux and Android amd64/arm64 binaries, with GitHub/Sigstore provenance on main; the separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
+The source installer requires Go 1.24+, Git, Bash, tar and Python 3. The official packaged app targets Arch Linux x86_64 and carries GitHub/Sigstore provenance on main. Linux ARM64 and Android builds are isolated in a manually triggered beta workflow; they are not 1.0 support targets. The separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
 
-The Go interface uses optional Chafa with an internal ASCII fallback. Workspace includes Browsh as an optional Firefox-backed terminal browser (manual/AUR installation), and Darsh adds navigation helpers plus `dweb`. Update only the app with `darfinos update`, or inspect first with `darfinos update check`; the authenticated updater does not update system packages.
+The Go interface uses optional Chafa with an internal ASCII fallback. Workspace includes Browsh as an optional Firefox-backed terminal browser (manual/AUR installation), and Darsh adds navigation helpers plus `dweb`. Update only the app with `darfinos update`, or inspect first with `darfinos update check`; the authenticated updater does not update system packages. System package upgrades are separate: `darfinos upgrade` previews the Arch transaction, while `DARFINOS_ALLOW_SUDO=1 darfinos upgrade --apply` remains experimental and requires typed confirmation. See the [Go CLI reference](docs/CLI.md).
 
 See [app commands, recommendations, packaging and recovery](docs/go-app.md), [native parity](docs/native-parity.md) and [experimental system helper homologation](docs/system-helper-homologation.md). Darsh and workspace now run natively; package operations on the host remain preview-only. The optional helper is not installed by the normal installer. Portable profiles use schema v2 with per-distribution prerequisites: `darfinos native portable-list` and `darfinos native portable-plan PROFILE` show the catalog and a read-only plan. Three native profiles support reviewed apply/undo of managed files; the other eleven remain preview-only. Portable plans never install packages or enable services. The embedded Darsh terminal filters hostile terminal controls while preserving UTF-8 text and SGR colors.
 
@@ -51,7 +51,7 @@ DarfinOS is my opinionated **Arch Linux post-installation and customization tool
 
 Think of it as a very personal collection of Linux preferences. My Arch, my ideas, my rules. The installer asks which modules to run instead of assuming you want everything installed. The original technologies are independent projects, and each deserves proper credit.
 
-DarfinOS is still in development. Automated tests cover Python/Bash behavior and a safe Arch container, but **full graphical installation, reboot and recovery remain unverified in a disposable VM**. Manual homologation was reported successful by the maintainer on December 4, 2026. Independent VM logs were not provided. The Ed25519 update channel remains unprovisioned.
+DarfinOS is still in development. Automated tests cover Python/Bash behavior and a safe Arch container, but full manual graphical installation, reboot and recovery have not been independently verified. These checks remain beta and are not a support claim. The Ed25519 update channel remains unprovisioned.
 
 ## Language / Idioma
 
@@ -65,7 +65,7 @@ DarfinOS currently describes **65 modular stages**, **eleven presets**, and **29
 
 | Area | Modules and examples |
 | --- | --- |
-| System and repositories | pacman configuration, mirrors, CachyOS, XLibre, SonicDE, Chaotic-AUR, system upgrades |
+| System and repositories | pacman configuration, mirrors, **CachyOS (beta)**, XLibre, SonicDE, Chaotic-AUR, system upgrades |
 | Desktop and window managers | SonicDE, XLibre, alternative i3 and Xfce sessions, Bluetooth and extras |
 | Core and developer tools | Base, yay/paru, fonts, hardware, shells, Git, compilers, language package managers |
 | Network and services | ZeroTier, Hamachi, Syncthing, Docker/Podman |
@@ -83,13 +83,13 @@ Features are conditional. A module is not guaranteed to install every named prog
 - [XLibre](https://xlibre.net/) continues the X11 server family and can require high-impact package replacements.
 - [i3](https://i3wm.org/) is an optional keyboard-driven X11 tiling window manager.
 - [Xfce](https://www.xfce.org/) and [Chicago95](https://github.com/grassmunk/Chicago95) power the optional Retro preset. The installer copies themes, icons, cursors and fonts to the user's HOME but does not apply the theme automatically.
-- [Bedrock Linux](https://bedrocklinux.org/) is an advanced, high-risk cross-distribution experiment, not a normal prerequisite.
+- [Bedrock Linux](https://bedrocklinux.org/) is an advanced, high-risk beta experiment outside the Arch 1.0 core, not a normal prerequisite.
 
 These projects are independent and are not owned, maintained or endorsed by DarfinOS.
 
 ## Getting started
 
-**Requirements:** Arch Linux or a compatible pacman-based system, a regular user account with `sudo`, and Python 3 (including `curses`) for the text UI. Review the source before running it.
+**Requirements:** upstream Arch Linux x86_64 with pacman and systemd, a regular user account with `sudo`, and Python 3 (including `curses`) for the text UI. CachyOS, Omarchy, other derivatives and Termux are separate beta integrations; see [beta homologation](docs/BETA-HOMOLOGATION.md). Review the source before running it.
 
 ```bash
 git clone https://github.com/AlanDarfin/DarfinOS.git
@@ -144,9 +144,9 @@ See [module verification details](docs/MODULOS.md) and the [TUI guide](docs/TUI_
 
 | Preset | Purpose |
 | --- | --- |
-| `termux` | Native Android/Termux terminal setup (no sudo, pacman or desktop) |
-| `cachyos` | CachyOS complements; preserves native mirrors, kernel and desktop |
-| `omarchy` | Complements for Omarchy/Hyprland without replacing its stack |
+| `termux` | **Beta, separate track:** Android/Termux terminal setup (no sudo, pacman or desktop) |
+| `cachyos` | **Beta, not in 1.0 core:** CachyOS complements; preserves native mirrors, kernel and desktop |
+| `omarchy` | **Beta, not in 1.0 core:** Omarchy/Hyprland complements without replacing its stack |
 | `minimal` | Foundation and essential tooling |
 | `desktop` | SonicDE and XLibre desktop |
 | `i3` | Alternative i3 + XLibre session without SonicDE |
@@ -188,7 +188,7 @@ The restore command above is a read-only preview until `--apply` is explicitly p
 - **[Development candidates (GitHub prereleases)](https://github.com/AlanDarfin/DarfinOS/releases)**: versioned `.tar.gz` archives with SHA-256 checksums. They are generated only after the offline tests and Arch container smoke pass on the same commit.
 - **[Downloads and status on the website](https://darfinos.vercel.app/downloads/)**: distinguishes the source ZIP, prerelease packages and missing stable validation.
 
-The release workflow never marks a candidate as stable or supplies an ISO. Stable releases remain gated on full manual VM/recovery checks.
+The release workflow never marks a candidate as stable or supplies an ISO. The 1.0 release qualifies the Arch core through automated Arch CI; manual VM, physical-hardware and non-Arch homologation remain beta and separate. See [beta homologation](docs/BETA-HOMOLOGATION.md).
 
 ## Documentation
 
@@ -198,7 +198,8 @@ The release workflow never marks a candidate as stable or supplies an ISO. Stabl
 - [Profiles and presets](docs/MANIFESTO_PRESETS.md)
 - [Labs and upstream credits](docs/LABS.md)
 - [Security and recovery](docs/SEGURANCA.md)
-- [VM acceptance checklist](docs/VALIDACAO_VM.md)
+- [Arch manual validation (beta)](docs/VALIDACAO_VM.md)
+- [Beta homologation and platform compatibility](docs/BETA-HOMOLOGATION.md)
 - [Testing and quality](docs/TESTES.md)
 - [Português do Brasil](docs/pt-BR/README.md)
 
@@ -217,12 +218,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [issues](https://github.com/AlanDarfin/D
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --bash --distribution
+# Beta integrations only; not part of the Arch 1.0 support scope
+# Beta integrations only; not part of the Arch 1.0 support scope
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --preset cachyos
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --preset omarchy
 ```
 
 The bootstrap downloads the complete development snapshot to a temporary directory and opens the TUI (or forwards `--bash` options). No automatic package installation. Review the [bootstrap source](https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh) before piping it to Bash. For an inspectable alternative, download with `curl -fsSLo install.sh https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh`, read the file, then run `bash install.sh`. `--ref FULL_COMMIT_SHA` pins the source snapshot; the main branch remains development code, not a stable release. See [distribution compatibility](docs/DISTRIBUTIONS.md).
 
-### Termux (Android)
+### Termux (Android) · beta · beta
 
-Native terminal-only preset; see [Termux guide](docs/TERMUX.md). Run `pkg install curl tar python` and use the curl bootstrap with `--preset termux`. No sudo, pacman or desktop.
+Beta terminal-only integration, outside the Arch 1.0 support scope; see [Termux guide](docs/TERMUX.md). Run `pkg install curl tar python` and use the curl bootstrap with `--preset termux`. No sudo, pacman or desktop.

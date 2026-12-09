@@ -1,8 +1,14 @@
 ## Unreleased
 
-- Ported the maintenance report, recommendations catalog/plan and recovery preview to pure Go (`maintenance.go`, `recommended.go`, `recovery.go`) with injected readers, offline tests and no Python bridge. Portable profile preview for non-native presets now uses `suite.PlanPortable` in Go. `darfinos control snapshot`, recovery preview and the Labs catalog/plan are Go-native, read-only and use injected readers; `parseLabs` reads the Bash catalog without executing it. Selection audit, literal `install_pkgs` previews and the read-only usage report and image palette preview (`darfinos palette`) are also handled in Go, with fixed matugen argv and no Python.
+### 1.0.0 release qualification
+
+- Started the 1.0.0 release-candidate line (`1.0.0-rcN`). Candidates remain prereleases; the existing 0.1.0 stable installer and pinned artifacts are unchanged.
+- DarfinOS 1.0 support is scoped to upstream Arch Linux only. Manual VM, graphical, physical-hardware and non-Arch platform homologation is kept in a separate beta track; it does not certify or promise support for CachyOS, Omarchy, Artix or Termux. The Arch automated test matrix remains the release gate.
+- Ported the maintenance report, recommendations catalog/plan and recovery preview to pure Go with injected readers and offline tests; `darfinos maintenance`, `usage` and `snapshot` expose read-only native reports without a Python bridge.
+- Added direct Go/Bubble Tea CLI commands for installation, status, maintenance, usage, snapshots, authenticated app updates and guarded Arch system upgrades. `update` and `upgrade` are intentionally separate.
+
 - Added an automated Arch/systemd compatibility matrix for the eight portable presets, including rejection of distro-specific profiles on incompatible targets. Readiness now fails closed when init detection is missing or declared executable dependencies are absent.
-- Ported the performance-profile catalog and package-resolution previews to Go/Bubble Tea; `darfinos performance list|plan` now uses the native Go path on Arch/CachyOS. Installation, GameMode execution and energy-profile changes remain gated or on the legacy path.
+- Ported the performance-profile catalog and package-resolution previews to Go/Bubble Tea; `darfinos performance list|plan` uses the native Go path on Arch; CachyOS remains a beta integration. Installation, GameMode execution and energy-profile changes remain gated or on the legacy path.
 - Migrated compact i3, Terminal Gruvbox · Starship, i3 Notebook and Workstation 1995 appearance profiles to native Go rendering and the existing transactional suite engine: reviewed plans, atomic writes, private backups, hash verification, history and drift-aware undo. The full Fish/Fastfetch terminal preset and four appearance profiles remain available through the legacy backend until their renderers and transaction flows are ported.
 - Started the native Go renderer for SonicDE · Kvantum: updates only managed `kdeglobals` and Kvantum selector keys, preserves unrelated settings, and copies the upstream KvDark SVG unchanged. It is not yet connected to the catalog or transactional applier.
 - Hardened portable JSON import against duplicate keys inside nested distribution targets.

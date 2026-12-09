@@ -1,8 +1,8 @@
-name: DarfinOS · Tested release
+name: DarfinOS · Arch release candidate
 
 on:
   workflow_run:
-    workflows: ["DarfinOS · Smoke real de ambiente Arch"]
+    workflows: ["DarfinOS · Arch CI smoke (container)"]
     types: [completed]
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Tested distribution release
+    name: Arch core release candidate
     if: >-
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
@@ -42,7 +42,7 @@ jobs:
           echo "::error::Timed out waiting for matching offline suite"
           exit 1
 
-      - name: Require matching Go tests and four binary builds
+      - name: Require matching Go tests and the Arch x86_64 binary package
         id: binaries
         run: |
           set -euo pipefail
@@ -89,12 +89,7 @@ jobs:
         id: package
         run: |
           set -euo pipefail
-          version="0.1.0-rc${GITHUB_RUN_NUMBER}"
-          if ! gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # One initial normal release, explicitly approved by the maintainer.
-            # Subsequent builds remain prereleases; do not overwrite v0.1.0.
-            version="0.1.0"
-          fi
+          version="1.0.0-rc${GITHUB_RUN_NUMBER}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           bash scripts/package_release.sh "$version"
           (cd dist && sha256sum -c "darfinos-$version.tar.gz.sha256")
@@ -104,7 +99,7 @@ jobs:
           BINARY_RUN: ${{ steps.binaries.outputs.run_id }}
         run: |
           set -euo pipefail
-          for target in linux-amd64 linux-arm64 android-amd64 android-arm64; do
+          for target in linux-amd64; do
             gh run download "$BINARY_RUN" --repo "$GITHUB_REPOSITORY" --name "darfinos-unsigned-$target" --dir "dist/$target"
             python3 packaging/verify-package.py "dist/$target" "$target"
             manifest="dist/$target/darfinos-update-$target.json"
@@ -123,18 +118,13 @@ jobs:
           set -euo pipefail
           tag="v$VERSION"
           test "$(git rev-parse HEAD)" = "$COMMIT_SHA"
-          # Never publish a superseded main revision as the first normal release.
+          # Release candidates are never promoted to stable by this workflow.
+          current="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          test "$current" = "$COMMIT_SHA"
           flags=(--prerelease --latest=false)
-          title="DarfinOS $VERSION · Development preview"
-          notes="Development candidate at commit $COMMIT_SHA."
-          if [[ "$VERSION" == "0.1.0" ]]; then
-            current="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-            test "$current" = "$COMMIT_SHA"
-            flags=(--latest)
-            title="DarfinOS 0.1.0 · Suite"
-            notes="First regular DarfinOS Suite release at commit $COMMIT_SHA. Manual homologation reported successful by the maintainer on 2026-12-04; independent VM logs were not supplied."
-          fi
-          notes="$notes Offline suite, Go tests, Arch X11 smoke, native laboratories and four binary builds passed for the same commit. Linux and Android amd64/arm64 binaries use verified GitHub/Sigstore provenance. Opt-in attested updates still use the preview-channel mechanism; the separate Ed25519 stable update key is not provisioned. Darsh and Workspace native; native package planning and experimental Polkit review are read-only. Privileged host package commit is not implemented. The experimental helper is not automatically installed. No ISO is provided."
+          title="DarfinOS $VERSION · Release candidate"
+          notes="DarfinOS 1.0.0 release candidate at commit $COMMIT_SHA. This is a prerelease, not a stable release."
+          notes="$notes Offline suite, Go tests, Arch container smoke, Arch-native safety laboratories and the Linux x86_64 binary package passed for the same commit. The official app package targets Arch Linux x86_64 and uses verified GitHub/Sigstore provenance. Linux ARM64 and Android packages are built only through the manually triggered beta workflow. Opt-in attested updates still use the preview-channel mechanism; the separate Ed25519 stable update key is not provisioned. Darsh and Workspace are native Go paths. Package plans are read-only by default. Explicit sudo package transactions for install, upgrade and removal exist only behind DARFINOS_ALLOW_SUDO=1, exact-command preview and typed EXECUTAR confirmation; they remain experimental, have no automatic rollback and are never enabled by default. The separate Polkit/libalpm helper remains a review laboratory and is not automatically installed. No ISO is provided."
           gh release create "$tag" \
             "dist/darfinos-$VERSION.tar.gz" \
             "dist/darfinos-$VERSION.tar.gz.sha256" \

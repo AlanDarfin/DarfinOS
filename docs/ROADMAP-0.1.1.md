@@ -7,7 +7,9 @@ Este é o plano único de execução da 0.1.1. Ele prioriza **terminar e validar
 ## Regras de escopo
 
 - A 0.1.1 **não libera operações reais de pacotes no host**. Instalação/remoção privilegiada com libalpm continua experimental e em frente separada (Etapa 5).
-- CI aprovado não é homologação. Toda afirmação de suporte precisa de evidência de VM, dispositivo ou sessão real registrada em `VALIDACAO_VM.md`.
+- O núcleo de suporte da 1.0 é somente Arch Linux upstream (systemd + pacman).
+- Homologação manual/gráfica e compatibilidade com CachyOS, Omarchy, Artix, outros derivados e Termux ficam em trilha beta separada; não bloqueiam nem ampliam o contrato de suporte Arch.
+- CI comprova somente os testes automatizados descritos no workflow; nunca declarar homologação física sem evidência.
 - Nenhuma branch antiga (PR #20, PR #25) é mesclada integralmente: funções úteis são reconciliadas uma a uma na base atual.
 - Cada tarefa abaixo tem critério de aceite verificável por comando, teste ou evidência documentada.
 
@@ -58,16 +60,16 @@ Legenda: `[ ]` pendente · `[~]` parcial · `[x]` concluído nesta rodada.
 | P3 | `[x]` Aplicação e reversão transacionais de preset | Prévia → confirmação → aplicação → desfazer dos arquivos gerenciados nos três perfis nativos revisados; pacotes/serviços fora do executor padrão | P1, P2 |
 | P4 | `[~]` Homologação dos presets minimal/desktop/i3/retro/workstation/gaming/full/safe | Matriz automatizada verifica plano Arch/systemd, pré-requisitos e bloqueio de execução; homologação manual em VM ainda pendente | G5, P3 |
 
-## Etapa 4 · Homologação e distribuição
+## Etapa 4 · Homologação beta e capacidades independentes (fora do suporte de plataforma 1.0)
 
 | ID | Tarefa | Critério de aceite | Depende |
 | --- | --- | --- | --- |
-| V1 | `[ ]` VM Arch limpa | Evidência anexada em `VALIDACAO_VM.md` | G5 |
-| V2 | `[ ]` VM CachyOS e VM Omarchy | Política de compatibilidade confirmada; nenhuma alteração nativa indevida | V1 |
+| V1 | `[ ]` VM Arch limpa · validação manual beta | Evidência opcional em `VALIDACAO_VM.md` | G5 |
+| V2 | `[ ]` CachyOS e Omarchy · compatibilidade beta | Preservação de ferramentas nativas; sem promessa de suporte | V1 |
 | V3 | `[ ]` Artix (OpenRC/Runit/s6/dinit) e serviços | Detecção de init e preservação de serviços testadas | V1 |
-| V4 | `[ ]` Android ARM64 físico + Termux:X11 | Entrada, DPI, GPU e rootfs PRoot validados; não apenas build cruzado | W1 |
-| V5 | `[ ]` i3 Notebook em monitor 720p físico | Escala, brilho, suspensão, notificações, bandeja e GTK/Qt/Flatpak verificados | V1 |
-| V6 | `[ ]` Canal estável Ed25519 + rollback real | Chave provisionada por canal independente; instalação, atualização e rollback testados | V2, V4 |
+| V4 | `[ ]` Android ARM64 físico + Termux:X11 · beta | Entrada, DPI, GPU e rootfs PRoot validados; não apenas build cruzado | W1 |
+| V5 | `[ ]` i3 Notebook em monitor 720p físico · beta | Escala, brilho, suspensão, notificações, bandeja e GTK/Qt/Flatpak verificados | V1 |
+| V6 | `[ ]` Canal de atualização Ed25519 · capacidade separada | Chave provisionada por canal independente; instalação, atualização e rollback revisados | — |
 
 ## Etapa 5 · Motor transacional (experimental, fora da 0.1.1)
 
@@ -94,7 +96,8 @@ Etapa 0 (docs + CI verde)
 
 ## Definição de pronto da 0.1.1
 
-- [ ] Etapas 0–4 concluídas com evidência versionada.
+- [ ] Etapas 0–3 concluídas para o núcleo Arch.
+- [ ] Etapa 4 permanece beta e não é gate da release Arch 1.0.
 - [ ] `go test ./...` e `unittest discover` verdes no commit final.
 - [ ] Nenhuma operação privilegiada de pacotes habilitada por padrão.
 - [ ] Documentação e changelogs consistentes com o código.
