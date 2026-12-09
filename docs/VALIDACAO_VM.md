@@ -1,73 +1,67 @@
-# Disposable VM acceptance checklist
+# Arch Linux manual validation · BETA
 
-**🇺🇸 English (default) · [🇧🇷 Português (Brasil)](pt-BR/VALIDACAO_VM.md)**
+**Status: BETA. This checklist is an optional manual validation exercise, not a release gate or proof of support for other distributions.**
 
-**This is a manual acceptance plan, not evidence that these steps were already tested.** A successful CI workflow does not prove a graphical Linux desktop will boot. Do not run risky display-server or boot changes on a primary installation without reliable recovery.
+The DarfinOS 1.0 core targets upstream Arch Linux x86_64 with pacman and systemd. Automated CI remains the required baseline for release candidates. This manual checklist is for maintainers who want to inspect installation and graphical behavior in an isolated VM.
 
-## 1. Prepare a clean Arch virtual machine
+Never run high-impact display-server, boot or package experiments on a primary machine. Use a disposable VM with a tested snapshot and a regular user account.
 
-- [ ] Install Arch in a disposable VM with snapshots enabled.
-- [ ] Record initial packages, enabled services, network configuration and boot entries.
-- [ ] Confirm a working user account with sudo and a stable network connection.
-- [ ] Take a baseline snapshot and verify it can restore the VM.
-- [ ] Clone DarfinOS and run Doctor, `--check-modules` and `--plan --preset minimal`.
+## 1. Prepare a clean Arch VM
 
-## 2. Exercise the minimal installer
+- [ ] Install current upstream Arch Linux in a disposable VM with snapshots enabled.
+- [ ] Record Arch version, architecture, VM display mode, initial packages, enabled services and network configuration.
+- [ ] Confirm a regular user with sudo and a stable network connection.
+- [ ] Take a baseline snapshot and verify that it can be restored.
+- [ ] Clone the exact DarfinOS commit under test.
 
-- [ ] Review package transactions and execute the Minimal preset interactively.
-- [ ] Check logs, services, installed-module states and all interactive confirmation prompts.
-- [ ] Rerun the same stages and verify complete stages use `STEP_ALREADY` without reinstalling.
-- [ ] Test the `--reinstall` override and verify pacman still respects `--needed`.
+## 2. Read-only checks
 
-## 3. Validate the graphical stack
+```bash
+bash DarfinOSInstallScript.sh --preflight
+python3 DarfinOSInstallScript-TUI.py --doctor
+python3 DarfinOSInstallScript-TUI.py --check-modules
+python3 DarfinOSInstallScript-TUI.py --plan --preset minimal
+python3 DarfinOSInstallScript-TUI.py --local --dry-run
+```
 
-- [ ] From a TTY, install XLibre/SonicDE with a recovery snapshot.
-- [ ] Boot to the graphical login manager, sign in, log out and reboot.
-- [ ] Check networking, audio, display geometry, session startup and rollback to the baseline.
-- [ ] Install i3 in a separate session; verify SonicDE is still available.
-- [ ] Test the alternative Retro (Xfce + Chicago95) preset. Verify the assets are copied to HOME and the existing desktop settings are preserved.
-- [ ] Re-run Chicago95 with existing assets and confirm they are never overwritten.
+- [ ] Diagnostics complete without sudo or system changes.
+- [ ] Minimal plan excludes high-impact optional components.
+- [ ] Module states distinguish complete, partial, missing and unknown.
 
-## 4. Test Labs boundaries
+## 3. Minimal preset
 
-- [ ] Verify all 28 original project links in the Bash/TUI catalog.
-- [ ] Verify `--all`, `--skip` and `full` do not silently select Labs modules.
-- [ ] Review NsCDE, JuNest, Decman and Metapac AUR PKGBUILDs before any individual installation.
-- [ ] Confirm the special AUR confirmation and rejection of unattended `-y`.
-- [ ] Verify JuNest creates its Arch environment after confirmation and does not modify the host. Do not run Decman/Metapac synchronization.
-- [ ] Keep yserver, xomposite, Wayback, Trinity and Booster in isolated sessions/VMs with an explicit recovery procedure.
+- [ ] Review the exact pacman transaction before confirming.
+- [ ] Apply the Minimal preset interactively inside the VM only.
+- [ ] Inspect logs, installed packages, services and confirmation prompts.
+- [ ] Repeat the same selection and verify completed stages use `STEP_ALREADY`.
+- [ ] Test `--reinstall` and verify pacman still respects `--needed`.
+- [ ] Exercise a controlled, non-destructive failure and inspect recovery messaging.
 
-## 4.1 Portable profiles and experimental sudo (Etapa 3/4)
+## 4. Optional graphical sessions
 
-- [ ] `darfinos native portable-plan <profile>` produces `schema:2`, correct per-distro target, `prerequisites_met`, legible `diff` and `executable:false`.
-- [ ] Export → import round-trip on a clean VM preserves profile identity and rejects tampered JSON.
-- [ ] Transactional apply of managed files is reviewed, then `undo` restores prior state; partial application is reported honestly.
-- [ ] Package/service changes are **not** implied by the plan. If using the experimental `DARFINOS_ALLOW_SUDO=1` route, verify `sudo-plan` shows exact argv, `EXECUTAR` is required, no password is captured, and there is no automatic rollback.
-- [ ] Record evidence (VM name, profile, plan, log) before marking P4/V-* items as done in `ROADMAP-0.1.1.md`.
+Restore the baseline snapshot before each high-impact experiment.
 
-## 4.2 Terminal, Chafa, Browsh and app updates
+- [ ] Install XLibre/SonicDE from a TTY only after reviewing the package transaction.
+- [ ] Boot, sign in, log out and reboot the VM.
+- [ ] Check display geometry, network, audio, session startup and TTY switching.
+- [ ] Install i3 as a separate session and verify SonicDE remains selectable.
+- [ ] Test Retro/Xfce assets without overwriting existing user themes or settings.
+- [ ] Restore the baseline snapshot and verify the original VM boots.
 
-- [ ] Open the dashboard with Chafa installed; verify colored artwork stays within the available terminal width.
-- [ ] Repeat without Chafa and in a narrow/monochrome terminal; verify ASCII fallback or responsive hiding, with no unexpected control sequences.
-- [ ] Launch Browsh from the menu and `darfinos workspace tool browsh`; verify Firefox detection, startup URL and clean return to the dashboard.
-- [ ] Confirm missing Browsh or Firefox produces a clear diagnostic; no automatic AUR installation occurs.
-- [ ] Test `dweb` with HTTP/HTTPS, invalid schemes, credential-bearing URLs and oversized URLs; only HTTP/HTTPS without credentials should launch a browser.
-- [ ] In a disposable managed install with a trusted test key, exercise `darfinos update check`, `install`, `pause`, `resume` and `rollback`; verify previous snapshot retention and downgrade rejection. Never use the production private key in the VM.
-- [ ] Confirm pacman-managed installs and installs without provisioned trust reject the updater without modifying files.
+These checks do not certify every GPU, monitor, laptop or desktop configuration. Physical 720p, suspend, brightness, notification, tray and GTK/Qt/Flatpak checks remain in the separate [beta homologation track](BETA-HOMOLOGATION.md).
 
-## 5. Backup and recovery
+## 5. Evidence format
 
-- [ ] Generate a HOME configuration backup and inspect its list of files.
-- [ ] Corrupt a disposable allowed file, preview restore, then apply with explicit approval.
-- [ ] Test partial failure handling and confirm originals are preserved where possible.
-- [ ] Demonstrate recovery of packages, systemd and graphical state using **your VM snapshot**, not DarfinOS's limited HOME backup.
+For any result worth retaining, record:
 
-## 6. Release gate
+- Exact commit SHA and date.
+- Upstream Arch image/version and VM software.
+- VM resources and display geometry.
+- Commands and selected preset.
+- Full log with secrets and personal paths removed.
+- Result: passed, failed, blocked or not tested.
+- Snapshot restoration result.
 
-- [ ] All Python/Bash tests and Arch smoke checks pass on the release commit.
-- [ ] Desktop login, reboot and manual rollback succeed across relevant presets.
-- [ ] Package downloads, checksums, documentation and locale navigation work.
-- [ ] Clearly label incomplete/experimental modules and keep a reproducible recovery guide.
-- [ ] Only then consider promoting a development prerelease to a stable release.
+Do not mark a test as passed from a plan, a container smoke test or a successful package build alone. Do not upload private signing keys, credentials or personal data.
 
-[Security](SEGURANCA.md) · [Tests](TESTES.md) · [Publishing](LANCAMENTO.md)
+[Beta homologation](BETA-HOMOLOGATION.md) · [Automated tests](TESTES.md) · [Release policy](LANCAMENTO.md)
