@@ -24,7 +24,7 @@
 
 ## DarfinOS Suite (Go)
 
-O novo aplicativo permanente usa Go + Bubble Tea e o backend Python/Bash existente. Oferece módulos pesquisáveis, catálogo Indie, perfis de desktop, recomendações adaptativas, temas e navegação compacta para Termux. A primeira release regular é 0.1.0. Operações de pacotes no host permanecem somente prévia.
+O novo aplicativo permanente usa Go + Bubble Tea e o backend Python/Bash existente. Oferece módulos pesquisáveis, catálogo Indie, perfis de desktop, recomendações adaptativas, temas e navegação compacta para Termux. A primeira release regular continua sendo 0.1.0. A linha de candidatos 1.0.0 está em qualificação automatizada do núcleo Arch; a homologação manual permanece beta. Ainda não há versão 1.0.0 estável. Operações de pacotes no host permanecem experimentais e bloqueadas por padrão.
 
 ```bash
 git clone https://github.com/AlanDarfin/DarfinOS.git
@@ -34,7 +34,7 @@ bash scripts/install-go-app.sh
 darfinos
 ```
 
-O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. A CI compila binários Linux e Android amd64/arm64, com procedência GitHub/Sigstore na main; a chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
+O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. O pacote oficial do aplicativo tem como alvo Arch Linux x86_64 e recebe procedência GitHub/Sigstore na main. Builds Linux ARM64 e Android ficam isolados em um workflow beta iniciado manualmente; não são alvos de suporte da versão 1.0. A chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
 
 A interface Go usa Chafa opcional com fallback ASCII; o Workspace também oferece Browsh (Firefox + instalação manual/AUR) e o Darsh ganhou atalhos de navegação e `dweb`. Para atualizar apenas o app: `darfinos update`; para consultar sem aplicar: `darfinos update check`. O atualizador exige canal autenticado provisionado e não atualiza pacotes do sistema.
 
@@ -56,7 +56,7 @@ Inspirado por projetos opinativos como o [Omarchy](https://github.com/basecamp/o
 O resultado é deliberadamente pessoal, um tanto underground e sem muita preocupação em seguir o consenso. Afinal, se eu vou passar horas usando meu sistema, por que não configurá-lo exatamente do jeito que eu gosto?
 
 > [!IMPORTANT]
-> **O DarfinOS ainda não é uma distribuição Linux independente.** Atualmente é um conjunto de ferramentas de **pós-instalação para Arch Linux e derivados compatíveis**, formado por um instalador Bash e uma interface de terminal opcional em Python.
+> **O DarfinOS não é uma distribuição Linux independente.** É um conjunto de ferramentas de pós-instalação. A versão 1.0 tem suporte oficial somente ao **Arch Linux original**; derivados e integrações Android/Termux ficam em uma trilha beta separada.
 
 ## ✦ Filosofia
 
@@ -127,7 +127,7 @@ A lista é ilustrativa, não uma garantia de que todos esses aplicativos serão 
 
 ### Pré-requisitos
 
-- **Arch Linux** ou derivado compatível com `pacman`, com acesso à internet.
+- **Arch Linux original** x86_64, com `pacman` e `systemd`, e acesso à internet. CachyOS, Omarchy, outros derivados e Termux são integrações beta separadas; consulte [homologação beta](docs/BETA-HOMOLOGACAO.md).
 - **Usuário comum com `sudo`**. Não execute o instalador inteiro como root.
 - **Python 3 com `curses`** para a TUI; não é necessário instalar dependências via `pip`.
 - Um **terminal interativo** para navegar na TUI. Para mudanças profundas em XLibre/SonicDE, prefira um TTY e tenha um plano de recuperação.
@@ -584,19 +584,21 @@ O idioma padrão dos READMEs e da documentação do GitHub agora é o **inglês*
 - [Candidatos de desenvolvimento no GitHub](https://github.com/AlanDarfin/DarfinOS/releases): pré-lançamentos versionados com pacote e SHA-256. O GitHub Actions só publica após os testes Python/Bash e o smoke no Arch passarem no mesmo commit.
 - [Página de downloads em português](https://darfinos.vercel.app/pt-br/downloads/): lista as opções reais e os limites da versão.
 
-Ainda falta validação gráfica e de recuperação em VM para um lançamento estável. Não existe ISO do DarfinOS.
+A homologação manual em VM e hardware permanece beta e não é gate da release Arch 1.0. Não existe ISO do DarfinOS. O suporte a outras distribuições está separado e não é garantido.
 
 ### Início rápido com curl
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --bash --distribution
+# Integrações beta, fora do escopo de suporte Arch 1.0
+# Integrações beta, fora do escopo de suporte Arch 1.0
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --preset cachyos
 curl -fsSL https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh | bash -s -- --preset omarchy
 ```
 
 O bootstrap baixa uma cópia completa do código em desenvolvimento em diretório temporário e abre a TUI, sem instalação automática. `--bash` encaminha opções ao instalador. Revise o [script](https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh) antes de executá-lo; alternativa: `curl -fsSLo install.sh https://raw.githubusercontent.com/AlanDarfin/DarfinOS/main/install.sh`, leia o arquivo e execute `bash install.sh`. `--ref SHA_COMPLETO` fixa a revisão do código. Veja [compatibilidade](docs/DISTRIBUTIONS.md).
 
-### Termux (Android)
+### Termux (Android) · beta separado
 
 Perfil nativo exclusivo de terminal; veja [guia Termux](docs/TERMUX.md). Instale `pkg install curl tar python` e use o bootstrap com `--preset termux`. Sem sudo, pacman ou desktop.
