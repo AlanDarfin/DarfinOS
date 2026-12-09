@@ -61,13 +61,49 @@ func TestGoMaintenanceReportIsReadOnly(t *testing.T) {
 	}
 }
 
-func TestGoMaintenanceWithoutToolsDoesNotFail(t *testing.T) {
+func TestGoMaintenanceWithoutToolsReportsUnknownConfigReview(t *testing.T) {
 	home := t.TempDir()
 	look := func(string) (string, error) { return "", os.ErrNotExist }
 	run := func(string, ...string) (string, error) { t.Fatal("no process expected"); return "", nil }
 	data := buildMaintenanceReport(home, look, run)
-	if object(data["config_review"])["pending"] == nil || data["tools"] == nil {
-		t.Fatalf("incomplete report: %+v", data)
+	if data["config_review"] == nil || object(data["config_review"])["pending"] != nil || data["tools"] == nil {
+		t.Fatalf("unavailable pacdiff must remain unknown, not an empty result: %+v", data)
+	}
+}
+
+func TestGoMaintenanceEmptyConfigReviewIsDistinctFromUnknown(t *testing.T) {
+	home := t.TempDir()
+	look := func(name string) (string, error) {
+		if name == "pacdiff" {
+			return "/usr/bin/pacdiff", nil
+		}
+		return "", os.ErrNotExist
+	}
+	run := func(name string, args ...string) (string, error) {
+		if name != "pacdiff" || strings.Join(args, " ") != "--output" {
+			t.Fatalf("unexpected command: %s %v", name, args)
+		}
+		return "", nil
+	}
+	pending := object(buildMaintenanceReport(home, look, run)["config_review"])["pending"]
+	items, ok := pending.([]any)
+	if !ok || items == nil || len(items) != 0 {
+		t.Fatalf("successful empty check must return an empty array, got %#v", pending)
+	}
+}
+
+func TestGoMaintenancePacdiffFailureReportsUnknown(t *testing.T) {
+	home := t.TempDir()
+	look := func(name string) (string, error) {
+		if name == "pacdiff" {
+			return "/usr/bin/pacdiff", nil
+		}
+		return "", os.ErrNotExist
+	}
+	run := func(string, ...string) (string, error) { return "", os.ErrPermission }
+	pending := object(buildMaintenanceReport(home, look, run)["config_review"])["pending"]
+	if pending != nil {
+		t.Fatalf("failed pacdiff check must remain unknown, got %#v", pending)
 	}
 }
 
