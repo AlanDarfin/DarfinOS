@@ -7,6 +7,14 @@ import (
 	"strings"
 )
 
+func trimReport(v any) string {
+	s := humanValue(v)
+	if len(s) > 1200 {
+		return s[:1200] + "…"
+	}
+	return s
+}
+
 func humanValue(v any) string {
 	switch x := v.(type) {
 	case nil:
@@ -155,6 +163,15 @@ func formatReport(r route, raw string) string {
 			}
 			line(k, tools[k])
 		}
+	case "settings":
+		section("CONFIGURAÇÃO LOCAL")
+		values := object(data["settings"])
+		for _, k := range keys(values) {
+			fmt.Fprintln(&b, k+":")
+			fmt.Fprintln(&b, trimReport(values[k]))
+		}
+		section("GUIAS")
+		line("Tópicos", reportList(data["guided"]))
 	case "mobile-features":
 		section("RECURSOS DO TERMUX")
 		features := object(data["features"])

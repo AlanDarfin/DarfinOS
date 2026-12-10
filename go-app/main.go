@@ -114,6 +114,15 @@ type result struct {
 }
 type exited struct{ err error }
 
+func jsonReport(value any) {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
+	fmt.Println(string(raw))
+}
+
 func safeText(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r == '\n' || r == '\t' || !unicode.IsControl(r) {
@@ -776,6 +785,14 @@ func run(args []string) int {
 	}
 	if len(args) > 1 && args[0] == "performance" && (args[1] == "list" || args[1] == "plan") {
 		return performanceCLI(args[1:])
+	}
+	if len(args) == 1 && args[0] == "doctor" {
+		jsonReport(buildSystemReport(suite.Detect(context.Background()), hostReportRunner))
+		return 0
+	}
+	if len(args) == 2 && args[0] == "suite" && args[1] == "settings" {
+		jsonReport(buildSettingsReport(suite.Detect(context.Background()), hostReportRunner))
+		return 0
 	}
 	if len(args) > 0 {
 		if !legacyCLIAllowed(args) {

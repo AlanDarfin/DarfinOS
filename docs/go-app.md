@@ -189,7 +189,7 @@ A TUI usa ícones Nerd Font (Font Awesome) por padrão nos menus, catálogo, pla
 
 ## Correção da experiência de uso
 
-A central Go abre com o instalador completo (TUI original) em primeiro lugar, preservando presets, Labs, revisão, recuperação, auditoria, temas e prompts existentes. Também pode abrir diretamente com `darfinos tui` (ou `darfinos legacy`). Os relatórios de Visão geral, Diagnóstico, Manutenção e Recursos do Termux são formatados para leitura, e JSON permanece disponível nos comandos CLI. Na integração beta Termux, diagnóstico usa dpkg e não apresenta ferramentas exclusivas do host Arch como falhas. Módulos incompatíveis ficam ocultos por padrão no catálogo nativo (B alterna). A TUI original continua sendo o caminho completo enquanto a paridade nativa não estiver homologada.
+A central Go abre com o instalador completo (TUI original) em primeiro lugar, preservando presets, Labs, revisão, recuperação, auditoria, temas e prompts existentes. Também pode abrir diretamente com `darfinos tui` (ou `darfinos legacy`). Os relatórios de Visão geral, Diagnóstico (`darfinos doctor`), Configuração (`darfinos suite settings`), Manutenção e Recursos do Termux são formatados e gerados em Go (somente leitura), e JSON permanece disponível nos comandos CLI. Na integração beta Termux, diagnóstico usa dpkg e não apresenta ferramentas exclusivas do host Arch como falhas. Módulos incompatíveis ficam ocultos por padrão no catálogo nativo (B alterna). A TUI original continua sendo o caminho completo enquanto a paridade nativa não estiver homologada.
 
 ## Instalador completo: interface compacta
 

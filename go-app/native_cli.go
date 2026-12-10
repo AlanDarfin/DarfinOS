@@ -38,7 +38,7 @@ func legacyCLIAllowed(a []string) bool {
 		return a[1] == "status" || a[1] == "maintenance" || a[1] == "style-history" || a[1] == "usage" || a[1] == "snapshot"
 	}
 	if a[0] == "suite" {
-		return len(a) == 2 && (a[1] == "doctor" || a[1] == "mobile-features") || len(a) >= 3 && (a[1] == "desktop" || a[1] == "setup" || a[1] == "mobile") && (a[2] == "list" || a[2] == "plan")
+		return len(a) == 2 && (a[1] == "doctor" || a[1] == "settings" || a[1] == "mobile-features") || len(a) >= 3 && (a[1] == "desktop" || a[1] == "setup" || a[1] == "mobile") && (a[2] == "list" || a[2] == "plan")
 	}
 	if a[0] == "indie" {
 		return a[1] == "list" || a[1] == "plan"
