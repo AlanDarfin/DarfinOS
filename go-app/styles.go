@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -146,8 +145,10 @@ func nativeStyleUndoCatalog(root string) catalogMsg {
 		return catalogMsg{err: err}
 	}
 	legacy := moduleCatalog{Schema: 1, Distribution: service.Detect(ctx).ID}
-	if raw, bridgeErr := bridge(root, "store-catalog", "style-undo"); bridgeErr == nil {
-		_ = json.Unmarshal(raw, &legacy)
+	home, homeErr := os.UserHomeDir()
+	if homeErr == nil {
+		p := service.Detect(ctx)
+		legacy = buildLegacyStyleUndoCatalog(home, p, os.ReadFile, hostStyleRunList)
 	}
 	history, err := service.History()
 	if err != nil {

@@ -77,6 +77,46 @@ func readStyleRuns(home string, read func(string) ([]byte, error), list func(str
 	return runs
 }
 
+// buildLegacyStyleUndoCatalog lists locally recorded style applies without
+// calling the Python bridge. It is read-only; applying a legacy row still goes
+// through the existing reviewed user-apply path.
+func buildLegacyStyleUndoCatalog(home string, p suite.Platform,
+	read func(string) ([]byte, error), list func(string) ([]string, error)) moduleCatalog {
+	c := moduleCatalog{Schema: 1, Distribution: p.ID,
+		Note: "Histórico legado de aparência lido dos manifests privados; a aplicação exige revisão separada."}
+	if p.Guest || (p.ID != "arch" && p.ID != "cachyos") {
+		return c
+	}
+	root := filepath.Join(home, ".local/state/darfinos-customization")
+	names, err := list(root)
+	if err != nil {
+		return c
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if !styleRunRE.MatchString(name) {
+			continue
+		}
+		raw, err := read(filepath.Join(root, name, "manifest.json"))
+		if err != nil || len(raw) > 2*1024*1024 {
+			continue
+		}
+		var payload struct {
+			Profile string         `json:"profile"`
+			Files   map[string]any `json:"files"`
+		}
+		if json.Unmarshal(raw, &payload) != nil || payload.Profile == "" || len(payload.Files) == 0 {
+			continue
+		}
+		c.Steps = append(c.Steps, moduleStep{
+			ID: "legacy:" + name, Title: "Legado · " + payload.Profile,
+			Description: name + " · " + fmt.Sprintf("%d arquivo(s) gerenciado(s)", len(payload.Files)),
+			Group:       "Histórico legado", Status: "unknown",
+		})
+	}
+	return c
+}
+
 func hostStyleRunList(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {

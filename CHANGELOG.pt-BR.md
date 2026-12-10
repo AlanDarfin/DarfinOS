@@ -1,5 +1,7 @@
 ## Não lançado
 
+- Prévia de perfis portáteis no painel nativo e catálogo legado de desfazer de temas agora são construídos em Go a partir de manifests/perfil locais; sem bridge Python nessas consultas.
+
 - Rotas do dashboard para visão geral e configuração agora usam os builders Go somente leitura; `python3` não é mais necessário nesses relatórios.
 
 - SonicDE/Kvantum agora tem prévia somente leitura em Go puro ligada ao catálogo nativo de aparência (`preview`); aplicação transacional segue não homologada. Escopo de aparência nativa: Arch/systemd.

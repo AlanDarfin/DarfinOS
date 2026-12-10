@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Portable preview in the native installer panel and the legacy style-undo catalog are now built in Go from local manifests/profiles; no Python bridge for those read-only views.
+
 - Dashboard routes for system overview and configuration now use the Go-native read-only builders, so `python3` is no longer required for those reports.
 
 - SonicDE/Kvantum now has a pure-Go read-only preview wired into the native styles catalog (`preview` status); transactional apply remains unhomologated. Native appearance scope is Arch/systemd.

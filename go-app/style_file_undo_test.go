@@ -48,6 +48,18 @@ func TestGoStyleFileUndoCatalogAndPlan(t *testing.T) {
 	}
 }
 
+func TestGoLegacyStyleUndoCatalog(t *testing.T) {
+	home, read, list := fixtureStyleRuns(t)
+	c := buildLegacyStyleUndoCatalog(home, suite.Platform{ID: "arch"}, read, list)
+	if len(c.Steps) != 1 || c.Steps[0].ID != "legacy:i3-compacto-abcd1234" {
+		t.Fatalf("catalog: %+v", c.Steps)
+	}
+	guest := buildLegacyStyleUndoCatalog(home, suite.Platform{ID: "arch", Guest: true}, read, list)
+	if len(guest.Steps) != 0 {
+		t.Fatalf("guest catalog: %+v", guest.Steps)
+	}
+}
+
 func TestGoStyleFileUndoGuestHasNoCatalog(t *testing.T) {
 	home, read, list := fixtureStyleRuns(t)
 	c := buildStyleFileUndoCatalog(home, suite.Platform{ID: "arch", Guest: true}, read, list)
