@@ -580,6 +580,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "usage" {
 				return m, func() tea.Msg { return result{formatReport(r, usageJSON()), nil} }
 			}
+			if r.file == "darfinos_suite.py" && len(r.args) == 1 {
+				switch r.args[0] {
+				case "doctor":
+					return m, func() tea.Msg {
+						return result{formatReport(r, suiteReportJSON(buildSystemReport(suite.Detect(context.Background()), hostReportRunner))), nil}
+					}
+				case "settings":
+					return m, func() tea.Msg {
+						return result{formatReport(r, suiteReportJSON(buildSettingsReport(suite.Detect(context.Background()), hostReportRunner))), nil}
+					}
+				}
+			}
 			return m, query(m.root, r)
 		}
 	}

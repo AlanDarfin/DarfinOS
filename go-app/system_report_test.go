@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	tea "github.com/charmbracelet/bubbletea"
 	"os"
 	"strings"
 	"testing"
@@ -55,6 +56,25 @@ func TestGoSettingsReportOnArchOnly(t *testing.T) {
 	other := buildSettingsReport(suite.Platform{ID: "arch", Init: "openrc"}, run)
 	if other["settings"].(map[string]any)["keymap"] != nil {
 		t.Fatal("keymap probed on non-systemd")
+	}
+}
+
+func TestGoSuiteReportRoutesDoNotCallPython(t *testing.T) {
+	t.Setenv("PATH", t.TempDir()) // any python3 subprocess would fail
+	for _, args := range [][]string{{"doctor"}, {"settings"}} {
+		m := model{root: t.TempDir(), items: []route{{"", "darfinos_suite.py", args, false}},
+			width: 80, height: 24}
+		_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		if cmd == nil {
+			t.Fatalf("no report cmd for %v", args)
+		}
+		msg, ok := cmd().(result)
+		if !ok || msg.err != nil || strings.TrimSpace(msg.text) == "" {
+			t.Fatalf("report failed for %v: %+v", args, msg)
+		}
+		if strings.Contains(strings.ToLower(msg.text), "python3") {
+			t.Fatalf("Python fallback used for %v", args)
+		}
 	}
 }
 

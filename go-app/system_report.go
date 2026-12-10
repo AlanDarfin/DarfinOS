@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os/exec"
 	"strings"
 
@@ -71,6 +72,14 @@ func environmentReport(p suite.Platform) map[string]any {
 		"arch":         p.Arch,
 		"guest":        p.Guest,
 	}
+}
+
+func suiteReportJSON(value map[string]any) string {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return `{"note":"Não foi possível gerar o relatório."}`
+	}
+	return string(raw)
 }
 
 func hostReportRunner(name string, args ...string) (string, error) {
