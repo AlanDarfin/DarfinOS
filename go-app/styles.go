@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -12,7 +13,7 @@ import (
 
 type styleProfile struct {
 	id, title, description string
-	dependencies []string
+	dependencies           []string
 }
 
 var nativeStyleProfiles = []styleProfile{
@@ -35,13 +36,16 @@ func nativeStyleGoSupported(id string) bool { return nativeStyleProfile(id) }
 func buildNativeStylesCatalog(p suite.Platform) moduleCatalog {
 	c := moduleCatalog{
 		Schema: 1, Distribution: p.ID,
-		Note: "i3 compacto, i3 Notebook, Terminal Gruvbox · Starship e Workstation 1995 usam renderização e transações Go. Os outros quatro perfis permanecem disponíveis pelo backend legado até a migração dos renderizadores.",
+		Note: "Escopo Arch: i3 compacto, i3 Notebook, Terminal Gruvbox · Starship e Workstation 1995 usam renderização e transações Go; SonicDE · Kvantum tem prévia Go. Os demais perfis seguem no backend legado.",
 	}
-	hostOK := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos")
+	hostOK := !p.Guest && !p.Mobile && p.ID == "arch"
 	for _, item := range nativeStyleProfiles {
 		blocked, warning, status := "", "", "available"
 		if !hostOK {
-			blocked = "Aparência nativa homologada somente em host Arch/CachyOS; guest e mobile permanecem bloqueados."
+			blocked = "Aparência nativa homologada somente em host Arch; guest, mobile e outras distribuições ficam de fora deste escopo."
+		} else if item.id == "sonicde-kvantum" {
+			status = "preview"
+			warning = "Renderizador Go puro: prévia disponível, aplicação transacional ainda não homologada."
 		} else if !nativeStyleProfile(item.id) {
 			status = "legacy"
 			warning = "Este perfil continua no backend Python até a migração do renderizador e do fluxo transacional."
@@ -87,6 +91,14 @@ func nativeStylesCatalog(root string) catalogMsg {
 }
 
 func nativeStylePlan(root string, ids []string) planMsg {
+	if len(ids) == 1 && ids[0] == "sonicde-kvantum" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return planMsg{err: err}
+		}
+		p, err := buildSonicPreviewPlan(home, "/usr/share/Kvantum/KvDark", ids, os.ReadFile)
+		return planMsg{p, err}
+	}
 	service, err := suite.New(root)
 	if err != nil {
 		return planMsg{err: err}
@@ -118,7 +130,7 @@ func buildNativeStylePlan(service suite.Service, ids []string) planMsg {
 		Token: plan.Token, NativeSuite: &plan,
 		Warnings: map[string]string{plan.Profile: summary},
 		Commands: []string{"Executor transacional Go · backup privado · verificação por hash"},
-		Note: "A confirmação aplica somente o arquivo deste perfil. Não instala pacotes, não executa comandos de shell e não recarrega a sessão.",
+		Note:     "A confirmação aplica somente o arquivo deste perfil. Não instala pacotes, não executa comandos de shell e não recarrega a sessão.",
 	}
 	if plan.Before == plan.After {
 		out.Note += " O arquivo já corresponde ao preset; nenhuma escrita será necessária."
@@ -151,7 +163,7 @@ func nativeStyleUndoCatalog(root string) catalogMsg {
 		legacy.Steps = append(legacy.Steps, moduleStep{
 			ID: "native:" + record.ID, Title: "Go · " + record.Profile,
 			Description: record.Detail + "\n" + record.Target,
-			Group: "Histórico nativo", Status: "available",
+			Group:       "Histórico nativo", Status: "available",
 			Warning: "Desfazer revisa o hash atual e preserva arquivos alterados depois da aplicação.",
 		})
 	}
@@ -184,7 +196,7 @@ func buildNativeStyleUndoPlan(service suite.Service, recordID string) planMsg {
 		Token: plan.Token, NativeSuite: &plan,
 		Warnings: map[string]string{plan.Profile: summary},
 		Commands: []string{"Desfazer transação Go · verificação de hash antes da restauração"},
-		Note: "A restauração altera somente o arquivo ainda correspondente ao resultado registrado. Divergências são recusadas.",
+		Note:     "A restauração altera somente o arquivo ainda correspondente ao resultado registrado. Divergências são recusadas.",
 	}}
 }
 

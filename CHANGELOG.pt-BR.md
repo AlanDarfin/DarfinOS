@@ -1,5 +1,7 @@
 ## Não lançado
 
+- SonicDE/Kvantum agora tem prévia somente leitura em Go puro ligada ao catálogo nativo de aparência (`preview`); aplicação transacional segue não homologada. Escopo de aparência nativa: Arch/systemd.
+
 - Labs, auditoria de seleção, auditoria de uso, paleta por imagem e restauração seletiva de arquivos de tema são lidos/gerados em Go a partir do Bash local, sem bridge Python; todos os planos continuam somente leitura e exigem revisão.
 
 ### Homologação da versão 1.0.0

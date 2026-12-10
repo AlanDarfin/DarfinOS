@@ -30,8 +30,12 @@ func styleSuiteFixture(t *testing.T) suite.Service {
 		}
 	}
 	starship := filepath.Join(root, "themes", "gruvbox-dark", "gruvbox-starship.toml")
-	if err := os.MkdirAll(filepath.Dir(starship), 0700); err != nil { t.Fatal(err) }
-	if err := os.WriteFile(starship, []byte("format = \"{{ .accent }}\"\n"), 0600); err != nil { t.Fatal(err) }
+	if err := os.MkdirAll(filepath.Dir(starship), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(starship, []byte("format = \"{{ .accent }}\"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	service.Template = func(context.Context) ([]byte, error) {
 		return []byte("# DarfinOS i3 fixture\n"), nil
 	}
@@ -54,12 +58,24 @@ func TestNativeStylesCatalogListsMigratedAndPendingProfiles(t *testing.T) {
 	if !ready[suite.ProfileID] || !ready[suite.StarshipProfileID] || !ready[suite.NotebookProfileID] || !ready[suite.WorkstationProfileID] {
 		t.Fatalf("native profiles should be available: %+v", ready)
 	}
-	for _, id := range []string{"terminal", "sonicde-kvantum", "adwaita-yellow", "gruvbox-dark"} {
+	for _, id := range []string{"terminal", "adwaita-yellow", "gruvbox-dark"} {
 		found := false
 		for _, row := range c.Steps {
-			if row.ID == id { found = true; if row.Status != "legacy" || row.Warning == "" || row.Blocked != "" { t.Fatalf("legacy fallback unavailable: %+v", row) } }
+			if row.ID == id {
+				found = true
+				if row.Status != "legacy" || row.Warning == "" || row.Blocked != "" {
+					t.Fatalf("legacy fallback unavailable: %+v", row)
+				}
+			}
 		}
-		if !found { t.Fatalf("missing legacy profile: %s", id) }
+		if !found {
+			t.Fatalf("missing legacy profile: %s", id)
+		}
+	}
+	for _, row := range c.Steps {
+		if row.ID == "sonicde-kvantum" && (row.Status != "preview" || row.Warning == "" || row.Blocked != "") {
+			t.Fatalf("SonicDE preview unavailable: %+v", row)
+		}
 	}
 }
 
@@ -92,13 +108,19 @@ func TestNativeStylePlanUsesSuiteAndDoesNotWriteDuringReview(t *testing.T) {
 func TestNativeStarshipProfileUsesNativeSuite(t *testing.T) {
 	service := styleSuiteFixture(t)
 	result := buildNativeStylePlan(service, []string{suite.StarshipProfileID})
-	if result.err != nil { t.Fatal(result.err) }
+	if result.err != nil {
+		t.Fatal(result.err)
+	}
 	if result.plan.NativeSuite == nil || result.plan.NativeSuite.Action != suite.StarshipActionID {
 		t.Fatalf("Starship profile did not use native suite: %+v", result.plan)
 	}
 	target := filepath.Join(service.Home, ".config", "starship.toml")
-	if _, err := os.Stat(target); !os.IsNotExist(err) { t.Fatal("review wrote Starship configuration") }
-	if result.plan.NativeSuite.Target != target { t.Fatalf("unexpected target: %s", result.plan.NativeSuite.Target) }
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Fatal("review wrote Starship configuration")
+	}
+	if result.plan.NativeSuite.Target != target {
+		t.Fatalf("unexpected target: %s", result.plan.NativeSuite.Target)
+	}
 }
 
 func TestNativeStylePlanRejectsSymlinkAndInvalidSelection(t *testing.T) {
