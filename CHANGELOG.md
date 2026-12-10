@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Labs, auditoria de seleção, auditoria de uso, paleta por imagem e restauração seletiva de arquivos de tema são lidos/gerados em Go a partir do Bash local, sem bridge Python; todos os planos continuam somente leitura e exigem revisão.
+
 ### 1.0.0 release qualification
 
 - Started the 1.0.0 release-candidate line (`1.0.0-rcN`). Candidates remain prereleases; the existing 0.1.0 stable installer and pinned artifacts are unchanged.

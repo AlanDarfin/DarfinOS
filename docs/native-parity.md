@@ -308,7 +308,7 @@ Base 164f769: todos os 12 workflows main aprovados. Auditoria confirma que catá
 | Dashboard e aparência | seis categorias desktop, quatro mobile, fundo, arte Chafa responsiva, preferências, CLI | validação visual real em terminais, wallpaper customizado |
 | Presets e módulos | todos os presets declarados, compatibilidade, detalhes, comparação, status via verificador Bash, auditoria, perfis Go e leitura dos antigos | execução das 65 etapas, reinstalação, opções específicas, export/import de arquivos externos |
 | Labs | Go `parseLabs/buildLabsCatalog/buildLabsPlan` lê o Bash sem executá-lo | Go: catálogo e prévia somente leitura; B: execução assistida e guias completos |
-| Temas | aplicação dos perfis existentes, restauração com prévia/backup e `darfinos palette IMAGEM` via Go | seleção individual de arquivos, cor custom, backup ZIP e restauração genérica |
+| Temas | aplicação dos perfis existentes, restauração com prévia/backup, `darfinos palette IMAGEM` e catálogo `style-file-undo` via Go | cor custom, backup ZIP e restauração genérica |
 | Histórico | monitor existente e plano de recuperação validado por hash | execução/resume com eventos, prompts, cancelamento, logs |
 | Serviços | inventário e planos start/stop por init, relatório de sistema | autorização e execução, hostname/timezone/locale/keymap, timer |
 | Pacotes/Indie/Desktop | prévia nativa e catálogo | execução produtiva libalpm, AUR, Flatpak, dependências, serviços, workflows e tweaks; não delegar a TUI antiga |

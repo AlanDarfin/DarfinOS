@@ -1,0 +1,60 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
+)
+
+func fixtureStyleRuns(t *testing.T) (string, func(string) ([]byte, error), func(string) ([]string, error)) {
+	t.Helper()
+	home := t.TempDir()
+	root := filepath.Join(home, ".local/state/darfinos-customization", "i3-compacto-abcd1234")
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	manifest := `{"profile":"i3-compacto","files":{".config/i3/config":{"backup":"0","before":"a","after":"b","mode":384}}}`
+	if err := os.WriteFile(filepath.Join(root, "manifest.json"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	foreign := filepath.Join(home, ".local/state/darfinos-customization", "../outside")
+	if err := os.MkdirAll(foreign, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return home, os.ReadFile, func(dir string) ([]string, error) {
+		return []string{"i3-compacto-abcd1234", "../outside", "bad-id"}, nil
+	}
+}
+
+func TestGoStyleFileUndoCatalogAndPlan(t *testing.T) {
+	home, read, list := fixtureStyleRuns(t)
+	p := suite.Platform{ID: "arch"}
+	c := buildStyleFileUndoCatalog(home, p, read, list)
+	if len(c.Steps) != 1 || c.Steps[0].ID != "i3-compacto-abcd1234:0" || c.Steps[0].Title != ".config/i3/config" {
+		t.Fatalf("catalog: %+v", c.Steps)
+	}
+	plan, err := buildStyleFileUndoPlan(home, p, []string{"i3-compacto-abcd1234:0"}, read, list)
+	if err != nil || plan.Token == "" || plan.Denied == "" || len(plan.Steps) != 1 {
+		t.Fatalf("plan: %+v %v", plan, err)
+	}
+	if _, err := buildStyleFileUndoPlan(home, p, []string{"i3-compacto-abcd1234:9"}, read, list); err == nil {
+		t.Fatal("out-of-range index accepted")
+	}
+	if _, err := buildStyleFileUndoPlan(home, suite.Platform{ID: "termux"}, []string{"i3-compacto-abcd1234:0"}, read, list); err == nil {
+		t.Fatal("termux accepted")
+	}
+}
+
+func TestGoStyleFileUndoGuestHasNoCatalog(t *testing.T) {
+	home, read, list := fixtureStyleRuns(t)
+	c := buildStyleFileUndoCatalog(home, suite.Platform{ID: "arch", Guest: true}, read, list)
+	if len(c.Steps) != 0 {
+		t.Fatalf("guest catalog: %+v", c.Steps)
+	}
+	if !strings.Contains(c.Note, "Suite") {
+		t.Fatalf("note: %q", c.Note)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"sort"
 	"strings"
@@ -104,6 +105,13 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 		if kind == "style-undo" {
 			return nativeStyleUndoCatalog(root)
 		}
+		if kind == "style-file-undo" {
+			home, e := os.UserHomeDir()
+			if e != nil {
+				return catalogMsg{err: e}
+			}
+			return catalogMsg{buildStyleFileUndoCatalog(home, suite.Detect(context.Background()), os.ReadFile, hostStyleRunList), nil}
+		}
 		if kind == "recommended" {
 			c := buildRecommendedCatalog(hostRecommendedFacts())
 			return catalogMsg{c, nil}
@@ -157,6 +165,14 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		}
 		if kind == "style-undo" && len(ids) == 1 && strings.HasPrefix(ids[0], "native:") {
 			return nativeStyleUndoPlan(root, ids[0])
+		}
+		if kind == "style-file-undo" {
+			home, e := os.UserHomeDir()
+			if e != nil {
+				return planMsg{err: e}
+			}
+			p, e := buildStyleFileUndoPlan(home, suite.Detect(context.Background()), ids, os.ReadFile, hostStyleRunList)
+			return planMsg{p, e}
 		}
 		if kind == "recommended" {
 			p, e := buildRecommendedPlan(hostRecommendedFacts(), ids)

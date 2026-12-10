@@ -1,5 +1,7 @@
 ## Não lançado
 
+- Labs, auditoria de seleção, auditoria de uso, paleta por imagem e restauração seletiva de arquivos de tema são lidos/gerados em Go a partir do Bash local, sem bridge Python; todos os planos continuam somente leitura e exigem revisão.
+
 ### Homologação da versão 1.0.0
 
 - Iniciada a linha de candidatos `1.0.0-rcN`. Os candidatos permanecem como pré-lançamentos; a release estável 0.1.0 e seus artefatos fixados não foram alterados.
