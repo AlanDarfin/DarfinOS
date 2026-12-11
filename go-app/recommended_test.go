@@ -80,3 +80,13 @@ func TestGoRecommendedFactsReadersAreInjectable(t *testing.T) {
 		t.Fatalf("facts: %+v", facts)
 	}
 }
+
+
+func TestStableRecommendationsAreArchOnly(t *testing.T) {
+	for _, dist := range []string{"cachyos", "omarchy", "artix", "fedora", "ubuntu"} {
+		c := buildRecommendedCatalog(recommendedFacts{Dist: dist, Init: "systemd", Arch: "x86_64"})
+		if len(c.Steps) != 0 {
+			t.Fatalf("non-Arch recommendations leaked into stable catalog for %s: %+v", dist, c.Steps)
+		}
+	}
+}
