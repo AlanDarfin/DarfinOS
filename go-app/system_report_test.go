@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
 )
@@ -109,5 +110,21 @@ func TestReportValueCapsOutput(t *testing.T) {
 	})
 	if len(got) > reportLimit {
 		t.Fatalf("report output exceeded cap: %d", len(got))
+	}
+}
+
+func TestReportValueTruncatesAtUTF8Boundary(t *testing.T) {
+	input := strings.Repeat("a", reportLimit-1) + "é" + "tail"
+	got := reportValue([]string{"fake"}, func(string, ...string) (string, error) {
+		return input, nil
+	})
+	if len(got) > reportLimit {
+		t.Fatalf("report output exceeded cap: %d", len(got))
+	}
+	if !utf8.ValidString(got) {
+		t.Fatal("report output contains invalid UTF-8")
+	}
+	if !strings.HasSuffix(got, strings.Repeat("a", 8)) {
+		t.Fatalf("expected truncation before partial rune, got suffix %q", got[max(0, len(got)-8):])
 	}
 }
