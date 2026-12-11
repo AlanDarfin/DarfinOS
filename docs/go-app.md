@@ -108,6 +108,16 @@ O updater só gerencia instalações persistentes do DarfinOS App. A chave públ
 
 Contrato de atualização: o canal oficial 1.0 mira `linux-amd64` (Arch x86_64). O schema também reconhece alvos Linux ARM64 e Android, mas esses builds ficam na trilha beta manual e não são artefatos da release Arch. JSON schema 1, sequence monotônica positiva, target, asset `darfinos-app-<sequence>-<target>.tar.gz`, sha256 e size. Arquivo tar.gz com executável e backend na raiz, sem links. A chave privada nunca deve ficar no repositório. Exemplo de assinatura local: `openssl pkeyutl -sign -inkey private.pem -rawin -in manifest.json -out manifest.json.sig`. Publicação e chave oficial ainda não provisionadas; não é uma atualização operacional da release estável. Os testes não executam atualizações reais.
 
+### DarfinOS Labs em Go
+
+O catálogo e a prévia dos 29 Labs podem ser consultados sem iniciar Python:
+`darfinos labs list` e `darfinos labs plan i3`. A implementação Go lê o catálogo
+declarativo do `DarfinOSInstallScript.sh` sem executá-lo, valida URLs HTTPS,
+bloqueia IDs desconhecidos/duplicados e emite um plano com token e aviso de
+somente leitura. O núcleo estável aceita apenas Arch Linux upstream; derivados
+e Termux continuam em trilhas beta separadas. A execução dos instaladores ainda
+usa o fluxo legado revisado, não este comando.
+
 ## Fase 5: aparência e perfis
 
 T alterna Gruvbox, DarfinOS, Breeze, Gruvbox Light e monocromático; C alterna layout. Preferências em `$XDG_CONFIG_HOME/darfinos-app/ui.json`. Auto reduz a interface em telas estreitas/baixas; mouse/toque quando o terminal envia eventos, scroll, Home/End e Page Up/Down. O menu mobile oferece configuração das teclas e login via Suite. Temas do sistema são separados da aparência da TUI, usam prévia do backend Control e exigem confirmação adicional; reversão via `darfinos control style-undo RUN --apply`.
