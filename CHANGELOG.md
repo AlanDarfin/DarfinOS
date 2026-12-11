@@ -50,7 +50,7 @@ DarfinOS is under continuous development. These notes describe changes implement
 - Merged portable profile schema v2 (per-distro targets, init/package manager, required packages, services, prerequisites) and the test adaptation.
 - New `internal/suite` complete read-only plan builder `PlanPortable` and CLI `darfinos native portable-plan PERFIL`: effective target selection, prerequisite checks, legible diff, profile revision and fixed native action IDs. Round-trip and nested duplicate-key rejection are tested.
 - Automated P4 Arch/systemd compatibility matrix covers eight presets and rejects distro-specific profiles on incompatible targets; manual VM acceptance remains pending.
-- Embedded Darsh terminal now filters raw and UTF-8 C1 controls while preserving split UTF-8 text and SGR colors. P3 transactional apply/review/recovery is implemented for the three native profiles; no privileged package installation is enabled.
+- Embedded Darsh terminal now filters raw and UTF-8 C1 controls while preserving split UTF-8 text and SGR colors. P3 transactional apply/review/recovery is implemented for the four native profiles; no privileged package installation is enabled.
 
 ## 0.1.1 in preparation · experimental sudo opt-in (December 2026)
 
