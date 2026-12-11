@@ -50,7 +50,7 @@ var legacyPortableIDs = []string{
 }
 
 func PortableIDs() []string {
-	return append([]string{ProfileID, StarshipProfileID, NotebookProfileID}, legacyPortableIDs...)
+	return append([]string{ProfileID, StarshipProfileID, NotebookProfileID, WorkstationProfileID}, legacyPortableIDs...)
 }
 
 func portableTarget(distro, manager string, init, packages, dependencies []string) PortableTarget {
@@ -99,6 +99,13 @@ func Portable(id string) (PortableProfile, error) {
 		base.Files = []string{".config/i3/config"}
 		base.Preferences = []string{"desktop.layout.i3-compact"}
 		base.Actions = []string{ActionID}
+	case WorkstationProfileID:
+		base.Compatible = []string{"arch", "cachyos"}
+		base.Targets = archTargets([]string{"windowmaker"}, []string{"wmaker"})
+		base.Desktop = "windowmaker"
+		base.Files = []string{"GNUstep/Library/WindowMaker/Styles/DarfinOS-1995.style"}
+		base.Preferences = []string{"desktop.theme.windowmaker-1995"}
+		base.Actions = []string{WorkstationActionID}
 	default:
 		for _, candidate := range legacyPortableIDs {
 			if id != candidate {
