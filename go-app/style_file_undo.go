@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
@@ -108,9 +109,18 @@ func buildLegacyStyleUndoCatalog(home string, p suite.Platform,
 		if json.Unmarshal(raw, &payload) != nil || payload.Profile == "" || len(payload.Files) == 0 {
 			continue
 		}
+		managed := 0
+		for _, path := range styleUndoAllowlist(payload.Profile) {
+			if _, ok := payload.Files[path]; ok {
+				managed++
+			}
+		}
+		if managed == 0 {
+			continue
+		}
 		c.Steps = append(c.Steps, moduleStep{
 			ID: "legacy:" + name, Title: "Legado · " + payload.Profile,
-			Description: name + " · " + fmt.Sprintf("%d arquivo(s) gerenciado(s)", len(payload.Files)),
+			Description: name + " · " + fmt.Sprintf("%d arquivo(s) gerenciado(s)", managed),
 			Group:       "Histórico legado", Status: "unknown",
 		})
 	}
@@ -164,7 +174,8 @@ func buildStyleFileUndoPlan(home string, p suite.Platform, ids []string,
 		return modulePlan{}, fmt.Errorf("registro de arquivo inválido")
 	}
 	index := 0
-	if _, err := fmt.Sscanf(parts[1], "%d", &index); err != nil || index < 0 {
+	parsed, err := strconv.Atoi(parts[1])
+	if err != nil || parsed < 0 || strconv.Itoa(parsed) != parts[1] {
 		return modulePlan{}, fmt.Errorf("índice inválido")
 	}
 	target := ""
