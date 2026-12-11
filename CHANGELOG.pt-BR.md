@@ -44,6 +44,14 @@
 
 [🇺🇸 English (default)](CHANGELOG.md) · **🇧🇷 Português (Brasil)**
 
+## 1.1.0-rc1 · qualificação de release (dezembro de 2026)
+
+- Iniciada a série de candidatos 1.1.0. Os candidatos continuam como pré-lançamentos; a base estável e o instalador fixado permanecem em v0.1.0.
+- Adicionado o kit beta de homologação em VM: confirmação de ambiente descartável, bloqueio de root, testes Go offline, checagens somente leitura, logs por verificação, código de saída não zero em falhas e evidências ignoradas pelo Git. Não instala pacotes nem chama sudo.
+- Portada a apresentação compacta do Termux da branch beta: banner desktop oculto em mobile, banner compacto e rodapé focado em navegação, com testes de regressão para telas estreitas. Isso continua sendo uma trilha beta, não uma declaração de suporte estável ao Termux.
+- O atualizador autenticado de prévias agora reconhece tags RC semânticas, incluindo v1.1.0-rcN. A verificação de procedência GitHub/Sigstore e o SHA-256 do pacote continuam obrigatórios.
+- A publicação estável 1.1 continua bloqueada até existirem a chave independente Ed25519, o provisionamento confiável da chave pública, manifestos estáveis assinados e uma revisão separada do instalador/atualizador. Homologação não-Arch, gráfica, de hardware e recuperação permanece beta.
+
 # Changelog · DarfinOS
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
