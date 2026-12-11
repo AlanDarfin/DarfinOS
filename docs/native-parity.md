@@ -35,7 +35,7 @@ Legenda: N = nativo; L = consulta/planejamento legado somente leitura; B = bloqu
 
 | Fluxo | Backend atual / origem | Privilégio | Ambiente | Teste relacionado | Estado |
 |---|---|---|---|---|---|
-| i3-compacto | internal/suite · template e executor Go | usuário | Arch/CachyOS com ferramentas; sem guest | runner_test, native_ui_test, test_native_bridge, native-preset CI | N, homologação VM pendente |
+| i3-compacto | internal/suite · template e executor Go | usuário | somente Arch Linux upstream com ferramentas; sem guest | runner_test, native_ui_test, test_native_bridge, native-preset CI | N, homologação VM pendente |
 | Seleção/presets, filtros, detalhes | catálogo legado v1 e modules.go | usuário | detecção histórica | test_manifest_presets, test_go_bridge, presets_test | L |
 | Plano de módulos, dependências, auditoria | Bash/legacy State | usuário (prévia) | política por ID | test_frontend, test_manifest_presets, test_distribution | L, mutação B |
 | Execução, prompts, sudo, recuperação de módulos | stream_install_v4 / Bash | usuário + sudo | política por ID | test_bash_protocol, test_frontend | B; PTY específico ainda não homologado |
@@ -307,7 +307,7 @@ Base 164f769: todos os 12 workflows main aprovados. Auditoria confirma que catá
 |---|---|---|
 | Dashboard e aparência | seis categorias desktop, quatro mobile, fundo, arte Chafa responsiva, preferências, CLI | validação visual real em terminais, wallpaper customizado |
 | Presets e módulos | todos os presets declarados, compatibilidade, detalhes, comparação, status via verificador Bash, auditoria, perfis Go e leitura dos antigos | execução das 65 etapas, reinstalação, opções específicas, export/import de arquivos externos |
-| Labs | Go `parseLabs/buildLabsCatalog/buildLabsPlan` lê o Bash sem executá-lo | somente Arch Linux upstream; derivados e Termux em beta separado | Go: catálogo e prévia somente leitura; B: execução assistida e guias completos |
+| Labs | Go `parseLabs/buildLabsCatalog/buildLabsPlan` lê o Bash sem executá-lo | usuário; prévia somente leitura | somente Arch Linux upstream; derivados e Termux em beta separado | labs_test.go | N catálogo e prévia; execução B |
 | Temas | aplicação dos perfis existentes, restauração com prévia/backup, `darfinos palette IMAGEM` e catálogo `style-file-undo` via Go | cor custom, backup ZIP e restauração genérica |
 | Histórico | monitor existente e plano de recuperação validado por hash | execução/resume com eventos, prompts, cancelamento, logs |
 | Serviços | inventário e planos start/stop por init, relatório de sistema | autorização e execução, hostname/timezone/locale/keymap, timer |
