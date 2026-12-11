@@ -49,7 +49,7 @@ O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verific�
 - Schema v2 de perfis portáteis com alvos por distribuição, gerenciador de pacotes, init, pacotes necessários, dependências, serviços, desktop, arquivos gerenciados e preferências.
 - `darfinos native portable-plan PERFIL` gera prévia somente leitura com distribuição efetiva, pré-requisitos, diff, revisão e IDs de ações nativas. O plano nunca autoriza execução.
 - Importação JSON rejeita campos desconhecidos/ausentes, valores nulos, adulteração e chaves duplicadas inclusive dentro dos alvos de distribuição.
-- Aplicação e reversão transacionais disponíveis apenas para os três perfis nativos revisados; onze perfis legados continuam somente prévia. Instalação privilegiada de pacotes não é habilitada.
+- Aplicação e reversão transacionais disponíveis apenas para os quatro perfis nativos revisados; onze perfis legados continuam somente prévia. Instalação privilegiada de pacotes não é habilitada.
 - Matriz automatizada P4 cobre minimal/desktop/i3/retro/workstation/gaming/full/safe em Arch/systemd. Homologação manual em VM permanece pendente.
 - Terminal embutido do Darsh filtra controles OSC/DCS/CSI e C1, preservando cores SGR e texto UTF-8 fragmentado.
 
