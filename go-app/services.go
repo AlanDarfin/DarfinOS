@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -162,4 +163,46 @@ func buildNativeServicePlan(ctx context.Context, p suite.Platform, ids []string,
 	sum := sha256.Sum256(payload)
 	plan.Token = hex.EncodeToString(sum[:])
 	return planMsg{plan: plan}
+}
+
+
+// servicesCommand exposes the existing service inventory and planner as a native
+// Go CLI. Both operations are deliberately read-only.
+func servicesCommand(ctx context.Context, args []string, p suite.Platform, inspect serviceInspector) (any, error) {
+	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
+		return nil, fmt.Errorf("uso: darfinos services list | plan SERVIÇO")
+	}
+	switch args[0] {
+	case "list":
+		if len(args) != 1 {
+			return nil, fmt.Errorf("uso: darfinos services list")
+		}
+		return buildServiceCatalog(ctx, p, inspect), nil
+	case "plan":
+		if len(args) != 2 {
+			return nil, fmt.Errorf("uso: darfinos services plan SERVIÇO")
+		}
+		result := buildNativeServicePlan(ctx, p, []string{args[1]}, inspect)
+		if result.err != nil {
+			return nil, result.err
+		}
+		return result.plan, nil
+	default:
+		return nil, fmt.Errorf("uso: darfinos services list | plan SERVIÇO")
+	}
+}
+
+func servicesCLI(args []string) int {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	value, err := servicesCommand(ctx, args, suite.Detect(ctx), inspectService)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, safeText(err.Error()))
+		return 2
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(value); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return 0
 }
