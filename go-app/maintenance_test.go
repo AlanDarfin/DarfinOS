@@ -198,7 +198,7 @@ func TestCappedBufferKeepsOutputBounded(t *testing.T) {
 
 
 func TestMaintenanceReviewNeverEnablesExecution(t *testing.T) {
-	report := `{"distribution":"arch","tools":{"topgrade":true,"arch-update":false,"arch-update-tray":true},"config_review":{"pending":[]},"user_timers":{"arch_update_detected":false}}`
+	report := `{"distribution":"arch","tools":{"topgrade":true,"arch-update":false,"arch-update-tray":true},"config_review":{"pending":[]},"user_timers":{"arch_update_detected":false},"snapshots":{"root_filesystem":"btrfs","snapper_root_config_detected":true,"automatic_snapshot":false}}`
 	plan := buildMaintenanceReview(report)
 	if plan["executable"] != false || plan["denied"] == "" {
 		t.Fatalf("maintenance review must remain non-executable: %+v", plan)
@@ -209,6 +209,9 @@ func TestMaintenanceReviewNeverEnablesExecution(t *testing.T) {
 	}
 	if _, ok := checks["pending_config_review"].([]any); !ok {
 		t.Fatalf("empty review list must remain distinct from unknown: %#v", checks["pending_config_review"])
+	}
+	if checks["root_filesystem"] != "btrfs" || checks["snapper_root_config_detected"] != true || checks["automatic_snapshot"] != false {
+		t.Fatalf("snapshot evidence was not preserved without claiming automation: %+v", checks)
 	}
 }
 
