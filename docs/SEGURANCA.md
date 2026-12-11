@@ -54,6 +54,6 @@ AUR PKGBUILDs and upstream binaries can change independently of DarfinOS. Inspec
 
 yserver, Xomposite, Wayback, Trinity and Booster have opt-in installer stages. They do not switch the active desktop, default X server or boot entry. Trinity verifies the full upstream fingerprint before trusting its repository.
 
-**No stable release or ISO is advertised** until the graphical VM/recovery checklist is completed. Automated Python/Bash tests and an Arch container smoke check are not substitutes.
+**Stable 1.0 support scope:** upstream Arch Linux x86_64 only. The release gate is the Python/Bash suite, Go tests, package/checksum verification, Arch smoke and native safety workflows passing on the exact release commit. Graphical VM, physical-hardware, recovery and non-Arch/Termux homologation remain a separate beta track; they are not claimed as complete and do not imply stable support for those platforms. DarfinOS is not an ISO. A stable 1.0 release is still blocked until the independent Ed25519 update-signing key and trusted public-key provisioning are ready, the stable manifest/package is signed and verified, and the pinned installer is separately reviewed and updated. Until then, 1.0 builds remain prereleases and `install-suite.sh` remains pinned to stable v0.1.0. High-impact operations remain experimental and opt-in.
 
 [Module checks](MODULOS.md) · [Labs](LABS.md) · [VM checklist](VALIDACAO_VM.md)
