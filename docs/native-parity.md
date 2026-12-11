@@ -352,12 +352,21 @@ Pendências de paridade: execução produtiva de pacotes e serviços; migração
 `terminal-gruvbox` usa o mesmo planejamento, backup e recuperação de `i3-compacto`.
 Selecione com ←/→ no painel de presets nativos, revise até o fim e confirme.
 O perfil valida o TOML empacotado sem executar módulos do prompt. O alvo é somente
-`~/.config/starship.toml`. Requer Starship e Python com `tomllib` já instalados
-no Arch/CachyOS; não instala pacotes, não inicializa Starship no shell, não toca
+`~/.config/starship.toml`. A trilha oficial desta etapa é exclusivamente Arch Linux
+upstream x86_64; não instala pacotes, não inicializa Starship no shell, não toca
 em Fish, Bash ou i3 e recusa destinos XDG alternativos e links simbólicos.
 O histórico conserva o perfil original para restaurar o arquivo correto.
 Há 14 perfis exportáveis; três são aplicáveis, os 11 restantes continuam
 somente revisão. Homologação em VM e liberação de módulos privilegiados continuam pendentes.
+
+### Restauração seletiva de arquivos de tema
+
+O catálogo e o plano Go leem manifests locais privados e mostram somente arquivos
+gerenciados que pertencem à allowlist do perfil. Esta fatia é **somente leitura**:
+o plano mantém a restauração bloqueada até existir um fluxo Go que valide o hash
+do arquivo atual, apresente o diff e confirme a gravação com recuperação. O escopo
+desta trilha é somente Arch Linux upstream x86_64. CachyOS, Omarchy, Artix,
+Termux e outras distribuições permanecem em trilhas beta separadas.
 
 ### Terceiro preset executável: i3 Notebook (arquivos locais)
 
