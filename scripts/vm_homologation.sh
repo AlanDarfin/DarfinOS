@@ -62,6 +62,7 @@ if [[ -r /etc/os-release ]]; then (. /etc/os-release; echo "ID=${ID:-?} PRETTY=$
 echo "init: $(ps -p 1 -o comm= 2>/dev/null | tr -d ' ' || echo '?')" | tee -a "$LOG"
 
 # --- testes offline + verificação ---
+run "homologation script syntax" bash -n scripts/vm_homologation.sh
 run "bash syntax" bash -n DarfinOSInstallScript.sh
 run "bash syntax install" bash -n install.sh
 run "python tests" python3 -m unittest discover -s tests
