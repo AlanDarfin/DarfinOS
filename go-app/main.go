@@ -774,6 +774,9 @@ func run(args []string) int {
 		}
 		return updateCLI(root, args[1:])
 	}
+	if len(args) > 0 && args[0] == "labs" {
+		return labsCLI(root, args[1:])
+	}
 	if _, err = exec.LookPath("python3"); err != nil {
 		fmt.Fprintln(os.Stderr, "Python 3 é necessário para o backend.")
 		return 1
