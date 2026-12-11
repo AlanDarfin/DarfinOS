@@ -119,6 +119,13 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 		if kind == "workspace" {
 			return catalogMsg{buildWorkspaceCatalog(suite.Detect(context.Background()), exec.LookPath), nil}
 		}
+		if kind == "indie" {
+			data, e := hostIndieCatalog(root)
+			if e != nil {
+				return catalogMsg{err: e}
+			}
+			return catalogMsg{buildIndieCatalog(data, suite.Detect(context.Background()), hostInstalledNames()), nil}
+		}
 		if kind == "labs" {
 			entries, e := hostLabs(root)
 			if e != nil {
@@ -183,6 +190,14 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		}
 		if kind == "workspace" {
 			p, e := buildWorkspacePlan(ids, suite.Detect(context.Background()), exec.LookPath)
+			return planMsg{p, e}
+		}
+		if kind == "indie" {
+			data, e := hostIndieCatalog(root)
+			if e != nil {
+				return planMsg{err: e}
+			}
+			p, e := buildIndiePlan(data, ids)
 			return planMsg{p, e}
 		}
 		if kind == "labs" {

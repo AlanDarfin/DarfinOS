@@ -1,5 +1,7 @@
 ## Não lançado
 
+- Catálogo Indie agora é lido e validado em Go a partir de `indie-catalog.json`; escopo Arch, planos somente leitura com limites para AUR e guias.
+
 - `darfinos control status` e `control xfce-look` agora são relatório/prévia nativos em Go, somente leitura; sem bridge Python nessas rotas do dashboard.
 
 - Catálogo e plano das ferramentas do Workspace agora são builders Go somente leitura a partir do registro local; sem bridge Python nessa consulta.

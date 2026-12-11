@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Indie catalog is now read and validated in Go from `indie-catalog.json`; Arch-only, read-only plans with AUR/guide boundaries.
+
 - `darfinos control status` and `control xfce-look` are now Go-native read-only reports/previews; no Python bridge for those dashboard routes.
 
 - Workspace tool catalog and plan are Go-native read-only builders from the local tool registry; no Python bridge for that view.
