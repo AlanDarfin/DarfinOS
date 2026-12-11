@@ -181,7 +181,12 @@ func combineMaintenanceSnapshot(maintenanceRaw, snapshotRaw string) string {
 }
 
 func maintenanceReportJSON() string {
-	return combineMaintenanceSnapshot(maintenanceJSON(), snapshotStatusJSON())
+	platform := suite.Detect(context.Background())
+	maintenance := maintenanceJSON()
+	if !platform.OfficialArchHost() {
+		return maintenance
+	}
+	return combineMaintenanceSnapshot(maintenance, snapshotStatusJSON())
 }
 
 
