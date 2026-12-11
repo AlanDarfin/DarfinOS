@@ -130,13 +130,13 @@ func buildNativeServicePlan(ctx context.Context, p suite.Platform, ids []string,
 	if item == nil {
 		return planMsg{err: fmt.Errorf("serviço fora do catálogo nativo")}
 	}
-	catalog := buildServiceCatalog(ctx, p, inspect)
-	row := moduleStep{ID: item.id, Title: item.title}
-	for _, candidate := range catalog.Steps {
-		if candidate.ID == item.id {
-			row = candidate
-			break
-		}
+	row := moduleStep{ID: item.id, Title: item.title, Status: "unknown", Packages: []string{item.packageName}}
+	if !p.OfficialArchHost() {
+		row.Blocked = "Inventário estável disponível somente no Arch Linux upstream; outras distribuições permanecem em trilhas beta separadas."
+		row.Description = "Pacote: " + item.packageName + " · Estado: não consultado"
+	} else {
+		state := inspect(ctx, p, *item)
+		row.Description = fmt.Sprintf("Pacote: %s · Estado: %s", item.packageName, state)
 	}
 	commands := []string{}
 	switch strings.ToLower(p.Init) {
@@ -169,7 +169,7 @@ func buildNativeServicePlan(ctx context.Context, p suite.Platform, ids []string,
 // servicesCommand exposes the existing service inventory and planner as a native
 // Go CLI. Both operations are deliberately read-only.
 func servicesCommand(ctx context.Context, args []string, p suite.Platform, inspect serviceInspector) (any, error) {
-	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
+	if len(args) == 0 {
 		return nil, fmt.Errorf("uso: darfinos services list | plan SERVIÇO")
 	}
 	switch args[0] {
@@ -193,6 +193,10 @@ func servicesCommand(ctx context.Context, args []string, p suite.Platform, inspe
 }
 
 func servicesCLI(args []string) int {
+	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
+		fmt.Println("darfinos services list | darfinos services plan SERVIÇO\n\nInventário e planos somente leitura; nenhuma ação sobre serviços é executada.")
+		return 0
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	value, err := servicesCommand(ctx, args, suite.Detect(ctx), inspectService)
