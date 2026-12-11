@@ -83,11 +83,11 @@ func inspectService(ctx context.Context, p suite.Platform, item serviceDefinitio
 
 func buildServiceCatalog(ctx context.Context, p suite.Platform, inspect serviceInspector) moduleCatalog {
 	c := moduleCatalog{Schema: 1, Distribution: p.ID, Note: "Inventário nativo somente leitura. Nenhum serviço é iniciado, parado ou habilitado."}
-	supported := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos" || p.ID == "omarchy" || p.ID == "artix")
+	supported := p.OfficialArchHost()
 	for _, item := range darfinOSServices {
 		blocked := ""
 		if !supported {
-			blocked = "Serviços de host indisponíveis neste ambiente."
+			blocked = "Inventário estável disponível somente no Arch Linux upstream; outras distribuições permanecem em trilhas beta separadas."
 		}
 		state := "Estado não consultado"
 		if blocked == "" {
