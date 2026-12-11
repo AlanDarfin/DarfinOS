@@ -15,6 +15,8 @@ The Go + Bubble Tea application exposes a command-oriented interface. Run `darfi
 | `darfinos update` | Update the DarfinOS application through its authenticated updater. |
 | `darfinos upgrade` | Preview a full Arch system package upgrade. |
 
+Os comandos nativos e somente leitura `doctor`, `suite settings` e `performance list|plan` são despachados antes da descoberta do backend legado. Eles podem ser usados em uma instalação Go independente, sem exigir os scripts Python do instalador. As rotas que ainda dependem de Python/Bash continuam verificando seus arquivos explicitamente.
+
 ## App update vs. system upgrade
 
 These commands intentionally do different jobs.
