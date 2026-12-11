@@ -732,9 +732,8 @@ func run(args []string) int {
 	if len(args) > 0 && args[0] == "upgrade" {
 		return upgradeCLI(args[1:])
 	}
-	if len(args) == 1 && args[0] == "maintenance" {
-		fmt.Println(maintenanceReportJSON())
-		return 0
+	if len(args) > 0 && args[0] == "maintenance" {
+		return maintenanceCLI(args[1:])
 	}
 	if len(args) == 1 && args[0] == "usage" {
 		fmt.Println(usageJSON())
