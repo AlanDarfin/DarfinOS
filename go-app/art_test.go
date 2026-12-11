@@ -24,3 +24,23 @@ func TestArtBackendStatusIsVisible(t *testing.T) {
 }
 
 func TestMissingChafa(t *testing.T){t.Setenv("PATH",t.TempDir());msg:=loadArt(".")();if msg.(artMsg).text!=""{t.Fatal("expected no-art fallback")}}
+
+
+func TestTermuxAlwaysUsesCompactBanner(t *testing.T) {
+	m := model{
+		width: 72, height: 20, mobile: true, grouped: true, section: -1,
+		items: sectionRoutes(true), art: "LARGE-BANNER",
+		smallArt: "compact-1\ncompact-2\ncompact-3\ncompact-4",
+		prefs: uiPrefs{Theme: "gruvbox"},
+	}
+	if m.showArt() { t.Fatal("Termux must not render the desktop-sized banner") }
+	if !m.showSmallArt() { t.Fatal("compact Termux banner should be visible") }
+	view := m.View()
+	if strings.Contains(view, "LARGE-BANNER") || !strings.Contains(view, "compact-1") {
+		t.Fatalf("wrong banner variant: %q", view)
+	}
+	m.width, m.height = 32, 12
+	if !m.showSmallArt() { t.Fatal("compact banner should fit a narrow, short mobile viewport") }
+	m.height = 10
+	if m.showSmallArt() { t.Fatal("banner should hide when the viewport is too short") }
+}
