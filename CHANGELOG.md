@@ -1,5 +1,7 @@
 ## Unreleased
 
+- `darfinos control status` and `control xfce-look` are now Go-native read-only reports/previews; no Python bridge for those dashboard routes.
+
 - Workspace tool catalog and plan are Go-native read-only builders from the local tool registry; no Python bridge for that view.
 
 - Native style previews now truncate at valid UTF-8 boundaries. Selective legacy restore catalogs expose only paths from the profile allowlist, and malformed/non-canonical file indices are rejected before planning.

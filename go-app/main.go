@@ -574,6 +574,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.reportTitle = r.title
 			m.offset = 0
 			m.output = "Consultando..."
+			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "xfce-look" {
+				text, err := hostXfcePreview()
+				if err != nil {
+					return m, func() tea.Msg { return result{safeText(err.Error()), err} }
+				}
+				return m, func() tea.Msg { return result{text, nil} }
+			}
+			if r.file == "darfinos_control.py" && len(r.args) > 0 && (r.args[0] == "status" || r.args[0] == "--json") {
+				home, _ := os.UserHomeDir()
+				return m, func() tea.Msg {
+					raw, _ := json.Marshal(buildControlStatus(home, exec.LookPath, hostReportRunner))
+					return result{formatReport(route{args: []string{"status"}}, string(raw)), nil}
+				}
+			}
 			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "maintenance" {
 				return m, func() tea.Msg { return result{formatReport(r, maintenanceReportJSON()), nil} }
 			}
@@ -875,6 +889,20 @@ func run(args []string) int {
 		}
 		if args[0] == "control" && len(args) == 2 && args[1] == "snapshot" {
 			fmt.Println(snapshotStatusJSON())
+			return 0
+		}
+		if args[0] == "control" && len(args) >= 2 && args[1] == "status" {
+			home, _ := os.UserHomeDir()
+			jsonReport(buildControlStatus(home, exec.LookPath, hostReportRunner))
+			return 0
+		}
+		if args[0] == "control" && len(args) == 2 && args[1] == "xfce-look" {
+			text, err := hostXfcePreview()
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "DarfinOS:", err)
+				return 2
+			}
+			fmt.Println(text)
 			return 0
 		}
 		if args[0] == "control" && len(args) == 2 && args[1] == "usage" {

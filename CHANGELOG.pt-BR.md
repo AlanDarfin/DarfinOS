@@ -1,5 +1,7 @@
 ## Não lançado
 
+- `darfinos control status` e `control xfce-look` agora são relatório/prévia nativos em Go, somente leitura; sem bridge Python nessas rotas do dashboard.
+
 - Catálogo e plano das ferramentas do Workspace agora são builders Go somente leitura a partir do registro local; sem bridge Python nessa consulta.
 
 - As prévias nativas de aparência agora truncam em limites UTF-8 válidos. Catálogos de restauração legada exibem somente caminhos da allowlist do perfil, e índices de arquivo malformados/não canônicos são recusados antes do planejamento.
