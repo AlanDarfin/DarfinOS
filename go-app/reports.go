@@ -10,7 +10,7 @@ import (
 func trimReport(v any) string {
 	s := humanValue(v)
 	if len(s) > 1200 {
-		return s[:1200] + "…"
+		return truncateUTF8(s, 1200) + "…"
 	}
 	return s
 }
