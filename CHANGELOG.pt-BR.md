@@ -13,6 +13,7 @@
 - Iniciada a linha de candidatos `1.0.0-rcN`. Os candidatos permanecem como pré-lançamentos; a release estável 0.1.0 e seus artefatos fixados não foram alterados.
 - O suporte da versão 1.0 fica limitado ao Arch Linux original. Homologação manual em VM, testes gráficos, hardware físico e plataformas não-Arch permanecem em uma trilha beta separada; isso não certifica nem promete suporte a CachyOS, Omarchy, Artix ou Termux. A matriz automatizada do núcleo Arch continua sendo o gate da release.
 - Catálogos nativos Go de pacotes, serviços, Labs, recomendações, desempenho e recuperação de temas agora aplicam a mesma política exclusiva do Arch original; derivados e Termux permanecem isolados nas trilhas beta.
+- Adicionados `darfinos labs list` e `darfinos labs plan LAB...` como comandos CLI nativos em Go, sem bridge Python, somente leitura e com autocompletar.
 - Relatório de manutenção, catálogo/plano de recomendações e prévia de recuperação portados para Go puro, com leitores injetados e testes offline; `darfinos maintenance`, `usage` e `snapshot` expõem relatórios nativos somente leitura, sem bridge Python.
 - Adicionados comandos diretos na CLI Go/Bubble Tea para instalação, status, manutenção, uso, snapshots, atualização autenticada do app e upgrade protegido do Arch. `update` e `upgrade` têm funções distintas.
 
