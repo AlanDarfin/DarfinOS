@@ -149,8 +149,8 @@ func buildStyleFileUndoCatalog(home string, p suite.Platform, read func(string) 
 	return c
 }
 
-// buildStyleFileUndoPlan describes one selected file. Denied stays set: the
-// actual write still goes through the reviewed native/legacy apply path.
+// buildStyleFileUndoPlan describes one selected file. Denied stays set until
+// a Go apply path can validate the current hash, show a diff, and recover writes.
 func buildStyleFileUndoPlan(home string, p suite.Platform, ids []string,
 	read func(string) ([]byte, error), list func(string) ([]string, error)) (modulePlan, error) {
 	if p.Guest || p.ID != "arch" {
