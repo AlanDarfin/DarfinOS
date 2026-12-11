@@ -193,3 +193,30 @@ func TestCappedBufferKeepsOutputBounded(t *testing.T) {
 		t.Fatalf("unexpected capped output: n=%d err=%v value=%q", n, err, b.String())
 	}
 }
+
+
+func TestMaintenanceReviewNeverEnablesExecution(t *testing.T) {
+	report := `{"distribution":"arch","tools":{"topgrade":true,"arch-update":false,"arch-update-tray":true},"config_review":{"pending":[]},"user_timers":{"arch_update_detected":false}}`
+	plan := buildMaintenanceReview(report)
+	if plan["executable"] != false || plan["denied"] == "" {
+		t.Fatalf("maintenance review must remain non-executable: %+v", plan)
+	}
+	checks := object(plan["checks"])
+	if checks["topgrade_available"] != true || checks["arch_update_available"] != false {
+		t.Fatalf("tool inventory lost: %+v", checks)
+	}
+	if _, ok := checks["pending_config_review"].([]any); !ok {
+		t.Fatalf("empty review list must remain distinct from unknown: %#v", checks["pending_config_review"])
+	}
+}
+
+func TestMaintenanceReviewPreservesUnsupportedHostBlock(t *testing.T) {
+	report := `{"blocked":true,"distribution":"cachyos","scope":"Arch upstream only"}`
+	plan := buildMaintenanceReview(report)
+	if plan["executable"] != false || plan["distribution"] != "cachyos" || plan["denied"] != "Arch upstream only" {
+		t.Fatalf("host policy was not preserved: %+v", plan)
+	}
+	if len(object(plan["checks"])) != 0 {
+		t.Fatalf("blocked host must not receive checks: %+v", plan)
+	}
+}
