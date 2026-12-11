@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Added `scripts/install-go-app.sh --parallel`: source checkouts can be installed as `darfinos-dev` without replacing an unrelated `darfinos` launcher. The installer preflights collisions before building and keeps parallel snapshot pointers separate.
+
 - `darfinos control status` and `control xfce-look` are now Go-native read-only reports/previews; no Python bridge for those dashboard routes.
 
 - Workspace tool catalog and plan are Go-native read-only builders from the local tool registry; no Python bridge for that view.
