@@ -31,6 +31,8 @@ func TestNativePerformanceCatalogBlocksUnsupportedEnvironments(t *testing.T) {
 		{ID: "termux", Mobile: true},
 		{ID: "fedora"},
 		{ID: "artix"},
+		{ID: "cachyos"},
+		{ID: "omarchy"},
 	} {
 		c := buildPerformanceCatalog(p, nil, nil)
 		if len(c.Steps) != len(nativePerformanceProfiles) {
@@ -50,7 +52,7 @@ func TestNativePerformanceCatalogNeverOffersExecution(t *testing.T) {
 		t.Fatal("missing read-only scope")
 	}
 	for _, row := range c.Steps {
-		if row.Warning == "" || row.Blocked != "" {
+		if row.Warning == "" || row.Blocked == "" {
 			t.Fatalf("profile must remain a review-only option: %+v", row)
 		}
 	}
