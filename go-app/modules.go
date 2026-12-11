@@ -1059,7 +1059,7 @@ func (m moduleModel) comparePreset(name string) string {
 }
 
 func isUserApply(kind string) bool {
-	return kind == "styles" || kind == "style-undo" || kind == "style-file-undo" || kind == "darsh-launcher"
+	return kind == "styles" || kind == "style-undo" || kind == "darsh-launcher"
 }
 func applyUser(root, kind string, p modulePlan) tea.Cmd {
 	return func() tea.Msg {
