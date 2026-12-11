@@ -32,6 +32,10 @@ cd DarfinOS
 # Revise o código antes de executar:
 bash scripts/install-go-app.sh
 darfinos
+
+# Para preservar um comando "darfinos" já existente:
+# bash scripts/install-go-app.sh --parallel
+# darfinos-dev
 ```
 
 O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. O pacote oficial do aplicativo tem como alvo Arch Linux x86_64 e recebe procedência GitHub/Sigstore na main. Builds Linux ARM64 e Android ficam isolados em um workflow beta iniciado manualmente; não são alvos de suporte da versão 1.1. A chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
