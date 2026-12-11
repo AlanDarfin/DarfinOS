@@ -1,5 +1,7 @@
 ## Não lançado
 
+- Endurecidos os relatórios nativos de sistema/configuração: allowlist de comandos somente leitura, timeout de 5 segundos, limite de saída de 6 KiB e testes de regressão para comandos recusados e truncamento.
+
 - Prévia de perfis portáteis no painel nativo e catálogo legado de desfazer de temas agora são construídos em Go a partir de manifests/perfil locais; sem bridge Python nessas consultas.
 
 - Rotas do dashboard para visão geral e configuração agora usam os builders Go somente leitura; `python3` não é mais necessário nesses relatórios.
