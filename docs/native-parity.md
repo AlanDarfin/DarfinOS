@@ -16,7 +16,7 @@ As seções abaixo registram a auditoria original e continuam úteis como histó
 | Área | PR | Estado na base `96b3ec0` |
 | --- | --- | --- |
 | Painel de paridade/estado da suíte | #53 | Implementado na interface Go; leitura local, sem sudo |
-| Perfis portáteis (JSON versionado, diff, histórico) | #54/#65 | Schema 2 com targets por distro, plano somente leitura, importação estrita e revisão local; três perfis nativos aplicam/desfazem arquivos gerenciados, onze ficam em prévia; pacotes/serviços não são aplicados |
+| Perfis portáteis (JSON versionado, diff, histórico) | #54/#65 | Schema 2 com targets por distro, plano somente leitura, importação estrita e revisão local; quatro perfis nativos aplicam/desfazem arquivos gerenciados, onze ficam em prévia; pacotes/serviços não são aplicados |
 | Curadoria de TUIs e roadmap | #55 | Implementado; perfis Terminal Gruvbox e i3 Notebook com aplicação/reversão nativas |
 | Starship Gruvbox nativo | #56 | Implementado com prévia e desfazer |
 | i3 Notebook nativo (aplicar/recuperar grupos de arquivos) | #57 | Implementado; validação em monitor 720p físico pendente |
@@ -333,12 +333,12 @@ Chezmoi deixou de ser obrigatório para renderizar os templates internos de cor 
 
 ## Roadmap pós-0.1.1 — quatro frentes
 
-1. **Perfis portáveis (archinstall):** schema 2 com targets tipados por distribuição, gerenciador de pacotes, init, pacotes, dependências e serviços; arquivos relativos, preferências e ações nativas identificadas, sem segredos. `portable-plan` gera revisão local somente leitura; três perfis nativos aplicam/desfazem arquivos gerenciados e onze presets permanecem apenas catálogo/prévia. Sem particionamento, bootloader, ISO, comandos arbitrários ou instalação automática de pacotes/serviços.
+1. **Perfis portáveis (archinstall):** schema 2 com targets tipados por distribuição, gerenciador de pacotes, init, pacotes, dependências e serviços; arquivos relativos, preferências e ações nativas identificadas, sem segredos. `portable-plan` gera revisão local somente leitura; quatro perfis nativos aplicam/desfazem arquivos gerenciados e onze presets permanecem apenas catálogo/prévia. Sem particionamento, bootloader, ISO, comandos arbitrários ou instalação automática de pacotes/serviços.
 2. **Recomendações explicáveis (LinuxToys):** ampliar recommended existente com detectado → sugestão → efeito → reversão; notebook, jogos, escrita e desenvolvimento; nativo primeiro, Flathub identificado, AUR opt-in separado. Não importar scripts multi-distro.
 3. **Desempenho por sessão (CachyOS):** inventário real energia/kernel/sched-ext/zram/zswap; sessão temporária de jogos com restauração verificável; kernel somente diagnóstico inicialmente. Não forçar tuning global nem instalar kernel CachyOS em Arch.
 4. **Manutenção e recuperação (Omarchy):** diffs, atualização e restauração seletiva de arquivos gerenciados; snapshots apenas se mecanismo compatível e configurado. Respeitar atualizador e temas Omarchy. Não prometer recuperação de HOME pelo snapshot do sistema.
 
-Base #53 7de29c4 (CI gráfico aprovado); evolução pós-0.1.1 em PR #65, ainda sem merge/publicação. `PortableSchema 2` usa lista fechada de metadados por distro; importação rejeita campos desconhecidos, duplicatas inclusive em targets aninhados, nulos e divergências do catálogo. CLI/TUI export/import/review recalculam compatibilidade, init, dependências, hashes e token no destino. O plano nunca é executável e não autoriza instalação de pacotes ou ativação de serviços. Execução não privilegiada dos arquivos gerenciados continua restrita aos três perfis nativos revisados; XDG_CONFIG_HOME não padrão segue bloqueado por política existente. Referências: https://archinstall.archlinux.page/installing/guided.html, https://github.com/psygreg/linuxtoys, https://wiki.cachyos.org/configuration/gaming/, https://learn.omacom.io/2/the-omarchy-manual/101/system-snapshots.
+Base #53 7de29c4 (CI gráfico aprovado); evolução pós-0.1.1 em PR #65, ainda sem merge/publicação. `PortableSchema 2` usa lista fechada de metadados por distro; importação rejeita campos desconhecidos, duplicatas inclusive em targets aninhados, nulos e divergências do catálogo. CLI/TUI export/import/review recalculam compatibilidade, init, dependências, hashes e token no destino. O plano nunca é executável e não autoriza instalação de pacotes ou ativação de serviços. Execução não privilegiada dos arquivos gerenciados continua restrita aos quatro perfis nativos revisados; XDG_CONFIG_HOME não padrão segue bloqueado por política existente. Referências: https://archinstall.archlinux.page/installing/guided.html, https://github.com/psygreg/linuxtoys, https://wiki.cachyos.org/configuration/gaming/, https://learn.omacom.io/2/the-omarchy-manual/101/system-snapshots.
 
 ## Continuação do roadmap · fila de revisão
 
@@ -363,7 +363,7 @@ O perfil valida o TOML empacotado sem executar módulos do prompt. O alvo é som
 upstream x86_64; não instala pacotes, não inicializa Starship no shell, não toca
 em Fish, Bash ou i3 e recusa destinos XDG alternativos e links simbólicos.
 O histórico conserva o perfil original para restaurar o arquivo correto.
-Há 14 perfis exportáveis; três são aplicáveis, os 11 restantes continuam
+Há 15 perfis exportáveis; quatro são aplicáveis, os 11 restantes continuam
 somente revisão. Homologação em VM e liberação de módulos privilegiados continuam pendentes.
 
 ### Restauração seletiva de arquivos de tema
@@ -390,5 +390,5 @@ seletor global do Kvantum, do Fastfetch padrão, de preferências pré-existente
 fontes ou cursor. O SVG opcional do Kvantum só é renderizado se KvDark estiver
 disponível. O i3 valida a configuração empacotada usando um HOME temporário,
 sem ler o include de preferências do usuário. O primeiro uso numa sessão
-gráfica ainda merece homologação. O total passa a 14 perfis exportáveis:
-três aplicáveis, onze somente revisão.
+gráfica ainda merece homologação. O total passa a 15 perfis exportáveis:
+quatro aplicáveis, onze somente revisão.
