@@ -10,7 +10,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: candidate-${{ github.event.workflow_run.head_sha }}
+  group: candidate-1.1.0-rc
   cancel-in-progress: false
 
 jobs:
