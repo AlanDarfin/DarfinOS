@@ -1,6 +1,7 @@
 ## Não lançado
 
 - Endurecidos os relatórios nativos de sistema/configuração: allowlist de comandos somente leitura, timeout de 5 segundos, limite de saída de 6 KiB e testes de regressão para comandos recusados e truncamento.
+- O truncamento dos relatórios agora respeita os limites dos caracteres UTF-8, evitando texto inválido quando o teto de 6 KiB corta um caractere multibyte.
 
 - Prévia de perfis portáteis no painel nativo e catálogo legado de desfazer de temas agora são construídos em Go a partir de manifests/perfil locais; sem bridge Python nessas consultas.
 
