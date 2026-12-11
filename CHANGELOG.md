@@ -148,3 +148,5 @@ The project started as a personal Arch Linux post-install customization collecti
 [Documentation](docs/README.md) · [Testing](docs/TESTES.md) · [Download and release policy](docs/LANCAMENTO.md)
 
 - Adicionado o CLI nativo Go `darfinos services list|plan`, conclusões de shell, inspeção focada em um único serviço e bloqueios explícitos de somente leitura/Arch upstream. Nenhuma ação sobre serviços é executada.
+
+- Native Go maintenance inventory and non-executable review plan, fixed probes with timeouts/output caps, and explicit blocking outside upstream Arch Linux.
