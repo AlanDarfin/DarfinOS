@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"strings"
+	"unicode/utf8"
 	"testing"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
@@ -167,5 +169,18 @@ func TestServicesCommandKeepsUnsupportedHostsBlocked(t *testing.T) {
 	if calls != 0 { t.Fatalf("unsupported host inspected services: %d", calls) }
 	for _, row := range catalog.Steps {
 		if row.Blocked == "" { t.Fatalf("unsupported host exposed service: %+v", row) }
+	}
+}
+
+
+func TestInspectServiceTruncatesLongUTF8OutputSafely(t *testing.T) {
+	// Keep the multibyte rune across the 180-byte boundary intact.
+	message := strings.Repeat("a", 179) + "ç" + "tail"
+	got := truncateUTF8(message, 180)
+	if len(got) != 179 {
+		t.Fatalf("expected truncation before partial rune, got %d bytes", len(got))
+	}
+	if !utf8.ValidString(got) {
+		t.Fatal("service output truncation returned malformed UTF-8")
 	}
 }
