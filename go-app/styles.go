@@ -219,7 +219,7 @@ func previewLines(value string, limit int) string {
 	}
 	for i, line := range lines {
 		if len(line) > 240 {
-			lines[i] = line[:240] + "…"
+			lines[i] = truncateUTF8(line, 240) + "…"
 		}
 	}
 	return strings.Join(lines, "\n")
