@@ -132,6 +132,7 @@ func buildRecommendedCatalog(f recommendedFacts) moduleCatalog {
 		return c
 	}
 	if f.Dist != "arch" {
+		add(recommendedEntry{id: "host-policy", title: "Distribuição fora do escopo estável", description: "O núcleo 1.0 é desenvolvido e homologado exclusivamente no Arch Linux upstream.", group: "Segurança", blocked: "Use a trilha beta específica da distribuição; nenhum pacote será sugerido aqui.", status: "blocked"})
 		return c
 	}
 	flathub := f.RemotesOK && strings.Contains(f.Remotes, "flathub")
