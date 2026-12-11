@@ -167,9 +167,7 @@ func buildRecommendedCatalog(f recommendedFacts) moduleCatalog {
 		}
 		add(recommendedEntry{id: "multilib", title: "Multilib (Steam/Wine)", description: "Repositório 32 bits opcional; backup, validação e atualização completa; selecione separadamente.", group: "Aplicativos", blocked: blocked, warning: "Exige uma segunda confirmação MULTILIB e pacman -Syu."})
 	}
-	if false { // Non-Arch policy entries belong to the separate beta track.
-		add(recommendedEntry{id: "native-policy", title: "Preservar política da distribuição", description: "Não importar repositórios, kernels, mirrors ou serviços de outras distribuições.", group: "Segurança", blocked: "Política nativa preservada.", status: "installed"})
-	}
+
 	for _, e := range []recommendedEntry{
 		{id: "writing-tools", title: "Escrita no terminal", description: "Leitura Markdown, busca no acervo e comparação de revisões.", group: "Perfis opcionais", packages: []string{"glow", "ripgrep", "git"}},
 		{id: "dev-workspace", title: "Workspace de desenvolvimento", description: "Git, busca e sessões de terminal persistentes.", group: "Perfis opcionais", packages: []string{"git", "ripgrep", "tmux"}},
