@@ -43,6 +43,14 @@
 - Improved Darsh navigation helpers (`up`, `ll`, `la`, `lt`, `dweb`) with Eza and browser fallbacks; expanded tool diagnostics and shell completions.
 - Documented the existing Chafa banner pipeline and ASCII fallback, plus update trust requirements and rollback behavior.
 
+## 1.1.0-rc1 · release qualification (December 2026)
+
+- Started the 1.1.0 release-candidate series. Candidates remain prereleases; the current stable baseline and pinned installer remain at v0.1.0.
+- Added the optional beta VM homologation kit: disposable-VM confirmation, regular-user guard, offline Go tests, read-only checks, per-check logs, nonzero failure status and git-ignored evidence output. It does not install packages or call sudo.
+- Ported the compact Termux presentation from the mobile beta branch: desktop banner suppressed on mobile, compact banner and navigation-only footer, with narrow-screen regression tests. This remains a beta UI path, not a stable Termux support claim.
+- The authenticated preview updater now discovers semantic-version RC tags including v1.1.0-rcN. GitHub/Sigstore attestation verification and package SHA-256 validation remain mandatory.
+- 1.1 stable publication remains gated on the independent Ed25519 key, trusted public-key provisioning, signed stable manifests and a separately reviewed installer/update path. Non-Arch, graphical, hardware and recovery homologation remain separate beta work.
+
 # DarfinOS development history
 
 **🇺🇸 English (default) · [🇧🇷 Português (Brasil)](CHANGELOG.pt-BR.md)**
