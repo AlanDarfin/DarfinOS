@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versão candidata (ex.: 1.0.0-rc1). Não publica release."
+        description: "Versão candidata (ex.: 1.1.0-rc1). Não publica release."
         required: true
-        default: "1.0.0-rc1"
+        default: "1.1.0-rc1"
 
 permissions:
   contents: read
