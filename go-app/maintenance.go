@@ -144,7 +144,9 @@ func maintenanceReportForPlatform(home string, p suite.Platform, look func(strin
 			"distribution": p.ID,
 		}
 	}
-	return buildMaintenanceReport(home, look, run)
+	report := buildMaintenanceReport(home, look, run)
+	report["distribution"] = p.ID
+	return report
 }
 
 func maintenanceJSON() string {
@@ -202,7 +204,7 @@ func buildMaintenanceReview(reportRaw string) map[string]any {
 	config := report["config_review"]
 	timers := report["user_timers"]
 	return map[string]any{
-		"schema": 1, "distribution": "arch",
+		"schema": 1, "distribution": report["distribution"],
 		"executable": false,
 		"checks": map[string]any{
 			"topgrade_available": object(tools)["topgrade"],
