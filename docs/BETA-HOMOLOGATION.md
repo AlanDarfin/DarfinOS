@@ -2,7 +2,7 @@
 
 **Status: BETA / EXPERIMENTAL. This document is not a support promise.**
 
-DarfinOS 1.0 is scoped to **Arch Linux (the upstream distribution)**. The core installer, presets, CI and release qualification target Arch Linux with systemd and pacman. Other distributions and Android/Termux integrations are kept outside the 1.0 support contract.
+DarfinOS 1.1 is scoped to **Arch Linux (the upstream distribution)**. The core installer, presets, CI and release qualification target Arch Linux with systemd and pacman. Other distributions and Android/Termux integrations are kept outside the 1.1 support contract.
 
 ## What is supported by the 1.0 core
 
@@ -15,7 +15,7 @@ A CI container is not a physical-machine or full graphical-installation certific
 
 ## Separate beta compatibility track
 
-These integrations may remain visible in the codebase, but they are **not supported platforms for DarfinOS 1.0**:
+These integrations may remain visible in the codebase, but they are **not supported platforms for DarfinOS 1.1**:
 
 | Platform | Beta scope | Current policy |
 | --- | --- | --- |
@@ -29,6 +29,8 @@ Do not describe these platforms as officially supported, stable, certified or ho
 
 ## Beta homologation checklist
 
+**Optional local kit:** run `bash scripts/vm_homologation.sh` from the checkout as a regular user. It requires explicit disposable-VM confirmation, refuses root, runs Go tests offline, performs only read-only diagnostics, stores logs under `homologation-results/` (git-ignored), and exits nonzero if any check fails. It does not install packages or call sudo.
+
 Manual, virtual-desktop and hardware validation remains a separate beta activity:
 
 - CachyOS and Omarchy disposable VMs, with native desktop/update components preserved.
@@ -41,6 +43,6 @@ Record the exact commit, image/VM, hardware, commands, logs and result before cl
 
 ## Release policy
 
-The 1.0 release pipeline qualifies the Arch core only. Beta platform tests do not block the Arch release, and their results must not be used to imply support for those platforms. Failures in the Arch core test matrix remain release blockers.
+The 1.1 release pipeline qualifies the Arch core only. Beta platform tests do not block the Arch release, and their results must not be used to imply support for those platforms. Failures in the Arch core test matrix remain release blockers.
 
 See [Arch validation checklist](VALIDACAO_VM.md), [distribution beta notes](DISTRIBUTIONS.md), [automated tests](TESTES.md) and [release policy](LANCAMENTO.md).
