@@ -7,17 +7,47 @@ OUT="${1:-homologation-results}"
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 
+if (( EUID == 0 )); then
+  echo "Não execute a homologação como root. Use uma conta comum na VM descartável." >&2
+  exit 2
+fi
+
+cat <<'BANNER'
+DarfinOS · homologação em VM descartável
+=======================================
+1) Confirme que você está numa VM/sessão descartável COM SNAPSHOT.
+2) Confirme que este checkout está no commit a ser homologado.
+3) Rode como usuário comum. Este kit não pede sudo nem instala nada.
+
+As verificações são locais; a suíte Go será executada sem acesso à rede.
+BANNER
+
 mkdir -p "$OUT"
 LOG="$OUT/homologation-$(date +%Y%m%d-%H%M%S).log"
+FAILURES=0
 run() {
   local name="$1"; shift
+  local -a pipeline_status
+  local rc=0
   echo
   echo "=== $name ==="
   {
     echo "=== $name ==="
-    echo "+ $*"
+    printf '+'
+    printf ' %q' "$@"
+    echo
   } >> "$LOG"
-  "$@" 2>&1 | tee -a "$LOG" || echo "FALHOU: $name (rc=${PIPESTATUS[0]})" | tee -a "$LOG"
+  "$@" 2>&1 | tee -a "$LOG"
+  pipeline_status=("${PIPESTATUS[@]}")
+  if (( pipeline_status[0] != 0 || pipeline_status[1] != 0 )); then
+    rc="${pipeline_status[0]}"
+    (( rc == 0 )) && rc="${pipeline_status[1]}"
+    ((FAILURES += 1))
+    echo "FALHOU: $name (rc=$rc)" | tee -a "$LOG"
+  else
+    echo "OK: $name" | tee -a "$LOG"
+  fi
+  return 0
 }
 
 cat <<'BANNER'
@@ -45,7 +75,7 @@ run "bash syntax" bash -n DarfinOSInstallScript.sh
 run "bash syntax install" bash -n install.sh
 run "python tests" python3 -m unittest discover -s tests
 if command -v go >/dev/null; then
-  run "go tests" bash -c 'cd go-app && go test ./...'
+  run "go tests (offline)" env GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local bash -c 'cd go-app && go test ./...'
 fi
 
 DARFINOS="${DARFINOS:-}"
@@ -54,11 +84,11 @@ if [[ -z "$DARFINOS" ]]; then
   elif command -v darfinos >/dev/null; then DARFINOS=darfinos; fi
 fi
 if [[ -n "$DARFINOS" ]]; then
-  ROOT_ENV="DARFINOS_ROOT=$ROOT" run "tui doctor" env "DARFINOS_ROOT=$ROOT" python3 DarfinOSInstallScript-TUI.py --doctor
+  run "tui doctor" env "DARFINOS_ROOT=$ROOT" python3 DarfinOSInstallScript-TUI.py --doctor
   run "module checks" bash DarfinOSInstallScript.sh --check-modules
   run "plan minimal" python3 DarfinOSInstallScript-TUI.py --plan --preset minimal
   if [[ "$DARFINOS" == *darfinos* ]]; then
-    run "portable list" env "DARFINOS_ROOT=$ROOT" "$DARFINOS" native portable-list || true
+    run "portable list" env "DARFINOS_ROOT=$ROOT" "$DARFINOS" native portable-list
     for p in minimal desktop i3 retro workstation gaming full safe; do
       run "portable plan $p" env "DARFINOS_ROOT=$ROOT" "$DARFINOS" native portable-plan "$p"
     done
@@ -88,4 +118,8 @@ CHECKLIST
 
 echo
 echo "Log salvo em: $LOG"
+echo "Falhas: $FAILURES"
 echo "Registre a evidência em docs/VALIDACAO_VM.md / docs/ROADMAP-0.1.1.md só com teste real."
+if (( FAILURES > 0 )); then
+  exit 1
+fi
