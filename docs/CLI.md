@@ -66,6 +66,20 @@ darfinos native portable-list
 darfinos native portable-plan i3-compacto
 darfinos native history
 
+# Native inventories and review plans
+
+```bash
+# Read-only catalog of the 29 declared Labs
+darfinos labs list
+darfinos labs plan i3
+
+# Read-only service inventory and a focused review plan
+darfinos services list
+darfinos services plan networkmanager
+```
+
+Both command groups are implemented in Go and do not start the Python backend. Labs are parsed from the local installer script as data; the script is never executed by the catalog command. Service inspection uses fixed read-only probes. The service plan may show fixed start/stop commands as reference only: it does not execute them, and there is no service mutation path in this CLI yet. The stable native scope is upstream Arch Linux only; derivatives and mobile environments remain isolated in beta tracks.
+
 # Performance profiles
 darfinos performance list
 darfinos performance plan gaming
