@@ -6,6 +6,8 @@ O núcleo do DarfinOS 1.0 tem como alvo o Arch Linux upstream x86_64 com pacman 
 
 Nunca experimente mudanças de alto impacto no servidor gráfico, boot ou pacotes em uma máquina principal. Use uma VM descartável com snapshot testado e uma conta de usuário comum.
 
+**Kit beta opcional:** execute `bash scripts/vm_homologation.sh` no checkout como usuário comum. O script recusa root, exige confirmação explícita de VM descartável, mantém os testes Go offline, não chama sudo nem instala pacotes, registra cada verificação em `homologation-results/` (ignorada pelo Git) e retorna erro se alguma checagem falhar. É um auxiliar de evidências, não uma declaração de que o checklist manual foi aprovado.
+
 ## 1. Preparar uma VM Arch limpa
 
 - [ ] Instalar Arch Linux upstream atualizado em VM descartável com snapshots.
