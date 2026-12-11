@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
+	"unicode/utf8"
 	"testing"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
@@ -164,5 +166,28 @@ func TestNativeStyleUndoPlanUsesSuiteRecoveryToken(t *testing.T) {
 	}
 	if undo.plan.NativeSuite.UndoID != history[0].ID || undo.plan.Requested[0] != "native:"+history[0].ID {
 		t.Fatalf("wrong native undo target: %+v", undo.plan)
+	}
+}
+
+
+func TestPreviewLinesTruncatesUTF8Safely(t *testing.T) {
+	line := strings.Repeat("a", 239) + "ç" + "tail"
+	got := previewLines(line, 48)
+	if !utf8.ValidString(got) {
+		t.Fatal("preview returned malformed UTF-8")
+	}
+	if got != strings.Repeat("a", 239) + "…" {
+		t.Fatalf("unexpected preview truncation: %q", got)
+	}
+}
+
+func TestPreviewLinesKeepsMultilineAndLimit(t *testing.T) {
+	input := "primeira\n" + strings.Repeat("x", 241) + "\nterceira"
+	got := previewLines(input, 2)
+	if !strings.Contains(got, "primeira") || !strings.Contains(got, "… prévia truncada …") {
+		t.Fatalf("unexpected preview: %q", got)
+	}
+	if strings.Contains(got, "terceira") {
+		t.Fatalf("line limit was not enforced: %q", got)
 	}
 }
