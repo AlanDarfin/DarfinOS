@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
 )
@@ -75,10 +76,22 @@ func reportValue(argv []string, run readOnlyRunner) string {
 	if err != nil || strings.TrimSpace(out) == "" {
 		return "indisponível"
 	}
-	if len(out) > reportLimit {
-		out = out[:reportLimit]
+	return strings.TrimSpace(truncateUTF8(out, reportLimit))
+}
+
+// truncateUTF8 keeps the report byte limit without returning malformed UTF-8.
+func truncateUTF8(value string, limit int) string {
+	if limit <= 0 {
+		return ""
 	}
-	return strings.TrimSpace(out)
+	if len(value) <= limit {
+		return value
+	}
+	value = value[:limit]
+	for !utf8.ValidString(value) {
+		value = value[:len(value)-1]
+	}
+	return value
 }
 
 func environmentReport(p suite.Platform) map[string]any {
