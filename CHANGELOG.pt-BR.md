@@ -172,3 +172,5 @@ O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verific�
 - Consolidação prevista das verificações de CI.
 
 Histórico anterior: [commits](https://github.com/AlanDarfin/DarfinOS/commits/main) · [releases](https://github.com/AlanDarfin/DarfinOS/releases)
+
+- Added the native Go `darfinos services list|plan` CLI, shell completions, focused single-service inspection, and explicit read-only/Arch-upstream guards. No service action is executed.
