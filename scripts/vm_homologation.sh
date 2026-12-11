@@ -27,9 +27,10 @@ if [[ "${DARFINOS_VM_DISPOSABLE:-}" != "1" ]]; then
   [[ "${answer,,}" == "descartavel" || "${answer,,}" == "descartável" ]] || { echo "Cancelado."; exit 2; }
 fi
 
-mkdir -p "$OUT"
+mkdir -p "$OUT" || { echo "Não foi possível criar a pasta de evidências: $OUT" >&2; exit 2; }
 LOG="$OUT/homologation-$(date +%Y%m%d-%H%M%S).log"
 FAILURES=0
+SKIPPED=0
 run() {
   local name="$1"; shift
   local -a pipeline_status
@@ -66,6 +67,9 @@ run "bash syntax install" bash -n install.sh
 run "python tests" python3 -m unittest discover -s tests
 if command -v go >/dev/null; then
   run "go tests (offline)" env GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local bash -c 'cd go-app && go test ./...'
+else
+  ((SKIPPED += 1))
+  echo "PULADO: Go não está instalado nesta VM." | tee -a "$LOG"
 fi
 
 DARFINOS="${DARFINOS:-}"
@@ -84,7 +88,8 @@ if [[ -n "$DARFINOS" ]]; then
     done
   fi
 else
-  echo "darfinos/darfinos binary não encontrado; pule testes do app." | tee -a "$LOG"
+  ((SKIPPED += 1))
+  echo "PULADO: binário darfinos não encontrado; testes do app não foram executados." | tee -a "$LOG"
 fi
 
 cat <<'CHECKLIST'
@@ -109,6 +114,7 @@ CHECKLIST
 echo
 echo "Log salvo em: $LOG"
 echo "Falhas: $FAILURES"
+echo "Verificações puladas: $SKIPPED"
 echo "Registre a evidência em docs/VALIDACAO_VM.md / docs/ROADMAP-0.1.1.md só com teste real."
 if (( FAILURES > 0 )); then
   exit 1
