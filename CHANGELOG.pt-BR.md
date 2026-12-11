@@ -18,6 +18,8 @@
 
 O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verificáveis, sem prometer suporte universal a todas as combinações de Arch/derivados.
 
+- Endurecido o executor de homologação em VM descartável: recusa root, confirma o ambiente antes de gravar logs, desativa rede nos testes Go, registra cada falha e retorna código diferente de zero quando alguma verificação falha.
+
 ## 0.1.1 em preparação · perfis portáteis e Darsh (dezembro 2026)
 
 - Schema v2 de perfis portáteis com alvos por distribuição, gerenciador de pacotes, init, pacotes necessários, dependências, serviços, desktop, arquivos gerenciados e preferências.
