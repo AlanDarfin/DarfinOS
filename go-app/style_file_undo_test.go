@@ -81,3 +81,18 @@ func TestGoStyleFileUndoGuestHasNoCatalog(t *testing.T) {
 		t.Fatalf("note: %q", c.Note)
 	}
 }
+
+
+func TestSelectiveStyleUndoRemainsReadOnly(t *testing.T) {
+	if isUserApply("style-file-undo") {
+		t.Fatal("selective style restore must not enter the user-apply path before Go hash/diff review exists")
+	}
+	home, read, list := fixtureStyleRuns(t)
+	plan, err := buildStyleFileUndoPlan(home, suite.Platform{ID: "arch"}, []string{"i3-compacto-abcd1234:0"}, read, list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Denied == "" || plan.Token == "" || len(plan.Steps) != 1 {
+		t.Fatalf("expected a blocked read-only plan: %+v", plan)
+	}
+}
