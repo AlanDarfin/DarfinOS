@@ -137,8 +137,8 @@ func TestServicesCommandListAndPlanAreReadOnly(t *testing.T) {
 	if !ok || plan.Token == "" || plan.Denied == "" {
 		t.Fatalf("plan must be reviewable and non-executable: %#v", planned)
 	}
-	if calls != len(darfinOSServices) {
-		t.Fatalf("plan inspection count changed: %d", calls)
+	if calls != 1 {
+		t.Fatalf("plan should inspect only the selected service, got %d calls", calls)
 	}
 }
 
