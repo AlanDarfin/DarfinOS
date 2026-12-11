@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Readable report formatting now truncates long values at valid UTF-8 boundaries, preserving the byte budget and avoiding malformed terminal text.
+
 - Native read-only `doctor`, `suite settings` and `performance list|plan` now dispatch before legacy backend discovery, so standalone Go installations no longer require the Python installer scripts for these commands.
 
 - Hardened native system/settings reports: fixed read-only command allowlist, 5-second timeout, 6 KiB output cap, and regression tests for rejected commands and truncation.
