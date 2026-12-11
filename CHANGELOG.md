@@ -146,3 +146,5 @@ DarfinOS is under continuous development. These notes describe changes implement
 The project started as a personal Arch Linux post-install customization collection, evolving into a modular installer and terminal interface. The design includes optional SonicDE and XLibre, maintenance utilities, gaming tools and integrations with independent open-source projects.
 
 [Documentation](docs/README.md) · [Testing](docs/TESTES.md) · [Download and release policy](docs/LANCAMENTO.md)
+
+- Adicionado o CLI nativo Go `darfinos services list|plan`, conclusões de shell, inspeção focada em um único serviço e bloqueios explícitos de somente leitura/Arch upstream. Nenhuma ação sobre serviços é executada.
