@@ -70,3 +70,27 @@ func TestNativeControlReadOnlyCommandsAllowed(t *testing.T) {
 		}
 	}
 }
+
+func TestRootIndependentNativeCommands(t *testing.T) {
+	for _, args := range [][]string{
+		{"doctor"},
+		{"suite", "settings"},
+		{"performance", "list"},
+		{"performance", "plan", "gaming"},
+	} {
+		if !rootIndependentCommand(args) {
+			t.Fatalf("native command still requires legacy backend: %v", args)
+		}
+	}
+	for _, args := range [][]string{
+		{"install"},
+		{"update"},
+		{"labs", "list"},
+		{"suite", "desktop", "list"},
+		{"performance", "game", "--", "steam"},
+	} {
+		if rootIndependentCommand(args) {
+			t.Fatalf("legacy or unsupported command incorrectly bypasses backend discovery: %v", args)
+		}
+	}
+}
