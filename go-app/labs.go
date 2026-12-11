@@ -70,11 +70,8 @@ func labsBlocked(e labsEntry, p suite.Platform) string {
 	if e.Step == "" {
 		return "Guia de referência; não possui instalador."
 	}
-	if p.Guest || p.ID == "termux" {
-		return "Termux/PRoot: Labs gráficos e AUR não homologados."
-	}
-	if p.ID != "arch" && p.ID != "cachyos" && p.ID != "omarchy" && p.ID != "artix" {
-		return "Distribuição não homologada para Labs."
+	if !p.OfficialArchHost() {
+		return "Labs estáveis disponíveis somente no Arch Linux upstream; outras distribuições permanecem em trilhas beta separadas."
 	}
 	return ""
 }
