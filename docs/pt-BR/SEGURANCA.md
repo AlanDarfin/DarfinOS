@@ -55,6 +55,12 @@ DARFINOS_ALLOW_SUDO=1 darfinos packages sudo-apply install git curl
 
 Sem opt-in explícito, todo comando de pacote continua como prévia somente leitura, como antes.
 
+## Escopo de suporte e canal estável
+
+O suporte estável planejado para a versão 1.0 é restrito ao **Arch Linux upstream x86_64**. A promoção exige que a suíte Python/Bash, os testes Go, a verificação do pacote/checksum, o smoke Arch e os laboratórios nativos de segurança passem no mesmo commit da release. Homologação gráfica em VM, hardware físico, recuperação e plataformas fora do Arch/Termux são mantidas em uma trilha beta separada; não afirmamos que esses testes foram concluídos nem inferimos suporte estável para essas plataformas. O DarfinOS não é uma ISO.
+
+A versão estável 1.0 também depende do provisionamento da chave independente de atualização Ed25519 e da distribuição confiável da chave pública, além de um manifesto/pacote estável assinado e verificado e de uma revisão separada do instalador versionado. Enquanto esse canal não estiver pronto, os builds 1.0 permanecem pré-lançamentos e `install-suite.sh` continua fixado na versão estável `v0.1.0`. Operações de alto impacto continuam experimentais e opt-in.
+
 ## Perfis portáteis e backup de configurações (Control Center)
 
 O módulo `darfinos_control.py` não usa sudo e não altera pacotes.
