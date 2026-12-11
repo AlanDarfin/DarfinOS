@@ -33,6 +33,7 @@ const bashCompletion = `_darfinos_complete() {
       "ui art") words="auto off" ;;
       "performance plan"|"performance apply") words="balanced gaming laptop workstation minimal" ;;
       "performance energy") words="performance power-saver" ;;
+      "services plan") words="bluetoothd cupsd gdm lightdm networkmanager nginx sddm sshd" ;;
     esac
   fi
   COMPREPLY=( $(compgen -W "$words" -- "$cur") )
@@ -52,6 +53,7 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subc
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from art' -a 'auto off'
 complete -c darfinos -f -n '__fish_seen_subcommand_from labs' -a 'list plan help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from services' -a 'list plan help'
+complete -c darfinos -f -n '__fish_seen_subcommand_from services; and __fish_seen_subcommand_from plan' -a 'bluetoothd cupsd gdm lightdm networkmanager nginx sddm sshd'
 complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install --check --install rollback pause resume bootstrap --preview --help'
@@ -71,7 +73,10 @@ _darfinos() {
         else _values 'Workspace' list search git obsidian note tool suggest help
         fi ;;
       labs) _values 'Labs' list plan help ;;
-      services) _values 'Services' list plan help ;;
+      services)
+        if [[ "$words[3]" == "plan" ]]; then _values 'Service' bluetoothd cupsd gdm lightdm networkmanager nginx sddm sshd
+        else _values 'Services' list plan help
+        fi ;;
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
       native) _values 'Native' list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile ;;
       update) _values 'action' check install --check --install rollback pause resume bootstrap --preview ;;
