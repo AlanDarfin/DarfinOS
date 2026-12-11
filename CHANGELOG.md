@@ -13,6 +13,7 @@
 - Started the 1.0.0 release-candidate line (`1.0.0-rcN`). Candidates remain prereleases; the existing 0.1.0 stable installer and pinned artifacts are unchanged.
 - DarfinOS 1.0 support is scoped to upstream Arch Linux only. Manual VM, graphical, physical-hardware and non-Arch platform homologation is kept in a separate beta track; it does not certify or promise support for CachyOS, Omarchy, Artix or Termux. The Arch automated test matrix remains the release gate.
 - Native Go catalogs for packages, services, Labs, recommendations, performance and theme recovery now enforce the same upstream-Arch-only stable policy; derivative and Termux integrations remain isolated in beta tracks.
+- Added `darfinos labs list` and `darfinos labs plan LAB...` as Go-native, Python-free, read-only CLI commands with shell completions.
 - Ported the maintenance report, recommendations catalog/plan and recovery preview to pure Go with injected readers and offline tests; `darfinos maintenance`, `usage` and `snapshot` expose read-only native reports without a Python bridge.
 - Added direct Go/Bubble Tea CLI commands for installation, status, maintenance, usage, snapshots, authenticated app updates and guarded Arch system upgrades. `update` and `upgrade` are intentionally separate.
 
