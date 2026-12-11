@@ -1,5 +1,12 @@
 # Matriz de paridade e auditoria — fatia nativa
 
+## Atualização da revisão nativa (11/12/2026)
+
+- Corrigido o truncamento de linhas de prévia de aparência para preservar caracteres UTF-8 multibyte.
+- Catálogos de restauração legada agora contam/exibem somente arquivos pertencentes à allowlist do perfil, em vez de confiar em qualquer chave presente no manifest.
+- Índices de restauração seletiva agora exigem representação decimal canônica; entradas como `0junk`, `+0`, `00` e `-0` são recusadas.
+- A restauração seletiva continua somente leitura e bloqueada. Hash atual, diff, confirmação e recuperação transacional seguem como requisitos antes de habilitar aplicação.
+
 **Base histórica:** 2026-12-04, PR #34 (`b86fee4c`), main `2d43dacc`. **Base de integração desta rodada:** PRs #58–60 em cadeia; PR #61 foi incorporado à branch base de #60; PR #65 reúne perfis portáteis, plano somente leitura e endurecimento do Darsh. A cadeia ainda aguarda merge em `main`.
 
 As seções abaixo registram a auditoria original e continuam úteis como histórico de decisões. PRs #20 e #25 **não** devem ser mesclados integralmente: apenas funções úteis são reconciliadas na base atual.
