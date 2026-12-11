@@ -112,9 +112,11 @@ class UpdateTests(unittest.TestCase):
     def test_attested_channel_includes_regular_suite_release(self):
         from unittest.mock import patch
         assets=[{"name":"darfinos-preview-linux-amd64.json"}]
-        releases=[{"tag_name":"v0.1.1","draft":False,"prerelease":False,"assets":assets},
-                  {"tag_name":"v0.1.0","draft":True,"prerelease":False,"assets":assets},
+        releases=[{"tag_name":"v1.1.0-rc2","draft":True,"prerelease":True,"assets":assets},
+                  {"tag_name":"v1.1.0-rc1","draft":False,"prerelease":True,"assets":assets},
+                  {"tag_name":"v0.1.0-rc455","draft":False,"prerelease":True,"assets":assets},
+                  {"tag_name":"v0.1.1","draft":False,"prerelease":False,"assets":assets},
                   {"tag_name":"v0.1.0","draft":False,"prerelease":False,"assets":assets}]
         with patch.object(u.urllib.request,"urlopen",return_value=io.BytesIO(json.dumps(releases).encode())):
-            self.assertEqual(u.preview_base("linux-amd64"),"https://github.com/AlanDarfin/DarfinOS/releases/download/v0.1.0/")
+            self.assertEqual(u.preview_base("linux-amd64"),"https://github.com/AlanDarfin/DarfinOS/releases/download/v1.1.0-rc1/")
         # Discovery does not relax the attestation verification in verified_preview.
