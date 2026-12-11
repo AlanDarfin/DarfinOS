@@ -36,7 +36,7 @@ A validação manual, de desktop virtual e em hardware continua sendo uma ativid
 - VMs descartáveis CachyOS e Omarchy, preservando desktop e ferramentas nativas.
 - VMs Artix com cada sistema init, somente se essa pesquisa continuar.
 - Aparelho Android ARM64 e Termux:X11, independentemente da compilação cruzada.
-- CI manual de X11 virtual/i3 Notebook em `beta-graphical-homologation.yml`; não é gate de release.\n- Testes físicos do i3 Notebook em 720p: escala, brilho, suspensão, notificações, bandeja e consistência GTK/Qt/Flatpak.
+- CI manual de X11 virtual/i3 Notebook em `beta-graphical-homologation.yml`; não é gate de release.- Testes físicos do i3 Notebook em 720p: escala, brilho, suspensão, notificações, bandeja e consistência GTK/Qt/Flatpak.
 - Login gráfico, reinicialização, restauração de snapshot e recuperação manual dos presets experimentais de desktop.
 
 Registre commit exato, imagem/VM, hardware, comandos, logs e resultado antes de declarar um teste aprovado. Não inclua credenciais, chaves privadas de assinatura ou dados pessoais nos artefatos.
