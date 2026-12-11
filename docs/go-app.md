@@ -283,3 +283,8 @@ Sem caminho, export escreve JSON no stdout. O arquivo usa schema 2 e não conté
 ## CLI nativo de serviços
 
 `darfinos services list` consulta o estado dos serviços conhecidos e imprime um catálogo JSON. `darfinos services plan SERVIÇO` produz uma prévia para um único serviço, com contexto do pacote e comandos fixos de referência. Os dois comandos são Go nativo e não exigem a bridge Python. A consulta usa somente `systemctl show` ou `rc-service status`; não inicia, para, habilita, desabilita ou instala nada. A política estável aceita exclusivamente Arch Linux upstream em host não móvel/não convidado. Outros ambientes recebem itens explicitamente bloqueados. A execução permanece indisponível até o executor de serviços ter revisão transacional, autorização e recuperação próprias.
+
+
+## CLI nativo de manutenção
+
+`darfinos maintenance`, `darfinos maintenance report` e `darfinos maintenance list` exibem o inventário local em JSON. `darfinos maintenance plan` gera uma ordem de revisão não executável para Topgrade, Arch-Update e arquivos de configuração pendentes. A coleta usa somente argumentos fixos, sem shell ou sudo, com timeout de oito segundos e saída limitada a 64 KiB por sondagem. A política estável exige Arch Linux upstream em host local; derivados, convidados e ambientes móveis não executam sondagens desta trilha. Nenhum atualizador, pacdiff em modo de aplicação ou transação de pacotes é iniciado.
