@@ -69,6 +69,7 @@ _darfinos() {
     _values 'command' install doctor status maintenance usage snapshot suite indie control recommended performance services ui update upgrade completion integrate darsh workspace obsidian native packages labs tui legacy
   else
     case "$words[2]" in
+      maintenance) _values 'Maintenance' report list plan help ;;
       darsh) _values 'Darsh' start status install uninstall help --minimal --plain --no-history --confirm ;;
       workspace)
         if [[ "$words[3]" == "tool" ]]; then _values 'Workspace tool' gitui lnav jless browsh
