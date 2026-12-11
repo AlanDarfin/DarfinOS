@@ -153,7 +153,7 @@ func buildStyleFileUndoCatalog(home string, p suite.Platform, read func(string) 
 // actual write still goes through the reviewed native/legacy apply path.
 func buildStyleFileUndoPlan(home string, p suite.Platform, ids []string,
 	read func(string) ([]byte, error), list func(string) ([]string, error)) (modulePlan, error) {
-	if p.Guest || (p.ID != "arch" && p.ID != "cachyos" && p.ID != "omarchy" && p.ID != "artix") {
+	if p.Guest || p.ID != "arch" {
 		return modulePlan{}, fmt.Errorf("restauração seletiva indisponível neste host")
 	}
 	if len(ids) != 1 {
