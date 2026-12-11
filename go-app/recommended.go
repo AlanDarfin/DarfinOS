@@ -41,7 +41,7 @@ func readRecommendedFacts(p suite.Platform, read func(string) string, look func(
 	if f.Local == nil {
 		f.Local = map[string]bool{}
 	}
-	if !f.Guest && (f.Dist == "arch" || f.Dist == "cachyos" || f.Dist == "omarchy" || f.Dist == "artix") {
+	if !f.Guest && f.Dist == "arch" {
 		if _, err := look("flatpak"); err == nil {
 			if out, err := run("flatpak", "remotes", "--columns=name"); err == nil {
 				f.Remotes, f.RemotesOK = out, true
@@ -78,7 +78,7 @@ func readRecommendedFacts(p suite.Platform, read func(string) string, look func(
 			break
 		}
 	}
-	if f.Dist == "arch" || f.Dist == "cachyos" || f.Dist == "omarchy" {
+	if f.Dist == "arch" {
 		if _, err := look("pacman-conf"); err == nil {
 			if out, err := run("pacman-conf", "--repo-list"); err == nil {
 				f.Multilib = out
@@ -131,7 +131,7 @@ func buildRecommendedCatalog(f recommendedFacts) moduleCatalog {
 		add(recommendedEntry{id: "mobile-host", title: "Memória e energia Android", description: "O kernel e os serviços pertencem ao Android.", group: "Desempenho", blocked: "Não aplicável no Termux.", status: "blocked"})
 		return c
 	}
-	if f.Dist != "arch" && f.Dist != "cachyos" && f.Dist != "omarchy" && f.Dist != "artix" {
+	if f.Dist != "arch" {
 		return c
 	}
 	flathub := f.RemotesOK && strings.Contains(f.Remotes, "flathub")
@@ -159,7 +159,7 @@ func buildRecommendedCatalog(f recommendedFacts) moduleCatalog {
 		battery = "Notebook/bateria. "
 	}
 	add(recommendedEntry{id: "energy-audit", title: "Energia e escalonador", description: battery + "Sched-ext: " + orUnknown(f.SchedExt) + ". Preserve TLP, PPD, tuned ou ananicy existentes; performance sob demanda.", group: "Desempenho", blocked: "Não trocar serviços ou governador automaticamente.", status: "unknown"})
-	if (f.Dist == "arch" || f.Dist == "cachyos" || f.Dist == "omarchy") && f.Arch == "x86_64" {
+	if f.Dist == "arch" && f.Arch == "x86_64" {
 		enabled := strings.Contains(f.Multilib, "multilib")
 		blocked := "Já habilitado ou configuração não homologada; preservar configuração."
 		if !enabled && f.Dist == "arch" && f.Multilib != "" {
@@ -167,7 +167,7 @@ func buildRecommendedCatalog(f recommendedFacts) moduleCatalog {
 		}
 		add(recommendedEntry{id: "multilib", title: "Multilib (Steam/Wine)", description: "Repositório 32 bits opcional; backup, validação e atualização completa; selecione separadamente.", group: "Aplicativos", blocked: blocked, warning: "Exige uma segunda confirmação MULTILIB e pacman -Syu."})
 	}
-	if f.Dist == "cachyos" || f.Dist == "omarchy" || f.Dist == "artix" {
+	if false { // Non-Arch policy entries belong to the separate beta track.
 		add(recommendedEntry{id: "native-policy", title: "Preservar política da distribuição", description: "Não importar repositórios, kernels, mirrors ou serviços de outras distribuições.", group: "Segurança", blocked: "Política nativa preservada.", status: "installed"})
 	}
 	for _, e := range []recommendedEntry{
