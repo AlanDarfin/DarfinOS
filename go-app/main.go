@@ -722,7 +722,7 @@ func (m model) rawView() string {
 
 func run(args []string) int {
 	if len(args) > 0 && (args[0] == "--help" || args[0] == "help") {
-		fmt.Println("darfinos [install|doctor|status|maintenance|usage|snapshot|suite|indie|control|recommended|performance|ui|update|upgrade|completion|integrate|darsh|workspace|obsidian|native|packages|tui] [argumentos]\ninstall abre o instalador Go/Bubble Tea; update atualiza somente o app; upgrade planeja a atualização do Arch. Use darfinos <comando> --help para detalhes.\nSem argumentos: abre o dashboard Bubble Tea.")
+		fmt.Println("darfinos [install|doctor|status|maintenance|usage|snapshot|suite|indie|control|recommended|performance|ui|update|upgrade|completion|integrate|darsh|workspace|obsidian|native|packages|labs|tui] [argumentos]\ninstall abre o instalador Go/Bubble Tea; update atualiza somente o app; upgrade planeja a atualização do Arch. Use darfinos <comando> --help para detalhes.\nSem argumentos: abre o dashboard Bubble Tea.")
 		return 0
 	}
 	if os.Geteuid() == 0 {
