@@ -146,6 +146,7 @@ func TestMaintenanceReportBlocksNonOfficialArchWithoutProbing(t *testing.T) {
 		{ID: "omarchy", Init: "systemd"},
 		{ID: "artix", Init: "openrc"},
 		{ID: "arch", Init: "systemd", Guest: true},
+		{ID: "arch", Init: "systemd", Mobile: true},
 	} {
 		report := maintenanceReportForPlatform(t.TempDir(), p, probe, func(string, ...string) (string, error) {
 			calls++
