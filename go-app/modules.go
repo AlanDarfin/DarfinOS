@@ -126,6 +126,22 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 			}
 			return catalogMsg{buildIndieCatalog(data, suite.Detect(context.Background()), hostInstalledNames()), nil}
 		}
+		if kind == "desktop" || kind == "setup" {
+			entries, e := hostSuiteProfiles(root, kind)
+			if e != nil {
+				return catalogMsg{err: e}
+			}
+			return catalogMsg{buildProfileCatalog(kind, entries, suite.Detect(context.Background()), hostInstalledNames()), nil}
+		}
+		if kind == "repository" {
+			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+			defer cancel()
+			catalog, e := packages.New().Search(ctx, packages.Install, search)
+			if e != nil {
+				return catalogMsg{err: e}
+			}
+			return catalogMsg{buildRepositoryCatalog(catalog, search), nil}
+		}
 		if kind == "labs" {
 			entries, e := hostLabs(root)
 			if e != nil {
@@ -198,6 +214,24 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 				return planMsg{err: e}
 			}
 			p, e := buildIndiePlan(data, ids)
+			return planMsg{p, e}
+		}
+		if kind == "desktop" || kind == "setup" {
+			entries, e := hostSuiteProfiles(root, kind)
+			if e != nil {
+				return planMsg{err: e}
+			}
+			p, e := buildProfilePlan(kind, entries, ids, suite.Detect(context.Background()))
+			return planMsg{p, e}
+		}
+		if kind == "repository" {
+			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+			defer cancel()
+			catalog, e := packages.New().Search(ctx, packages.Install, "")
+			if e != nil {
+				return planMsg{err: e}
+			}
+			p, e := buildRepositoryPlan(catalog, ids)
 			return planMsg{p, e}
 		}
 		if kind == "labs" {

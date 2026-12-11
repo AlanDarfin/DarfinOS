@@ -1,6 +1,7 @@
 ## Unreleased
 
 - Added `scripts/install-go-app.sh --parallel`: source checkouts can be installed as `darfinos-dev` without replacing an unrelated `darfinos` launcher. The installer preflights collisions before building and keeps parallel snapshot pointers separate.
+- Indie, desktop/setup and repository catalogs/plans are Go-native from local JSON/tables/inventory; all read-only and Arch-scoped. Only the generic legacy catalog fallback still uses the Python bridge.
 
 - Indie catalog is now read and validated in Go from `indie-catalog.json`; Arch-only, read-only plans with AUR/guide boundaries.
 
