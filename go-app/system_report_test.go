@@ -87,3 +87,27 @@ func TestGoReportUnavailableCommand(t *testing.T) {
 		}
 	}
 }
+
+
+func TestHostReportRunnerRejectsUnlistedCommands(t *testing.T) {
+	for _, probe := range [][]string{
+		{"sh", "-c", "echo unsafe"},
+		{"sudo", "pacman", "-Syu"},
+		{"uname", "-a"},
+		{"df", "-h", "/home"},
+	} {
+		if _, err := hostReportRunner(probe[0], probe[1:]...); err == nil {
+			t.Fatalf("unlisted probe accepted: %v", probe)
+		}
+	}
+}
+
+func TestReportValueCapsOutput(t *testing.T) {
+	large := strings.Repeat("x", reportLimit+1024)
+	got := reportValue([]string{"fake"}, func(string, ...string) (string, error) {
+		return large, nil
+	})
+	if len(got) > reportLimit {
+		t.Fatalf("report output exceeded cap: %d", len(got))
+	}
+}
