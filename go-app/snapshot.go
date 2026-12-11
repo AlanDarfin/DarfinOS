@@ -57,11 +57,7 @@ func firstLine(raw string) string {
 }
 
 func snapshotStatusJSON() string {
-	run := func(name string, args ...string) (string, error) {
-		out, err := exec.Command(name, args...).CombinedOutput()
-		return string(out), err
-	}
-	raw, err := json.Marshal(buildSnapshotStatus(suite.Detect(context.Background()), exec.LookPath, run))
+	raw, err := json.Marshal(buildSnapshotStatus(suite.Detect(context.Background()), exec.LookPath, runMaintenanceProbe))
 	if err != nil {
 		return `{"scope":"Não foi possível gerar a prévia de snapshot."}`
 	}

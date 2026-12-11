@@ -70,6 +70,10 @@ A execução `darfinos upgrade --apply` continua experimental: exige `DARFINOS_A
 - **Chafa** renderiza o banner local do Darsh na interface Go. A imagem PPM incluída é convertida para PNG temporário e entregue ao Chafa; se o programa não estiver instalado ou falhar, a suíte usa uma silhueta ASCII interna. A saída externa aceita apenas sequências SGR, com limites de tamanho e tempo. **A** alterna a arte; `darfinos ui art auto|off` controla a preferência. Nenhuma configuração do emulador de terminal é alterada.
 - **Browsh** está disponível como ferramenta opcional do Workspace e como atalho direto em **Terminal e workspace**: `darfinos workspace tool browsh [URL]`. É um navegador interativo que usa Firefox como motor; exige Firefox e um terminal com suporte a true color. No Arch, a referência de pacote é `browsh` no AUR, fora do instalador nativo padrão. A Suite não instala o AUR nem baixa binários por conta própria. Consulte o [projeto Browsh](https://github.com/browsh-org/browsh) e o [pacote browsh no AUR](https://aur.archlinux.org/packages/browsh). O launcher aceita apenas URL HTTP/HTTPS sem credenciais e encaminha o endereço como argumento, nunca como shell.
 - No Darsh, `dweb [URL]` aceita somente HTTP/HTTPS sem credenciais e tenta Browsh primeiro (com Firefox presente), recuando para Lynx ou w3m. `up [N]` sobe N diretórios; `ll`, `la` e `lt` usam Eza quando instalado e comandos básicos como fallback. `dtools` lista também os navegadores alternativos e suas dependências. Essas funções não instalam dependências.
+## Relatórios nativos
+
+Os relatórios de sistema e configurações usam sondagens com argv fixo e allowlist explícita, sem shell ou sudo. Cada processo tem timeout de 5 segundos e saída limitada a 6 KiB. O truncamento preserva limites de UTF-8 válidos, evitando texto corrompido quando uma saída termina no meio de um caractere multibyte. Comandos fora da allowlist são recusados.
+
 ## Etapas
 - Preview: navegação, páginas de consulta, execução dos menus legados, instalação local persistente.
 - Seleção de módulos, catálogo Indie, desktops e perfis de sistema com busca, Tab (categoria), F (estado), Espaço (seleção), I (inspeção) e Enter (plano). Termux é uma integração beta separada.
@@ -107,6 +111,16 @@ darfinos update resume
 O updater só gerencia instalações persistentes do DarfinOS App. A chave pública Ed25519 confiável deve ser distribuída oficialmente, por canal independente, em `$XDG_CONFIG_HOME/darfinos-app/update-public.pem` (fallback ~/.config). Sem chave não há download nem atualização automática. Requer openssl. O startup consulta o manifesto assinado quando a chave estiver configurada; offline mantém a instalação atual. Após rollback, pausa a automação. DARFINOS_NO_UPDATE=1 desativa a consulta naquele processo.
 
 Contrato de atualização: o canal oficial 1.0 mira `linux-amd64` (Arch x86_64). O schema também reconhece alvos Linux ARM64 e Android, mas esses builds ficam na trilha beta manual e não são artefatos da release Arch. JSON schema 1, sequence monotônica positiva, target, asset `darfinos-app-<sequence>-<target>.tar.gz`, sha256 e size. Arquivo tar.gz com executável e backend na raiz, sem links. A chave privada nunca deve ficar no repositório. Exemplo de assinatura local: `openssl pkeyutl -sign -inkey private.pem -rawin -in manifest.json -out manifest.json.sig`. Publicação e chave oficial ainda não provisionadas; não é uma atualização operacional da release estável. Os testes não executam atualizações reais.
+
+### DarfinOS Labs em Go
+
+O catálogo e a prévia dos 29 Labs podem ser consultados sem iniciar Python:
+`darfinos labs list` e `darfinos labs plan i3`. A implementação Go lê o catálogo
+declarativo do `DarfinOSInstallScript.sh` sem executá-lo, valida URLs HTTPS,
+bloqueia IDs desconhecidos/duplicados e emite um plano com token e aviso de
+somente leitura. O núcleo estável aceita apenas Arch Linux upstream; derivados
+e Termux continuam em trilhas beta separadas. A execução dos instaladores ainda
+usa o fluxo legado revisado, não este comando.
 
 ## Fase 5: aparência e perfis
 
@@ -189,7 +203,7 @@ A TUI usa ícones Nerd Font (Font Awesome) por padrão nos menus, catálogo, pla
 
 ## Correção da experiência de uso
 
-A central Go abre com o instalador completo (TUI original) em primeiro lugar, preservando presets, Labs, revisão, recuperação, auditoria, temas e prompts existentes. Também pode abrir diretamente com `darfinos tui` (ou `darfinos legacy`). Os relatórios de Visão geral, Diagnóstico, Manutenção e Recursos do Termux são formatados para leitura, e JSON permanece disponível nos comandos CLI. Na integração beta Termux, diagnóstico usa dpkg e não apresenta ferramentas exclusivas do host Arch como falhas. Módulos incompatíveis ficam ocultos por padrão no catálogo nativo (B alterna). A TUI original continua sendo o caminho completo enquanto a paridade nativa não estiver homologada.
+A central Go abre com o instalador completo (TUI original) em primeiro lugar, preservando presets, Labs, revisão, recuperação, auditoria, temas e prompts existentes. Também pode abrir diretamente com `darfinos tui` (ou `darfinos legacy`). Os relatórios de Visão geral (`darfinos control status`), Diagnóstico (`darfinos doctor`), Configuração (`darfinos suite settings`), Manutenção, Auditoria de uso, Snapshots, Prévia Chicago95 (`xfce-look`) e Recursos do Termux são formatados e gerados em Go (somente leitura), e JSON permanece disponível nos comandos CLI. Na integração beta Termux, diagnóstico usa dpkg e não apresenta ferramentas exclusivas do host Arch como falhas. Módulos incompatíveis ficam ocultos por padrão no catálogo nativo (B alterna). A TUI original continua sendo o caminho completo enquanto a paridade nativa não estiver homologada.
 
 ## Instalador completo: interface compacta
 
@@ -201,7 +215,7 @@ A primeira opção abre diretamente o seletor Bubble Tea; `darfinos tui` também
 
 ### Darsh — DarfinOS Shell
 
-`darfinos darsh` inicia Bash com perfil separado, histórico próprio, Starship Gruvbox, FZF, Zoxide e busca explícita de apps Flatpak. Na interface, a rota **Darsh · terminal embutido** (ou **S** na tela de status) abre a mesma sessão dentro do app, usando a PTY do Go, sem iniciar um terminal externo e sem alterar o shell de login. Não altera o shell de login nem comandos de arquivos destrutivos. Helper adaptado de https://github.com/psygreg/sloth-bash/tree/c8ff041033710298043e7c815a0292a1b6e79b99, com licença original em shell/LICENSE.sloth-bash. Não é um fork GitHub independente. Terminal Workspace e explorador pesquisam os candidatos nativos do índice local, sem AUR ou alteração de repositórios. Obsidian CLI requer desktop em execução e registro em Configurações > Geral; `darfinos obsidian help` encaminha ao binário registrado. Escrita controlada de notas: `darfinos workspace note TÍTULO --dir DIR --body TEXTO` mostra a prévia; `--apply` cria o arquivo em diretório allowlisted dentro do HOME, sem links, sem sobrescrever e com permissão `0600`. A Suite ganhou cinco perfis de desktop adicionais, sujeitos à disponibilidade. Archinstall (GPL-3.0) serve de inspiração; a Suite MIT não incorpora seu código. Um fork separado precisará preservar a licença original.
+`darfinos darsh` inicia Bash com perfil separado, histórico próprio, Starship Gruvbox, FZF, Zoxide e busca explícita de apps Flatpak. Na interface, a rota **Darsh · terminal embutido** (ou **S** na tela de status) abre a mesma sessão dentro do app, usando a PTY do Go, sem iniciar um terminal externo e sem alterar o shell de login. Não altera o shell de login nem comandos de arquivos destrutivos. Helper adaptado de https://github.com/psygreg/sloth-bash/tree/c8ff041033710298043e7c815a0292a1b6e79b99, com licença original em shell/LICENSE.sloth-bash. Não é um fork GitHub independente. Terminal Workspace e explorador pesquisam os candidatos nativos do índice local (catálogo/plano agora em Go), sem AUR ou alteração de repositórios. Obsidian CLI requer desktop em execução e registro em Configurações > Geral; `darfinos obsidian help` encaminha ao binário registrado. Escrita controlada de notas: `darfinos workspace note TÍTULO --dir DIR --body TEXTO` mostra a prévia; `--apply` cria o arquivo em diretório allowlisted dentro do HOME, sem links, sem sobrescrever e com permissão `0600`. A Suite ganhou cinco perfis de desktop adicionais, sujeitos à disponibilidade. Archinstall (GPL-3.0) serve de inspiração; a Suite MIT não incorpora seu código. Um fork separado precisará preservar a licença original.
 
 ### Arte no terminal
 
@@ -268,3 +282,18 @@ Sem caminho, export escreve JSON no stdout. O arquivo usa schema 2 e não conté
 - Em Workspace, X abre jless para JSON ou lnav para logs regulares quando instalados. CLI: `darfinos workspace tool jless ARQUIVO`, `darfinos workspace tool lnav ARQUIVO` ou `darfinos workspace tool gitui`. Sem instalar nada. `darfinos workspace suggest logs` só imprime uma referência local.
 - `darfinos performance status` consulta o host suportado. `darfinos performance energy performance -- PROGRAMA` usa a concessão temporária do daemon existente durante o processo, não altera o padrão permanentemente. `darfinos performance game -- PROGRAMA` delega ao GameMode já instalado. Nenhum comando é inventado pela Suite.
 - Em Manutenção e recuperação, a restauração seletiva se limita a arquivos independentes que a Suite registrou, mostra diff e exige nova revisão quando há divergência. A consulta de snapshot detecta ferramentas e, se acessível, a configuração Snapper de `/`; não confirma cobertura do HOME ou inicia criação/restauração de snapshot.
+
+
+## CLI nativo de serviços
+
+`darfinos services list` consulta o estado dos serviços conhecidos e imprime um catálogo JSON. `darfinos services plan SERVIÇO` produz uma prévia para um único serviço, com contexto do pacote e comandos fixos de referência. Os dois comandos são Go nativo e não exigem a bridge Python. A consulta usa somente `systemctl show` ou `rc-service status`; não inicia, para, habilita, desabilita ou instala nada. A política estável aceita exclusivamente Arch Linux upstream em host não móvel/não convidado. Outros ambientes recebem itens explicitamente bloqueados. A execução permanece indisponível até o executor de serviços ter revisão transacional, autorização e recuperação próprias.
+
+
+## CLI nativo de manutenção
+
+`darfinos maintenance`, `darfinos maintenance report` e `darfinos maintenance list` exibem o inventário local em JSON. `darfinos maintenance plan` gera uma ordem de revisão não executável para Topgrade, Arch-Update e arquivos de configuração pendentes. A coleta usa somente argumentos fixos, sem shell ou sudo, com timeout de oito segundos e saída limitada a 64 KiB por sondagem. A política estável exige Arch Linux upstream em host local; derivados, convidados e ambientes móveis não executam sondagens desta trilha. Nenhum atualizador, pacdiff em modo de aplicação ou transação de pacotes é iniciado.
+
+
+### Relatórios do sistema e configurações
+
+Os relatórios nativos usam somente sondagens de leitura com executáveis e argumentos em allowlist, timeout de 5 segundos e saída limitada a 6 KiB por comando. Não usam shell, `sudo` nem argumentos fornecidos pelo usuário. Comandos fora da lista são recusados. A inspeção de bootloader e keymap só é consultada quando o init detectado é systemd.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"sort"
 	"strings"
@@ -104,9 +105,19 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 		if kind == "style-undo" {
 			return nativeStyleUndoCatalog(root)
 		}
+		if kind == "style-file-undo" {
+			home, e := os.UserHomeDir()
+			if e != nil {
+				return catalogMsg{err: e}
+			}
+			return catalogMsg{buildStyleFileUndoCatalog(home, suite.Detect(context.Background()), os.ReadFile, hostStyleRunList), nil}
+		}
 		if kind == "recommended" {
 			c := buildRecommendedCatalog(hostRecommendedFacts())
 			return catalogMsg{c, nil}
+		}
+		if kind == "workspace" {
+			return catalogMsg{buildWorkspaceCatalog(suite.Detect(context.Background()), exec.LookPath), nil}
 		}
 		if kind == "labs" {
 			entries, e := hostLabs(root)
@@ -158,8 +169,20 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		if kind == "style-undo" && len(ids) == 1 && strings.HasPrefix(ids[0], "native:") {
 			return nativeStyleUndoPlan(root, ids[0])
 		}
+		if kind == "style-file-undo" {
+			home, e := os.UserHomeDir()
+			if e != nil {
+				return planMsg{err: e}
+			}
+			p, e := buildStyleFileUndoPlan(home, suite.Detect(context.Background()), ids, os.ReadFile, hostStyleRunList)
+			return planMsg{p, e}
+		}
 		if kind == "recommended" {
 			p, e := buildRecommendedPlan(hostRecommendedFacts(), ids)
+			return planMsg{p, e}
+		}
+		if kind == "workspace" {
+			p, e := buildWorkspacePlan(ids, suite.Detect(context.Background()), exec.LookPath)
 			return planMsg{p, e}
 		}
 		if kind == "labs" {
@@ -1043,7 +1066,7 @@ func (m moduleModel) comparePreset(name string) string {
 }
 
 func isUserApply(kind string) bool {
-	return kind == "styles" || kind == "style-undo" || kind == "style-file-undo" || kind == "darsh-launcher"
+	return kind == "styles" || kind == "style-undo" || kind == "darsh-launcher"
 }
 func applyUser(root, kind string, p modulePlan) tea.Cmd {
 	return func() tea.Msg {

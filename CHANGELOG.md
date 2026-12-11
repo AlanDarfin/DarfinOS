@@ -1,9 +1,32 @@
 ## Unreleased
 
+- `darfinos control status` and `control xfce-look` are now Go-native read-only reports/previews; no Python bridge for those dashboard routes.
+
+- Workspace tool catalog and plan are Go-native read-only builders from the local tool registry; no Python bridge for that view.
+
+- Native style previews now truncate at valid UTF-8 boundaries. Selective legacy restore catalogs expose only paths from the profile allowlist, and malformed/non-canonical file indices are rejected before planning.
+
+- Readable report formatting now truncates long values at valid UTF-8 boundaries, preserving the byte budget and avoiding malformed terminal text.
+
+- Native read-only `doctor`, `suite settings` and `performance list|plan` now dispatch before legacy backend discovery, so standalone Go installations no longer require the Python installer scripts for these commands.
+
+- Hardened native system/settings reports: fixed read-only command allowlist, 5-second timeout, 6 KiB output cap, and regression tests for rejected commands and truncation.
+- Report truncation now respects UTF-8 rune boundaries, preventing malformed text when the 6 KiB cap splits a multibyte character.
+
+- Portable preview in the native installer panel and the legacy style-undo catalog are now built in Go from local manifests/profiles; no Python bridge for those read-only views.
+
+- Dashboard routes for system overview and configuration now use the Go-native read-only builders, so `python3` is no longer required for those reports.
+
+- SonicDE/Kvantum now has a pure-Go read-only preview wired into the native styles catalog (`preview` status); transactional apply remains unhomologated. Native appearance scope is Arch/systemd.
+
+- Labs, auditoria de seleção, auditoria de uso, paleta por imagem e restauração seletiva de arquivos de tema são lidos/gerados em Go a partir do Bash local, sem bridge Python; todos os planos continuam somente leitura e exigem revisão.
+
 ### 1.0.0 release qualification
 
 - Started the 1.0.0 release-candidate line (`1.0.0-rcN`). Candidates remain prereleases; the existing 0.1.0 stable installer and pinned artifacts are unchanged.
 - DarfinOS 1.0 support is scoped to upstream Arch Linux only. Manual VM, graphical, physical-hardware and non-Arch platform homologation is kept in a separate beta track; it does not certify or promise support for CachyOS, Omarchy, Artix or Termux. The Arch automated test matrix remains the release gate.
+- Native Go catalogs for packages, services, Labs, recommendations, performance and theme recovery now enforce the same upstream-Arch-only stable policy; derivative and Termux integrations remain isolated in beta tracks.
+- Added `darfinos labs list` and `darfinos labs plan LAB...` as Go-native, Python-free, read-only CLI commands with shell completions.
 - Ported the maintenance report, recommendations catalog/plan and recovery preview to pure Go with injected readers and offline tests; `darfinos maintenance`, `usage` and `snapshot` expose read-only native reports without a Python bridge.
 - Added direct Go/Bubble Tea CLI commands for installation, status, maintenance, usage, snapshots, authenticated app updates and guarded Arch system upgrades. `update` and `upgrade` are intentionally separate.
 
@@ -31,7 +54,7 @@ DarfinOS is under continuous development. These notes describe changes implement
 - Merged portable profile schema v2 (per-distro targets, init/package manager, required packages, services, prerequisites) and the test adaptation.
 - New `internal/suite` complete read-only plan builder `PlanPortable` and CLI `darfinos native portable-plan PERFIL`: effective target selection, prerequisite checks, legible diff, profile revision and fixed native action IDs. Round-trip and nested duplicate-key rejection are tested.
 - Automated P4 Arch/systemd compatibility matrix covers eight presets and rejects distro-specific profiles on incompatible targets; manual VM acceptance remains pending.
-- Embedded Darsh terminal now filters raw and UTF-8 C1 controls while preserving split UTF-8 text and SGR colors. P3 transactional apply/review/recovery is implemented for the three native profiles; no privileged package installation is enabled.
+- Embedded Darsh terminal now filters raw and UTF-8 C1 controls while preserving split UTF-8 text and SGR colors. P3 transactional apply/review/recovery is implemented for the four native profiles; no privileged package installation is enabled.
 
 ## 0.1.1 in preparation · experimental sudo opt-in (December 2026)
 
@@ -136,3 +159,7 @@ DarfinOS is under continuous development. These notes describe changes implement
 The project started as a personal Arch Linux post-install customization collection, evolving into a modular installer and terminal interface. The design includes optional SonicDE and XLibre, maintenance utilities, gaming tools and integrations with independent open-source projects.
 
 [Documentation](docs/README.md) · [Testing](docs/TESTES.md) · [Download and release policy](docs/LANCAMENTO.md)
+
+- Adicionado o CLI nativo Go `darfinos services list|plan`, conclusões de shell, inspeção focada em um único serviço e bloqueios explícitos de somente leitura/Arch upstream. Nenhuma ação sobre serviços é executada.
+
+- Native Go maintenance inventory and non-executable review plan, fixed probes with timeouts/output caps, and explicit blocking outside upstream Arch Linux.

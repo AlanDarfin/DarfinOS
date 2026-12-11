@@ -38,7 +38,7 @@ func TestNavigation(t *testing.T) {
 	}
 }
 func TestNestedCompletions(t *testing.T) {
-	for _, want := range []string{"browsh", "update", "upgrade", "--apply", "portable-plan"} {
+	for _, want := range []string{"browsh", "update", "upgrade", "--apply", "portable-plan", "labs", "services", "list", "plan", "networkmanager", "maintenance", "report"} {
 		if !strings.Contains(bashCompletion, want) || !strings.Contains(fishCompletion, want) || !strings.Contains(zshCompletion, want) {
 			t.Fatalf("completion missing %q", want)
 		}
@@ -67,6 +67,30 @@ func TestNativeControlReadOnlyCommandsAllowed(t *testing.T) {
 	} {
 		if !legacyCLIAllowed(args) {
 			t.Fatalf("read-only control command rejected: %v", args)
+		}
+	}
+}
+
+func TestRootIndependentNativeCommands(t *testing.T) {
+	for _, args := range [][]string{
+		{"doctor"},
+		{"suite", "settings"},
+		{"performance", "list"},
+		{"performance", "plan", "gaming"},
+	} {
+		if !rootIndependentCommand(args) {
+			t.Fatalf("native command still requires legacy backend: %v", args)
+		}
+	}
+	for _, args := range [][]string{
+		{"install"},
+		{"update"},
+		{"labs", "list"},
+		{"suite", "desktop", "list"},
+		{"performance", "game", "--", "steam"},
+	} {
+		if rootIndependentCommand(args) {
+			t.Fatalf("legacy or unsupported command incorrectly bypasses backend discovery: %v", args)
 		}
 	}
 }

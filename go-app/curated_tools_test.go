@@ -9,7 +9,7 @@ import (
 )
 
 func TestPortableLegacyProfileHasNoExecutionPayload(t *testing.T) {
-	if len(suite.PortableIDs()) != 14 {
+	if len(suite.PortableIDs()) != 15 {
 		t.Fatal(suite.PortableIDs())
 	}
 	p, e := suite.Portable("full")

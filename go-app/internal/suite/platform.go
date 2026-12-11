@@ -36,8 +36,9 @@ func Detect(ctx context.Context) Platform {
  if p.Tools["pacman-conf"]&&!p.Mobile{q,cancel:=context.WithTimeout(ctx,3*time.Second);defer cancel();if raw,e:=command(q,32768,"pacman-conf","--repo-list");e==nil{p.Repositories=strings.Fields(string(raw))}}
  return p
 }
+func (p Platform) OfficialArchHost() bool { return p.ID == "arch" && !p.Guest && !p.Mobile }
 func (p Platform) HostEligible() error {
- if p.Guest||p.Mobile||(p.ID!="arch"&&p.ID!="cachyos"){return fmt.Errorf("perfil em desenvolvimento: somente host Arch/CachyOS; demais ambientes em diagnóstico")}
+ if !p.OfficialArchHost(){return fmt.Errorf("DarfinOS estável suporta somente Arch Linux upstream; outras distribuições permanecem em trilhas beta separadas")}
  if !p.Tools["pacman"]||len(p.Repositories)==0{return fmt.Errorf("pacman e repositórios locais não confirmados")}
  return nil
 }
@@ -47,7 +48,7 @@ func (p Platform) eligibleFor(id string) error {
  return p.actionDependencies(id)
 }
 func (p Platform) appearanceEligibleFor(id string) error {
- if p.Guest||p.Mobile||(p.ID!="arch"&&p.ID!="cachyos"){return fmt.Errorf("aparência nativa disponível somente em host Arch/CachyOS")}
+ if !p.OfficialArchHost(){return fmt.Errorf("aparência nativa disponível somente em Arch Linux upstream")}
  return p.actionDependencies(id)
 }
 func (p Platform) actionDependencies(id string) error {

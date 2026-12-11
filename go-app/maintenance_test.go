@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
 )
 
 func TestGoMaintenanceReportIsReadOnly(t *testing.T) {
@@ -129,5 +131,98 @@ func TestCombineMaintenanceSnapshotKeepsMaintenanceOnInvalidOptionalData(t *test
 	maintenance := `{"tools":{"pacman":true}}`
 	if got := combineMaintenanceSnapshot(maintenance, "not-json"); got != maintenance {
 		t.Fatalf("invalid optional snapshot data changed maintenance report: %s", got)
+	}
+}
+
+
+func TestMaintenanceReportBlocksNonOfficialArchWithoutProbing(t *testing.T) {
+	calls := 0
+	probe := func(string) (string, error) {
+		calls++
+		return "", nil
+	}
+	for _, p := range []suite.Platform{
+		{ID: "cachyos", Init: "systemd"},
+		{ID: "omarchy", Init: "systemd"},
+		{ID: "artix", Init: "openrc"},
+		{ID: "arch", Init: "systemd", Guest: true},
+		{ID: "arch", Init: "systemd", Mobile: true},
+	} {
+		report := maintenanceReportForPlatform(t.TempDir(), p, probe, func(string, ...string) (string, error) {
+			calls++
+			return "", nil
+		})
+		if report["blocked"] != true || report["distribution"] != p.ID {
+			t.Fatalf("unsupported host was not explicitly blocked: %+v", report)
+		}
+	}
+	if calls != 0 {
+		t.Fatalf("unsupported hosts triggered probes: %d", calls)
+	}
+}
+
+func TestMaintenanceReportAllowsOnlyOfficialArchHost(t *testing.T) {
+	calls := 0
+	report := maintenanceReportForPlatform(t.TempDir(), suite.Platform{ID: "arch", Init: "systemd"}, func(name string) (string, error) {
+		calls++
+		return "/usr/bin/" + name, nil
+	}, func(string, ...string) (string, error) {
+		calls++
+		return "", nil
+	})
+	if report["blocked"] != nil || calls == 0 {
+		t.Fatalf("official Arch host should receive a live inventory: %+v calls=%d", report, calls)
+	}
+}
+
+func TestMaintenanceProbeRejectsUnknownCommandsAndArguments(t *testing.T) {
+	for _, tc := range []struct{name string; args []string}{
+		{"sh", []string{"-c", "touch /tmp/should-not-exist"}},
+		{"systemctl", []string{"start", "sshd"}},
+		{"pacdiff", []string{"--output", "--apply"}},
+		{"findmnt", []string{"--target", "/"}},
+	} {
+		if _, err := runMaintenanceProbe(tc.name, tc.args...); err == nil {
+			t.Fatalf("unsafe probe accepted: %s %v", tc.name, tc.args)
+		}
+	}
+}
+
+func TestCappedBufferKeepsOutputBounded(t *testing.T) {
+	var b cappedBuffer
+	b.limit = 5
+	n, err := b.Write([]byte("abcdefgh"))
+	if err != nil || n != 8 || b.String() != "abcde" {
+		t.Fatalf("unexpected capped output: n=%d err=%v value=%q", n, err, b.String())
+	}
+}
+
+
+func TestMaintenanceReviewNeverEnablesExecution(t *testing.T) {
+	report := `{"distribution":"arch","tools":{"topgrade":true,"arch-update":false,"arch-update-tray":true},"config_review":{"pending":[]},"user_timers":{"arch_update_detected":false},"snapshots":{"root_filesystem":"btrfs","snapper_root_config_detected":true,"automatic_snapshot":false}}`
+	plan := buildMaintenanceReview(report)
+	if plan["executable"] != false || plan["denied"] == "" {
+		t.Fatalf("maintenance review must remain non-executable: %+v", plan)
+	}
+	checks := object(plan["checks"])
+	if checks["topgrade_available"] != true || checks["arch_update_available"] != false {
+		t.Fatalf("tool inventory lost: %+v", checks)
+	}
+	if _, ok := checks["pending_config_review"].([]any); !ok {
+		t.Fatalf("empty review list must remain distinct from unknown: %#v", checks["pending_config_review"])
+	}
+	if checks["root_filesystem"] != "btrfs" || checks["snapper_root_config_detected"] != true || checks["automatic_snapshot"] != false {
+		t.Fatalf("snapshot evidence was not preserved without claiming automation: %+v", checks)
+	}
+}
+
+func TestMaintenanceReviewPreservesUnsupportedHostBlock(t *testing.T) {
+	report := `{"blocked":true,"distribution":"cachyos","scope":"Arch upstream only"}`
+	plan := buildMaintenanceReview(report)
+	if plan["executable"] != false || plan["distribution"] != "cachyos" || plan["denied"] != "Arch upstream only" {
+		t.Fatalf("host policy was not preserved: %+v", plan)
+	}
+	if len(object(plan["checks"])) != 0 {
+		t.Fatalf("blocked host must not receive checks: %+v", plan)
 	}
 }

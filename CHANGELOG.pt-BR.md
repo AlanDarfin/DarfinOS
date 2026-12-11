@@ -1,9 +1,32 @@
 ## Não lançado
 
+- `darfinos control status` e `control xfce-look` agora são relatório/prévia nativos em Go, somente leitura; sem bridge Python nessas rotas do dashboard.
+
+- Catálogo e plano das ferramentas do Workspace agora são builders Go somente leitura a partir do registro local; sem bridge Python nessa consulta.
+
+- As prévias nativas de aparência agora truncam em limites UTF-8 válidos. Catálogos de restauração legada exibem somente caminhos da allowlist do perfil, e índices de arquivo malformados/não canônicos são recusados antes do planejamento.
+
+- A formatação dos relatórios agora trunca valores longos em limites UTF-8 válidos, preservando o limite de bytes e evitando texto corrompido no terminal.
+
+- Os comandos nativos somente leitura `doctor`, `suite settings` e `performance list|plan` agora são despachados antes da descoberta do backend legado; instalações Go independentes não precisam dos scripts Python do instalador para essas consultas.
+
+- Endurecidos os relatórios nativos de sistema/configuração: allowlist de comandos somente leitura, timeout de 5 segundos, limite de saída de 6 KiB e testes de regressão para comandos recusados e truncamento.
+- O truncamento dos relatórios agora respeita os limites dos caracteres UTF-8, evitando texto inválido quando o teto de 6 KiB corta um caractere multibyte.
+
+- Prévia de perfis portáteis no painel nativo e catálogo legado de desfazer de temas agora são construídos em Go a partir de manifests/perfil locais; sem bridge Python nessas consultas.
+
+- Rotas do dashboard para visão geral e configuração agora usam os builders Go somente leitura; `python3` não é mais necessário nesses relatórios.
+
+- SonicDE/Kvantum agora tem prévia somente leitura em Go puro ligada ao catálogo nativo de aparência (`preview`); aplicação transacional segue não homologada. Escopo de aparência nativa: Arch/systemd.
+
+- Labs, auditoria de seleção, auditoria de uso, paleta por imagem e restauração seletiva de arquivos de tema são lidos/gerados em Go a partir do Bash local, sem bridge Python; todos os planos continuam somente leitura e exigem revisão.
+
 ### Homologação da versão 1.0.0
 
 - Iniciada a linha de candidatos `1.0.0-rcN`. Os candidatos permanecem como pré-lançamentos; a release estável 0.1.0 e seus artefatos fixados não foram alterados.
 - O suporte da versão 1.0 fica limitado ao Arch Linux original. Homologação manual em VM, testes gráficos, hardware físico e plataformas não-Arch permanecem em uma trilha beta separada; isso não certifica nem promete suporte a CachyOS, Omarchy, Artix ou Termux. A matriz automatizada do núcleo Arch continua sendo o gate da release.
+- Catálogos nativos Go de pacotes, serviços, Labs, recomendações, desempenho e recuperação de temas agora aplicam a mesma política exclusiva do Arch original; derivados e Termux permanecem isolados nas trilhas beta.
+- Adicionados `darfinos labs list` e `darfinos labs plan LAB...` como comandos CLI nativos em Go, sem bridge Python, somente leitura e com autocompletar.
 - Relatório de manutenção, catálogo/plano de recomendações e prévia de recuperação portados para Go puro, com leitores injetados e testes offline; `darfinos maintenance`, `usage` e `snapshot` expõem relatórios nativos somente leitura, sem bridge Python.
 - Adicionados comandos diretos na CLI Go/Bubble Tea para instalação, status, manutenção, uso, snapshots, atualização autenticada do app e upgrade protegido do Arch. `update` e `upgrade` têm funções distintas.
 
@@ -30,7 +53,7 @@ O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verific�
 - Schema v2 de perfis portáteis com alvos por distribuição, gerenciador de pacotes, init, pacotes necessários, dependências, serviços, desktop, arquivos gerenciados e preferências.
 - `darfinos native portable-plan PERFIL` gera prévia somente leitura com distribuição efetiva, pré-requisitos, diff, revisão e IDs de ações nativas. O plano nunca autoriza execução.
 - Importação JSON rejeita campos desconhecidos/ausentes, valores nulos, adulteração e chaves duplicadas inclusive dentro dos alvos de distribuição.
-- Aplicação e reversão transacionais disponíveis apenas para os três perfis nativos revisados; onze perfis legados continuam somente prévia. Instalação privilegiada de pacotes não é habilitada.
+- Aplicação e reversão transacionais disponíveis apenas para os quatro perfis nativos revisados; onze perfis legados continuam somente prévia. Instalação privilegiada de pacotes não é habilitada.
 - Matriz automatizada P4 cobre minimal/desktop/i3/retro/workstation/gaming/full/safe em Arch/systemd. Homologação manual em VM permanece pendente.
 - Terminal embutido do Darsh filtra controles OSC/DCS/CSI e C1, preservando cores SGR e texto UTF-8 fragmentado.
 
@@ -162,3 +185,7 @@ O projeto segue desenvolvimento contínuo. Esta lista destaca mudanças verific�
 - Consolidação prevista das verificações de CI.
 
 Histórico anterior: [commits](https://github.com/AlanDarfin/DarfinOS/commits/main) · [releases](https://github.com/AlanDarfin/DarfinOS/releases)
+
+- Added the native Go `darfinos services list|plan` CLI, shell completions, focused single-service inspection, and explicit read-only/Arch-upstream guards. No service action is executed.
+
+- CLI nativo de manutenção em Go com inventário/revisão não executável, sondagens fixas com timeout e limite de saída, e bloqueio explícito fora do Arch Linux upstream.

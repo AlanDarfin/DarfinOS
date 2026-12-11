@@ -151,3 +151,21 @@ func TestPortableFileAndLocalReview(t *testing.T) {
 		t.Fatal("invalid review")
 	}
 }
+
+func TestWorkstationPortableProfileIsNativeAndDeclarative(t *testing.T) {
+	profile, err := Portable(WorkstationProfileID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(PortableIDs()) != 15 || profile.Desktop != "windowmaker" || len(profile.Targets) != 2 ||
+		len(profile.Files) != 1 || profile.Files[0] != "GNUstep/Library/WindowMaker/Styles/DarfinOS-1995.style" ||
+		len(profile.Actions) != 1 || profile.Actions[0] != WorkstationActionID {
+		t.Fatalf("unexpected portable Workstation profile: %+v", profile)
+	}
+	encoded, err := EncodePortable(profile)
+	if err != nil { t.Fatal(err) }
+	decoded, err := DecodePortable(encoded)
+	if err != nil || decoded.Profile != WorkstationProfileID { t.Fatalf("round trip: %+v %v", decoded, err) }
+	plan, err := PlanPortable(profile, Platform{ID:"arch", Init:"systemd", Tools:map[string]bool{"pacman":true,"wmaker":true}})
+	if err != nil || !plan.PrerequisitesMet || plan.Executable { t.Fatalf("portable plan must remain read-only: %+v %v", plan, err) }
+}

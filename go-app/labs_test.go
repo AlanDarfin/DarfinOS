@@ -2,6 +2,7 @@ package main
 
 import (
 	"strings"
+	"errors"
 	"testing"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
@@ -63,10 +64,12 @@ func TestGoLabsCatalogAndPlan(t *testing.T) {
 	if !strings.Contains(plan.Warnings["lab_nscde"], "https://") {
 		t.Fatalf("warning missing URL: %+v", plan.Warnings)
 	}
-	// Termux and guest must block Labs without executing anything.
-	blocked := buildLabsCatalog(entries, suite.Platform{ID: "termux"})
-	if blocked.Steps[0].Blocked == "" {
-		t.Fatal("termux labs not blocked")
+	// Stable Labs are exclusive to upstream Arch Linux.
+	for _, platform := range []suite.Platform{{ID: "termux", Mobile: true}, {ID: "cachyos"}, {ID: "omarchy"}, {ID: "artix"}, {ID: "fedora"}} {
+		blocked := buildLabsCatalog(entries, platform)
+		if blocked.Steps[0].Blocked == "" {
+			t.Fatalf("non-Arch Labs not blocked: %+v", platform)
+		}
 	}
 }
 
@@ -97,5 +100,27 @@ func TestGoLabsRejectsUnsafeCatalog(t *testing.T) {
 	}
 	if _, err := buildLabsPlan(entries, []string{"unknown"}, p); err == nil {
 		t.Fatal("unknown accepted")
+	}
+}
+
+
+func TestLabsCLICommandIsNativeAndReadOnly(t *testing.T) {
+	load := func(string) ([]labsEntry, error) { return parseLabs(labsFixture) }
+	listed, err := labsCommand(t.TempDir(), []string{"list"}, suite.Platform{ID: "arch"}, load)
+	if err != nil { t.Fatal(err) }
+	catalog, ok := listed.(moduleCatalog)
+	if !ok || len(catalog.Steps) != 3 { t.Fatalf("catalog: %#v", listed) }
+	planned, err := labsCommand(t.TempDir(), []string{"plan", "i3"}, suite.Platform{ID: "arch"}, load)
+	if err != nil { t.Fatal(err) }
+	plan, ok := planned.(modulePlan)
+	if !ok || plan.Token == "" || plan.Denied == "" { t.Fatalf("plan: %#v", planned) }
+	if _, err := labsCommand(t.TempDir(), []string{"plan", "i3"}, suite.Platform{ID: "cachyos"}, load); err == nil {
+		t.Fatal("non-Arch stable Labs plan accepted")
+	}
+	if _, err := labsCommand(t.TempDir(), []string{"unknown"}, suite.Platform{ID: "arch"}, load); err == nil {
+		t.Fatal("unknown command accepted")
+	}
+	if _, err := labsCommand(t.TempDir(), []string{"list"}, suite.Platform{ID: "arch"}, func(string) ([]labsEntry, error) { return nil, errors.New("missing") }); err == nil {
+		t.Fatal("missing source swallowed")
 	}
 }

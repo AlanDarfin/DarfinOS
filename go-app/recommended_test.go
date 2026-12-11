@@ -80,3 +80,13 @@ func TestGoRecommendedFactsReadersAreInjectable(t *testing.T) {
 		t.Fatalf("facts: %+v", facts)
 	}
 }
+
+
+func TestStableRecommendationsAreArchOnly(t *testing.T) {
+	for _, dist := range []string{"cachyos", "omarchy", "artix", "fedora", "ubuntu"} {
+		c := buildRecommendedCatalog(recommendedFacts{Dist: dist, Init: "systemd", Arch: "x86_64"})
+		if len(c.Steps) != 1 || c.Steps[0].ID != "host-policy" || c.Steps[0].Blocked == "" {
+			t.Fatalf("non-Arch policy boundary missing for %s: %+v", dist, c.Steps)
+		}
+	}
+}

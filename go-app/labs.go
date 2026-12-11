@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
+	"errors"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -70,11 +72,8 @@ func labsBlocked(e labsEntry, p suite.Platform) string {
 	if e.Step == "" {
 		return "Guia de referência; não possui instalador."
 	}
-	if p.Guest || p.ID == "termux" {
-		return "Termux/PRoot: Labs gráficos e AUR não homologados."
-	}
-	if p.ID != "arch" && p.ID != "cachyos" && p.ID != "omarchy" && p.ID != "artix" {
-		return "Distribuição não homologada para Labs."
+	if !p.OfficialArchHost() {
+		return "Labs estáveis disponíveis somente no Arch Linux upstream; outras distribuições permanecem em trilhas beta separadas."
 	}
 	return ""
 }
@@ -133,4 +132,45 @@ func hostLabs(root string) ([]labsEntry, error) {
 		return nil, err
 	}
 	return parseLabs(string(raw))
+}
+
+func labsCommand(root string, args []string, p suite.Platform, load func(string) ([]labsEntry, error)) (any, error) {
+	if len(args) == 0 {
+		return nil, errors.New("uso: darfinos labs list | plan LAB...")
+	}
+	entries, err := load(root)
+	if err != nil {
+		return nil, fmt.Errorf("catálogo Labs: %w", err)
+	}
+	switch args[0] {
+	case "list":
+		if len(args) != 1 {
+			return nil, errors.New("uso: darfinos labs list")
+		}
+		return buildLabsCatalog(entries, p), nil
+	case "plan":
+		if len(args) < 2 {
+			return nil, errors.New("uso: darfinos labs plan LAB...")
+		}
+		return buildLabsPlan(entries, args[1:], p)
+	default:
+		return nil, errors.New("uso: darfinos labs list | plan LAB...")
+	}
+}
+
+func labsCLI(root string, args []string) int {
+	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
+		fmt.Println("darfinos labs list | darfinos labs plan LAB...\n\nCatálogo e planos Go somente leitura. Execução de Labs continua no fluxo legado revisado.")
+		return 0
+	}
+	value, err := labsCommand(root, args, suite.Detect(context.Background()), hostLabs)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(value); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return 0
 }

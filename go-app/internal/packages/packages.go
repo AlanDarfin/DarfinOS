@@ -68,7 +68,7 @@ func validID(s string)bool{r,n,ok:=strings.Cut(s,"/");return ok&&token.MatchStri
 func hash(v any)string{b,_:=json.Marshal(v);h:=sha256.Sum256(b);return hex.EncodeToString(h[:])}
 func lockExists(db string)(bool,error){if !filepath.IsAbs(db){return false,fmt.Errorf("DBPath inválido")};_,e:=os.Lstat(filepath.Join(db,"db.lck"));if errors.Is(e,os.ErrNotExist){return false,nil};return e==nil,e}
 func eligible(p suite.Platform)error{
- if p.Mobile||p.Guest||!(p.ID=="arch"||p.ID=="cachyos"){return fmt.Errorf("prévia disponível apenas no host Arch/CachyOS; demais ambientes em diagnóstico")}
+ if !p.OfficialArchHost(){return fmt.Errorf("prévia disponível apenas no Arch Linux upstream; demais distribuições permanecem em trilhas beta separadas")}
  if !p.Tools["pacman"]||!p.Tools["pacman-conf"]||len(p.Repositories)==0{return fmt.Errorf("pacman, pacman-conf ou repositórios não confirmados")}
  return nil
 }

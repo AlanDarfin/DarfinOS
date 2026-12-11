@@ -15,6 +15,8 @@ The Go + Bubble Tea application exposes a command-oriented interface. Run `darfi
 | `darfinos update` | Update the DarfinOS application through its authenticated updater. |
 | `darfinos upgrade` | Preview a full Arch system package upgrade. |
 
+Os comandos nativos e somente leitura `doctor`, `suite settings` e `performance list|plan` são despachados antes da descoberta do backend legado. Eles podem ser usados em uma instalação Go independente, sem exigir os scripts Python do instalador. As rotas que ainda dependem de Python/Bash continuam verificando seus arquivos explicitamente.
+
 ## App update vs. system upgrade
 
 These commands intentionally do different jobs.
@@ -63,6 +65,20 @@ darfinos native platform
 darfinos native portable-list
 darfinos native portable-plan i3-compacto
 darfinos native history
+
+# Native inventories and review plans
+
+```bash
+# Read-only catalog of the 29 declared Labs
+darfinos labs list
+darfinos labs plan i3
+
+# Read-only service inventory and a focused review plan
+darfinos services list
+darfinos services plan networkmanager
+```
+
+Both command groups are implemented in Go and do not start the Python backend. Labs are parsed from the local installer script as data; the script is never executed by the catalog command. Service inspection uses fixed read-only probes. The service plan may show fixed start/stop commands as reference only: it does not execute them, and there is no service mutation path in this CLI yet. The stable native scope is upstream Arch Linux only; derivatives and mobile environments remain isolated in beta tracks.
 
 # Performance profiles
 darfinos performance list

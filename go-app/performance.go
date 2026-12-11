@@ -29,11 +29,11 @@ var nativePerformanceProfiles = []performanceProfile{
 
 func buildPerformanceCatalog(p suite.Platform, installed, available map[string]bool) moduleCatalog {
 	c := moduleCatalog{Schema: 1, Distribution: p.ID, Note: "Perfis nativos em Go. Catálogo e planos são somente leitura; não alteram governador, serviços, kernel ou sysctl."}
-	supported := !p.Guest && !p.Mobile && (p.ID == "arch" || p.ID == "cachyos")
+	supported := p.OfficialArchHost()
 	for _, profile := range nativePerformanceProfiles {
 		blocked := ""
 		if !supported {
-			blocked = "Prévia nativa de pacotes disponível somente em host Arch/CachyOS; este ambiente permanece em diagnóstico."
+			blocked = "Prévia nativa disponível somente no Arch Linux upstream; este ambiente permanece em diagnóstico."
 		}
 		present := 0
 		for _, name := range profile.packages {
@@ -80,7 +80,7 @@ func nativePerformanceCatalog() catalogMsg {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	p := suite.Detect(ctx)
-	if p.Guest || p.Mobile || (p.ID != "arch" && p.ID != "cachyos") {
+	if !p.OfficialArchHost() {
 		return catalogMsg{catalog: buildPerformanceCatalog(p, nil, nil)}
 	}
 	availableEntries, installedVersions, err := packages.New().Lookup(ctx, performancePackageNames())

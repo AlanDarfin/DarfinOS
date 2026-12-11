@@ -43,6 +43,6 @@ func TestRejectDriftAndSymlink(t *testing.T){
  if _,e=s.Plan(ctx,ProfileID);e==nil{t.Fatal("symlink accepted")}
 }
 func TestPolicy(t *testing.T){
- s:=fixture(t);p:=s.Detect(context.Background());for _,id:=range []string{"omarchy","artix","termux","ubuntu"}{q:=p;q.ID=id;if q.Eligible()==nil{t.Fatal(id)}}
+ s:=fixture(t);p:=s.Detect(context.Background());for _,id:=range []string{"cachyos","omarchy","artix","termux","ubuntu"}{q:=p;q.ID=id;if q.Eligible()==nil{t.Fatal(id)}}
  p.Guest=true;if p.Eligible()==nil{t.Fatal("guest allowed")}
 }

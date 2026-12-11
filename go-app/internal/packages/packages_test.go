@@ -41,7 +41,7 @@ func TestDriftAndUnsupported(t *testing.T){
  s:=fixture(t);base:=s.Query;count:=0
  s.Query=func(ctx context.Context,n string,a ...string)(Output,error){if n=="pacman"&&a[0]=="-Q"{count++;if count>1{return Output{Stdout:"base 2-1\nold 1-1\n"},nil}};return base(ctx,n,a...)}
  if _,e:=s.Preview(context.Background(),Install,[]string{"extra/demo"});e==nil{t.Fatal("drift accepted")}
- s=fixture(t);s.Detect=func(context.Context)suite.Platform{return suite.Platform{ID:"artix"}};if _,e:=s.Search(context.Background(),Install,"");e==nil{t.Fatal("unsupported")}
+ for _, id := range []string{"artix", "cachyos", "omarchy", "fedora"} { s=fixture(t); s.Detect=func(context.Context)suite.Platform{return suite.Platform{ID:id}}; if _,e:=s.Search(context.Background(),Install,"");e==nil{t.Fatalf("unsupported distro accepted: %s",id)} }
 }
 func TestFailedResolution(t *testing.T){s:=fixture(t);base:=s.Query;s.Query=func(ctx context.Context,n string,a ...string)(Output,error){if n=="pacman"&&a[0]=="-Su"{return Output{Stderr:"conflict"},errors.New("exit 1")};return base(ctx,n,a...)};if _,e:=s.Preview(context.Background(),Install,[]string{"extra/demo"});e==nil{t.Fatal("failure swallowed")}}
 

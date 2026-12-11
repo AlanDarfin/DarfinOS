@@ -114,6 +114,15 @@ type result struct {
 }
 type exited struct{ err error }
 
+func jsonReport(value any) {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
+	fmt.Println(string(raw))
+}
+
 func safeText(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r == '\n' || r == '\t' || !unicode.IsControl(r) {
@@ -565,11 +574,37 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.reportTitle = r.title
 			m.offset = 0
 			m.output = "Consultando..."
+			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "xfce-look" {
+				text, err := hostXfcePreview()
+				if err != nil {
+					return m, func() tea.Msg { return result{safeText(err.Error()), err} }
+				}
+				return m, func() tea.Msg { return result{text, nil} }
+			}
+			if r.file == "darfinos_control.py" && len(r.args) > 0 && (r.args[0] == "status" || r.args[0] == "--json") {
+				home, _ := os.UserHomeDir()
+				return m, func() tea.Msg {
+					raw, _ := json.Marshal(buildControlStatus(home, exec.LookPath, hostReportRunner))
+					return result{formatReport(route{args: []string{"status"}}, string(raw)), nil}
+				}
+			}
 			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "maintenance" {
 				return m, func() tea.Msg { return result{formatReport(r, maintenanceReportJSON()), nil} }
 			}
 			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "usage" {
 				return m, func() tea.Msg { return result{formatReport(r, usageJSON()), nil} }
+			}
+			if r.file == "darfinos_suite.py" && len(r.args) == 1 {
+				switch r.args[0] {
+				case "doctor":
+					return m, func() tea.Msg {
+						return result{formatReport(r, suiteReportJSON(buildSystemReport(suite.Detect(context.Background()), hostReportRunner))), nil}
+					}
+				case "settings":
+					return m, func() tea.Msg {
+						return result{formatReport(r, suiteReportJSON(buildSettingsReport(suite.Detect(context.Background()), hostReportRunner))), nil}
+					}
+				}
 			}
 			return m, query(m.root, r)
 		}
@@ -699,9 +734,20 @@ func (m model) rawView() string {
 	return b.String()
 }
 
+func rootIndependentCommand(args []string) bool {
+	if len(args) == 1 && args[0] == "doctor" {
+		return true
+	}
+	if len(args) == 2 && args[0] == "suite" && args[1] == "settings" {
+		return true
+	}
+	return len(args) > 1 && args[0] == "performance" &&
+		(args[1] == "list" || args[1] == "plan")
+}
+
 func run(args []string) int {
 	if len(args) > 0 && (args[0] == "--help" || args[0] == "help") {
-		fmt.Println("darfinos [install|doctor|status|maintenance|usage|snapshot|suite|indie|control|recommended|performance|ui|update|upgrade|completion|integrate|darsh|workspace|obsidian|native|packages|tui] [argumentos]\ninstall abre o instalador Go/Bubble Tea; update atualiza somente o app; upgrade planeja a atualização do Arch. Use darfinos <comando> --help para detalhes.\nSem argumentos: abre o dashboard Bubble Tea.")
+		fmt.Println("darfinos [install|doctor|status|maintenance|usage|snapshot|suite|indie|control|recommended|performance|services|ui|update|upgrade|completion|integrate|darsh|workspace|obsidian|native|packages|labs|tui] [argumentos]\ninstall abre o instalador Go/Bubble Tea; update atualiza somente o app; upgrade planeja a atualização do Arch. Use darfinos <comando> --help para detalhes.\nSem argumentos: abre o dashboard Bubble Tea.")
 		return 0
 	}
 	if os.Geteuid() == 0 {
@@ -711,9 +757,8 @@ func run(args []string) int {
 	if len(args) > 0 && args[0] == "upgrade" {
 		return upgradeCLI(args[1:])
 	}
-	if len(args) == 1 && args[0] == "maintenance" {
-		fmt.Println(maintenanceReportJSON())
-		return 0
+	if len(args) > 0 && args[0] == "maintenance" {
+		return maintenanceCLI(args[1:])
 	}
 	if len(args) == 1 && args[0] == "usage" {
 		fmt.Println(usageJSON())
@@ -726,11 +771,28 @@ func run(args []string) int {
 	if len(args) > 0 && args[0] == "completion" {
 		return completionCLI(args[1:])
 	}
+	// These read-only/native commands do not need the legacy Python backend.
+	// Keep them usable from a standalone Go installation.
+	if rootIndependentCommand(args) {
+		switch args[0] {
+		case "doctor":
+			jsonReport(buildSystemReport(suite.Detect(context.Background()), hostReportRunner))
+			return 0
+		case "suite":
+			jsonReport(buildSettingsReport(suite.Detect(context.Background()), hostReportRunner))
+			return 0
+		case "performance":
+			return performanceCLI(args[1:])
+		}
+	}
 	if len(args) > 0 && args[0] == "ui" {
 		return uiCLI(args[1:])
 	}
 	if len(args) > 0 && args[0] == "packages" {
 		return packagesCLI(args[1:])
+	}
+	if len(args) > 0 && args[0] == "services" {
+		return servicesCLI(args[1:])
 	}
 	if len(args) > 0 && args[0] == "workspace" {
 		return workspaceCLI(args[1:])
@@ -753,6 +815,9 @@ func run(args []string) int {
 		}
 		return updateCLI(root, args[1:])
 	}
+	if len(args) > 0 && args[0] == "labs" {
+		return labsCLI(root, args[1:])
+	}
 	if _, err = exec.LookPath("python3"); err != nil {
 		fmt.Fprintln(os.Stderr, "Python 3 é necessário para o backend.")
 		return 1
@@ -773,9 +838,6 @@ func run(args []string) int {
 			return 1
 		}
 		return 0
-	}
-	if len(args) > 1 && args[0] == "performance" && (args[1] == "list" || args[1] == "plan") {
-		return performanceCLI(args[1:])
 	}
 	if len(args) > 0 {
 		if !legacyCLIAllowed(args) {
@@ -827,6 +889,20 @@ func run(args []string) int {
 		}
 		if args[0] == "control" && len(args) == 2 && args[1] == "snapshot" {
 			fmt.Println(snapshotStatusJSON())
+			return 0
+		}
+		if args[0] == "control" && len(args) >= 2 && args[1] == "status" {
+			home, _ := os.UserHomeDir()
+			jsonReport(buildControlStatus(home, exec.LookPath, hostReportRunner))
+			return 0
+		}
+		if args[0] == "control" && len(args) == 2 && args[1] == "xfce-look" {
+			text, err := hostXfcePreview()
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "DarfinOS:", err)
+				return 2
+			}
+			fmt.Println(text)
 			return 0
 		}
 		if args[0] == "control" && len(args) == 2 && args[1] == "usage" {

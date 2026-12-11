@@ -1,5 +1,5 @@
 package main
-import ("testing";"strings";tea "github.com/charmbracelet/bubbletea")
+import ("testing";"strings";"unicode/utf8";tea "github.com/charmbracelet/bubbletea")
 func TestReadableTermuxOverview(t *testing.T){
  raw:=`{"environment":{"distribution":"termux","init":"android","arch":"aarch64","guest":false},"checks":{"kernel":"6.6.118\n","disk":"Filesystem Size Used Avail Use% Mounted on\n/dev/block/dm-64 222G 108G 113G 49% /data/user/0\n","memory":"total used free shared buff/cache available\nMem: 7.5Gi 4.2Gi 301Mi 20Mi 3.2Gi 3.3Gi\nSwap: 8.0Gi 1.7Gi 6.3Gi\n"}}`
  s:=formatReport(route{args:[]string{"doctor"}},raw)
@@ -19,4 +19,18 @@ func TestReportHeading(t *testing.T){
  m:=model{width:50,height:15,viewing:true,reportTitle:"Diagnóstico",output:"SISTEMA"}
  if !strings.Contains(m.View(),"Diagnóstico"){t.Fatal(m.View())}
  next,_:=m.Update(tea.KeyMsg{Type:tea.KeyEsc});if next.(model).viewing{t.Fatal("cannot return")}
+}
+
+func TestTrimReportPreservesUTF8Boundary(t *testing.T) {
+	value := strings.Repeat("a", 1199) + "ç" + "fim"
+	got := trimReport(value)
+	if !strings.HasSuffix(got, "…") {
+		t.Fatalf("expected truncation marker, got suffix %q", got[len(got)-min(8, len(got)):])
+	}
+	if !utf8.ValidString(got) {
+		t.Fatal("trimReport returned malformed UTF-8")
+	}
+	if len(got) > 1203 {
+		t.Fatalf("trimmed report exceeds byte budget with marker: %d", len(got))
+	}
 }
