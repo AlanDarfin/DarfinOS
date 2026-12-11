@@ -29,6 +29,8 @@ The existing `release-candidate.yml` workflow supports manual packaging for revi
 
 ## Stability policy
 
-The 1.0 stable support scope is upstream Arch Linux only. Its release gate is the automated Python/Bash suite, Go tests, package/checksum verification and the Arch CI smoke on the exact release commit. Manual VM, graphical, physical-hardware and non-Arch platform homologation is a separate **beta** track; it is optional for the Arch core release and must never be presented as completed unless evidence is recorded. High-impact modules remain experimental and opt-in regardless of the release status.
+The 1.0 stable support scope is upstream Arch Linux only. Its release gate is the automated Python/Bash suite, Go tests, package/checksum verification and the Arch CI smoke on the exact release commit. Manual VM, graphical, physical-hardware, recovery and non-Arch/Termux homologation is a separate **beta** track; it is optional for the Arch core release and must never be presented as completed unless evidence is recorded. High-impact modules remain experimental and opt-in regardless of the release status.
+
+**The 1.0 stable release is not ready yet.** The independent Ed25519 stable update key and trusted public-key provisioning are not available. A stable manifest/package must be signed and verified, the versioned `install-suite.sh` must receive a separately reviewed update from its current v0.1.0 pin, and the rollback/update path must be checked before publishing a non-prerelease 1.0.0. Until that gate is satisfied, only `1.0.0-rcN` prereleases are valid.
 
 [Downloads](https://darfinos.vercel.app/downloads/) · [Security](SEGURANCA.md) · [Documentation index](README.md)
