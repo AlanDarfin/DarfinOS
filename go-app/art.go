@@ -72,5 +72,9 @@ func loadArt(root string)tea.Cmd{return func()tea.Msg{
  small+=strings.Repeat("\n",4-len(strings.Split(small,"\n")))
  return artMsg{text:large,small:small,chafa:used}
 }}
-func(m model)showArt()bool{return !m.viewing&&m.width>=72&&m.height>=18&&m.prefs.Art!="off"&&m.prefs.Theme!="mono"&&m.art!=""}
-func(m model)showSmallArt()bool{return m.grouped&&m.section==-1&&!m.viewing&&!m.showArt()&&m.width>=44&&m.height>=18&&m.prefs.Art!="off"&&m.prefs.Theme!="mono"&&m.smallArt!=""}
+func(m model)showArt()bool{return !m.mobile&&!m.viewing&&m.width>=72&&m.height>=18&&m.prefs.Art!="off"&&m.prefs.Theme!="mono"&&m.art!=""}
+func(m model)showSmallArt()bool{
+ if !m.grouped||m.section!=-1||m.viewing||m.prefs.Art=="off"||m.prefs.Theme=="mono"||m.smallArt=="" { return false }
+ if m.mobile { return m.width>=32&&m.height>=12 }
+ return !m.showArt()&&m.width>=44&&m.height>=18
+}

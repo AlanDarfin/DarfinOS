@@ -199,7 +199,7 @@ func (m model) Init() tea.Cmd {
 }
 func (m model) pageSize() int {
 	n := m.height - 6
-	if m.prefs.compact(m.width, m.height) {
+	if m.mobile || m.prefs.compact(m.width, m.height) {
 		n = m.height - 4
 	}
 	if m.showSmallArt() {
@@ -305,7 +305,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.MouseButtonLeft:
 			if v.Action == tea.MouseActionPress && !m.viewing {
 				start := 3
-				if m.prefs.compact(m.width, m.height) {
+				if m.mobile || m.prefs.compact(m.width, m.height) {
 					start = 1
 				}
 				if m.showSmallArt() {
@@ -672,7 +672,7 @@ func (m model) rawView() string {
 	if m.height < 4 {
 		return b.String() + fit("Amplie o terminal · q sair", w)
 	}
-	compact := m.prefs.compact(m.width, m.height)
+	compact := m.mobile || m.prefs.compact(m.width, m.height)
 	if !compact {
 		subtitle := "Seu Arch, minhas regras."
 		if m.grouped && m.section >= 0 {
@@ -726,6 +726,10 @@ func (m model) rawView() string {
 	}
 	if w < 42 && !m.viewing {
 		footer = "↑↓ Enter / ? Esc T B A Q"
+	}
+	if m.mobile && !m.viewing {
+		// Keep Termux hints focused on navigation; Android keyboards and extra-keys consume space.
+		footer = "↑↓ mover · Enter abrir · / busca · ? ajuda · Esc voltar"
 	}
 	if m.section == -2 && !m.viewing {
 		footer = "Digite para buscar · Enter abrir · Esc voltar"

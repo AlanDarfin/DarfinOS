@@ -6,6 +6,8 @@ The DarfinOS 1.0 core targets upstream Arch Linux x86_64 with pacman and systemd
 
 Never run high-impact display-server, boot or package experiments on a primary machine. Use a disposable VM with a tested snapshot and a regular user account.
 
+**Optional beta kit:** run `bash scripts/vm_homologation.sh` from the checkout as a regular user. It refuses root, asks for explicit disposable-VM confirmation, keeps Go tests offline, never invokes sudo or installs packages, records each check in `homologation-results/` (git-ignored), and exits nonzero if a check fails. It is an evidence helper, not proof that the manual checklist has passed.
+
 ## 1. Prepare a clean Arch VM
 
 - [ ] Install current upstream Arch Linux in a disposable VM with snapshots enabled.

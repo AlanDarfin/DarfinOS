@@ -24,7 +24,7 @@
 
 ## DarfinOS Suite (Go)
 
-O novo aplicativo permanente usa Go + Bubble Tea e o backend Python/Bash existente. Oferece módulos pesquisáveis, catálogo Indie, perfis de desktop, recomendações adaptativas, temas e navegação compacta para Termux. A primeira release regular continua sendo 0.1.0. A linha de candidatos 1.0.0 está em qualificação automatizada do núcleo Arch; a homologação manual permanece beta. Ainda não há versão 1.0.0 estável. Operações de pacotes no host permanecem experimentais e bloqueadas por padrão.
+O novo aplicativo permanente usa Go + Bubble Tea e o backend Python/Bash existente. Oferece módulos pesquisáveis, catálogo Indie, perfis de desktop, recomendações adaptativas, temas e navegação compacta para Termux. A base estável atual continua sendo 0.1.0. O projeto agora prepara a linha `1.1.0-rcN`; ainda não existe versão 1.1.0 estável. Operações de pacotes no host permanecem experimentais e bloqueadas por padrão.
 
 ```bash
 git clone https://github.com/AlanDarfin/DarfinOS.git
@@ -34,7 +34,7 @@ bash scripts/install-go-app.sh
 darfinos
 ```
 
-O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. O pacote oficial do aplicativo tem como alvo Arch Linux x86_64 e recebe procedência GitHub/Sigstore na main. Builds Linux ARM64 e Android ficam isolados em um workflow beta iniciado manualmente; não são alvos de suporte da versão 1.0. A chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
+O instalador de código requer Go 1.24+, Git, Bash, tar e Python 3. Para a prévia autenticada, em checkout main revisado, use `python3 darfinos_update.py bootstrap --preview` com Python e GitHub CLI instalados, sem compilador Go. O pacote oficial do aplicativo tem como alvo Arch Linux x86_64 e recebe procedência GitHub/Sigstore na main. Builds Linux ARM64 e Android ficam isolados em um workflow beta iniciado manualmente; não são alvos de suporte da versão 1.1. A chave Ed25519 do canal estável continua não provisionada. A TUI Python clássica continua disponível.
 
 A interface Go usa Chafa opcional com fallback ASCII; o Workspace também oferece Browsh (Firefox + instalação manual/AUR) e o Darsh ganhou atalhos de navegação e `dweb`. Para atualizar apenas o app: `darfinos update`; para consultar sem aplicar: `darfinos update check`. O atualizador exige canal autenticado provisionado e não atualiza pacotes do sistema. Para atualizar os pacotes do Arch, `darfinos upgrade` gera uma prévia; `DARFINOS_ALLOW_SUDO=1 darfinos upgrade --apply` continua experimental e exige confirmação digitada. Veja a [referência da CLI Go](docs/pt-BR/CLI.md).
 
@@ -56,7 +56,7 @@ Inspirado por projetos opinativos como o [Omarchy](https://github.com/basecamp/o
 O resultado é deliberadamente pessoal, um tanto underground e sem muita preocupação em seguir o consenso. Afinal, se eu vou passar horas usando meu sistema, por que não configurá-lo exatamente do jeito que eu gosto?
 
 > [!IMPORTANT]
-> **O DarfinOS não é uma distribuição Linux independente.** É um conjunto de ferramentas de pós-instalação. A versão 1.0 tem suporte oficial somente ao **Arch Linux original**; derivados e integrações Android/Termux ficam em uma trilha beta separada.
+> **O DarfinOS não é uma distribuição Linux independente.** É um conjunto de ferramentas de pós-instalação. O escopo planejado para a versão estável 1.1 é somente o **Arch Linux upstream**; derivados e integrações Android/Termux ficam em uma trilha beta separada.
 
 ## ✦ Filosofia
 

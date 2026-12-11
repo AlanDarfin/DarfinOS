@@ -98,7 +98,7 @@ def preview_base(architecture):
     if len(raw)>4*1024*1024: raise ValueError("Lista de releases muito grande.")
     for release in json.loads(raw):
         tag=release.get("tag_name","")
-        eligible=(release.get("prerelease") and re.fullmatch(r"v0\.1\.0-rc[0-9]+",tag)) or (not release.get("prerelease") and tag=="v0.1.0")
+        eligible=(release.get("prerelease") and re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+",tag)) or (not release.get("prerelease") and tag=="v0.1.0")
         if not release.get("draft") and eligible:
             names={a.get("name") for a in release.get("assets",[])}
             if "darfinos-preview-"+architecture+".json" in names:

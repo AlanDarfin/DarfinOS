@@ -43,6 +43,6 @@ python3 DarfinOSInstallScript-TUI.py --plan --preset minimal
 - [GitHub development prereleases](https://github.com/AlanDarfin/DarfinOS/releases), created only after matching Arch smoke and offline tests pass.
 - [Website downloads and status](https://darfinos.vercel.app/downloads/), bilingual with browser-language detection.
 
-No ISO is provided. The 1.0 release qualifies the Arch core through automated CI; manual graphical VM, physical-hardware and non-Arch homologation remain beta and separate.
+No ISO is provided. The 1.1 release qualification targets the Arch core through automated CI; manual graphical VM, physical-hardware and non-Arch homologation remain beta and separate.
 
 [Theme Workshop and post-install automation](CUSTOMIZATION.md)

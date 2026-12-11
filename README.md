@@ -21,7 +21,7 @@
 
 ## DarfinOS Suite (Go)
 
-The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. The first regular release remains 0.1.0. The 1.0.0 release-candidate line is now being qualified; no stable 1.0.0 is claimed. Native package execution on the host remains experimental and gated.
+The new persistent terminal app uses Go + Bubble Tea and the existing Python/Bash backend. It offers searchable modules, the Indie catalog, desktop profiles, adaptive recommendations, themes and compact Termux navigation. The current stable baseline remains 0.1.0. The project is now preparing the 1.1.0-rcN line; no stable 1.1.0 is claimed. Native package execution on the host remains experimental and gated.
 
 ```bash
 git clone https://github.com/AlanDarfin/DarfinOS.git
@@ -31,7 +31,7 @@ bash scripts/install-go-app.sh
 darfinos
 ```
 
-The source installer requires Go 1.24+, Git, Bash, tar and Python 3. The official packaged app targets Arch Linux x86_64 and carries GitHub/Sigstore provenance on main. Linux ARM64 and Android builds are isolated in a manually triggered beta workflow; they are not 1.0 support targets. The separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
+The source installer requires Go 1.24+, Git, Bash, tar and Python 3. The official packaged app targets Arch Linux x86_64 and carries GitHub/Sigstore provenance on main. Linux ARM64 and Android builds are isolated in a manually triggered beta workflow; they are not 1.1 support targets. The separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.
 
 The Go interface uses optional Chafa with an internal ASCII fallback. Workspace includes Browsh as an optional Firefox-backed terminal browser (manual/AUR installation), and Darsh adds navigation helpers plus `dweb`. Update only the app with `darfinos update`, or inspect first with `darfinos update check`; the authenticated updater does not update system packages. System package upgrades are separate: `darfinos upgrade` previews the Arch transaction, while `DARFINOS_ALLOW_SUDO=1 darfinos upgrade --apply` remains experimental and requires typed confirmation. See the [Go CLI reference](docs/CLI.md).
 
@@ -83,7 +83,7 @@ Features are conditional. A module is not guaranteed to install every named prog
 - [XLibre](https://xlibre.net/) continues the X11 server family and can require high-impact package replacements.
 - [i3](https://i3wm.org/) is an optional keyboard-driven X11 tiling window manager.
 - [Xfce](https://www.xfce.org/) and [Chicago95](https://github.com/grassmunk/Chicago95) power the optional Retro preset. The installer copies themes, icons, cursors and fonts to the user's HOME but does not apply the theme automatically.
-- [Bedrock Linux](https://bedrocklinux.org/) is an advanced, high-risk beta experiment outside the Arch 1.0 core, not a normal prerequisite.
+- [Bedrock Linux](https://bedrocklinux.org/) is an advanced, high-risk beta experiment outside the Arch 1.1 core, not a normal prerequisite.
 
 These projects are independent and are not owned, maintained or endorsed by DarfinOS.
 

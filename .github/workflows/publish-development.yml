@@ -10,7 +10,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: candidate-${{ github.event.workflow_run.head_sha }}
+  group: candidate-1.1.0-rc
   cancel-in-progress: false
 
 jobs:
@@ -89,7 +89,8 @@ jobs:
         id: package
         run: |
           set -euo pipefail
-          version="1.0.0-rc${GITHUB_RUN_NUMBER}"
+          latest_rc="$(gh api "/repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.prerelease == true and (.tag_name | test("^v1\\.1\\.0-rc[0-9]+$"))) | (.tag_name | capture("^v1\\.1\\.0-rc(?<n>[0-9]+)$").n | tonumber)] | max // 0')"
+          version="1.1.0-rc$((latest_rc + 1))"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           bash scripts/package_release.sh "$version"
           (cd dist && sha256sum -c "darfinos-$version.tar.gz.sha256")
@@ -123,7 +124,7 @@ jobs:
           test "$current" = "$COMMIT_SHA"
           flags=(--prerelease --latest=false)
           title="DarfinOS $VERSION · Release candidate"
-          notes="DarfinOS 1.0.0 release candidate at commit $COMMIT_SHA. This is a prerelease, not a stable release."
+          notes="DarfinOS 1.1.0 release candidate at commit $COMMIT_SHA. This is a prerelease, not a stable release."
           notes="$notes Offline suite, Go tests, Arch container smoke, Arch-native safety laboratories and the Linux x86_64 binary package passed for the same commit. The official app package targets Arch Linux x86_64 and uses verified GitHub/Sigstore provenance. Linux ARM64 and Android packages are built only through the manually triggered beta workflow. Opt-in attested updates still use the preview-channel mechanism; the separate Ed25519 stable update key is not provisioned. Darsh and Workspace are native Go paths. Package plans are read-only by default. Explicit sudo package transactions for install, upgrade and removal exist only behind DARFINOS_ALLOW_SUDO=1, exact-command preview and typed EXECUTAR confirmation; they remain experimental, have no automatic rollback and are never enabled by default. The separate Polkit/libalpm helper remains a review laboratory and is not automatically installed. No ISO is provided."
           gh release create "$tag" \
             "dist/darfinos-$VERSION.tar.gz" \

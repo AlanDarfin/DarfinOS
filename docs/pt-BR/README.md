@@ -39,6 +39,6 @@ Os diagnósticos são somente leitura. A TUI não inicia instalações ao abrir.
 [Ver pré-lançamentos no GitHub](https://github.com/AlanDarfin/DarfinOS/releases) ·
 [Página de downloads em português](https://darfinos.vercel.app/pt-br/downloads/).
 
-**Atenção:** candidatos de desenvolvimento não são releases estáveis. A versão 1.0 qualifica somente o núcleo Arch por CI automatizada; homologação gráfica manual, hardware físico e outras plataformas permanecem beta e separadas.
+**Atenção:** candidatos de desenvolvimento não são releases estáveis. A qualificação da versão 1.1 tem como alvo somente o núcleo Arch por CI automatizada; homologação gráfica manual, hardware físico e outras plataformas permanecem beta e separadas.
 
 [Oficina de Temas e pós-instalação](CUSTOMIZATION.md)
