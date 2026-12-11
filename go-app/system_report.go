@@ -1,14 +1,30 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
 )
 
 const reportLimit = 6000
+const reportCommandTimeout = 5 * time.Second
+
+var allowedReportCommands = map[string]bool{
+	"uname -r": true,
+	"df -h /": true,
+	"free -h": true,
+	"lsblk -f": true,
+	"hostname": true,
+	"locale": true,
+	"date +%Z %z": true,
+	"localectl status": true,
+	"bootctl status --no-pager": true,
+}
 
 // buildSystemReport is the read-only Go equivalent of system_report(). Every
 // command is fixed argv; no shell, sudo or mutation is involved.
@@ -82,7 +98,23 @@ func suiteReportJSON(value map[string]any) string {
 	return string(raw)
 }
 
+// hostReportRunner executes only the fixed, read-only probes used by the
+// system and settings reports. It has no shell, sudo, caller-defined argv,
+// unbounded output, or unbounded runtime.
 func hostReportRunner(name string, args ...string) (string, error) {
-	out, err := exec.Command(name, args...).CombinedOutput()
-	return string(out), err
+	command := strings.TrimSpace(name + " " + strings.Join(args, " "))
+	if !allowedReportCommands[command] {
+		return "", fmt.Errorf("sondagem de relatório não permitida")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), reportCommandTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	var output cappedBuffer
+	output.limit = reportLimit
+	cmd.Stdout, cmd.Stderr = &output, &output
+	err := cmd.Run()
+	if ctx.Err() != nil {
+		return output.String(), ctx.Err()
+	}
+	return output.String(), err
 }
