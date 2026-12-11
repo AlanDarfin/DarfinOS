@@ -11,7 +11,9 @@ const bashCompletion = `_darfinos_complete() {
     install|maintenance|status|usage|snapshot) words="" ;;
     workspace) words="list search git obsidian note tool suggest help" ;;
     labs) words="list plan help" ;;
-    packages) words="readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help" ;;\n    services) words="list plan help" ;;
+    services) words="list plan help" ;;
+    packages) words="readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help" ;;
+    services) words="list plan help" ;;
     native) words="list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile" ;;
     update) words="check install --check --install rollback pause resume bootstrap --preview --help" ;;
     ui) words="theme layout icons background art" ;;
@@ -36,7 +38,7 @@ const bashCompletion = `_darfinos_complete() {
 }
 complete -F _darfinos_complete darfinos
 `
-const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages tui legacy'
+const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages services tui legacy'
 complete -c darfinos -f -n '__fish_seen_subcommand_from upgrade' -a '--check --plan --apply --help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian note tool suggest help'
@@ -46,7 +48,8 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subc
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from icons' -a 'nerd ascii off'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from background' -a 'solid terminal'
 complete -c darfinos -f -n '__fish_seen_subcommand_from ui; and __fish_seen_subcommand_from art' -a 'auto off'
-complete -c darfinos -f -n '__fish_seen_subcommand_from labs' -a 'list plan help'\ncomplete -c darfinos -f -n '__fish_seen_subcommand_from services' -a 'list plan help'
+complete -c darfinos -f -n '__fish_seen_subcommand_from labs' -a 'list plan help'
+complete -c darfinos -f -n '__fish_seen_subcommand_from services' -a 'list plan help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install --check --install rollback pause resume bootstrap --preview --help'
@@ -67,7 +70,8 @@ _darfinos() {
         else _values 'Workspace' list search git obsidian note tool suggest help
         fi ;;
 
-      labs) _values 'Labs' list plan help ;;\n      services) _values 'Services' list plan help ;;
+      labs) _values 'Labs' list plan help ;;
+      services) _values 'Services' list plan help ;;\n      services) _values 'Services' list plan help ;;
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
       native) _values 'Native' list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile ;;
       update) _values 'action' check install --check --install rollback pause resume bootstrap --preview ;;
