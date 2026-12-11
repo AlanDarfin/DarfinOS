@@ -84,7 +84,7 @@ func buildLegacyStyleUndoCatalog(home string, p suite.Platform,
 	read func(string) ([]byte, error), list func(string) ([]string, error)) moduleCatalog {
 	c := moduleCatalog{Schema: 1, Distribution: p.ID,
 		Note: "Histórico legado de aparência lido dos manifests privados; a aplicação exige revisão separada."}
-	if p.Guest || (p.ID != "arch" && p.ID != "cachyos") {
+	if p.Guest || p.ID != "arch" {
 		return c
 	}
 	root := filepath.Join(home, ".local/state/darfinos-customization")
@@ -134,7 +134,7 @@ func hostStyleRunList(dir string) ([]string, error) {
 func buildStyleFileUndoCatalog(home string, p suite.Platform, read func(string) ([]byte, error), list func(string) ([]string, error)) moduleCatalog {
 	c := moduleCatalog{Schema: 1, Distribution: p.ID,
 		Note: "Somente arquivos independentes gerenciados pela Suite; a restauração exige revisão e confirmação separadas."}
-	if p.Guest || (p.ID != "arch" && p.ID != "cachyos" && p.ID != "omarchy" && p.ID != "artix") {
+	if p.Guest || p.ID != "arch" {
 		return c
 	}
 	for _, run := range readStyleRuns(home, read, list) {
