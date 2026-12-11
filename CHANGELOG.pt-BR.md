@@ -1,5 +1,7 @@
 ## Não lançado
 
+- Adicionado `scripts/install-go-app.sh --parallel`: o checkout pode ser instalado como `darfinos-dev` sem substituir um launcher `darfinos` alheio. O instalador verifica colisões antes de compilar e mantém separados os ponteiros de snapshot das instalações paralelas.
+
 - Catálogo Indie agora é lido e validado em Go a partir de `indie-catalog.json`; escopo Arch, planos somente leitura com limites para AUR e guias.
 
 - `darfinos control status` e `control xfce-look` agora são relatório/prévia nativos em Go, somente leitura; sem bridge Python nessas rotas do dashboard.

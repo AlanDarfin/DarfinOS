@@ -29,6 +29,10 @@ cd DarfinOS
 # Review the checkout before running:
 bash scripts/install-go-app.sh
 darfinos
+
+# To keep an existing "darfinos" command untouched:
+# bash scripts/install-go-app.sh --parallel
+# darfinos-dev
 ```
 
 The source installer requires Go 1.24+, Git, Bash, tar and Python 3. The official packaged app targets Arch Linux x86_64 and carries GitHub/Sigstore provenance on main. Linux ARM64 and Android builds are isolated in a manually triggered beta workflow; they are not 1.1 support targets. The separate stable Ed25519 key is not provisioned. Do not treat unsigned CI builds as official updates. The classic Python frontend remains supported.

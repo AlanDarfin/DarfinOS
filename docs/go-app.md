@@ -19,7 +19,13 @@ Instalação persistente, por usuário, a partir de um commit revisado:
 bash scripts/install-go-app.sh
 darfinos
 ```
-O instalador não usa sudo, mantém snapshots por commit e troca o link do executável após a compilação. No Termux usa PREFIX/bin; no Linux, ~/.local/bin por padrão. Não execute como root.
+
+Se já existe outro comando `darfinos` no seu PATH, instale a cópia deste checkout em paralelo, sem tocar no launcher existente:
+```sh
+bash scripts/install-go-app.sh --parallel
+darfinos-dev
+```
+O modo paralelo usa um nome de comando e um ponteiro de snapshot próprios. O instalador não usa sudo, mantém snapshots por commit e troca o link do executável somente depois da compilação. No Termux usa PREFIX/bin; no Linux, ~/.local/bin por padrão. Não execute como root.
 
 ## CLI
 
