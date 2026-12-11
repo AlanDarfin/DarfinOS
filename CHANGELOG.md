@@ -21,6 +21,8 @@ DarfinOS is under continuous development. These notes describe changes implement
 
 ## 0.1.1 in preparation · homologation kit (December 2026)
 
+- Hardened the disposable-VM runner: refuses root, confirms the disposable environment before writing logs, disables network access for Go tests, records every failed check, and exits nonzero when any check fails.
+
 - Synced latest `main`; incorporated schema v2, portable plan, embedded Darsh, workspace notes, services/styles/workstation, mobile dashboard and other maintainer updates.
 - Added `scripts/vm_homologation.sh`: disposable-VM, read-only + offline homologation kit (tests, doctor, check-modules, plan, portable matrix), log capture and checklist; no sudo, no package changes.
 - `homologation-results/` git-ignored; `docs/VALIDACAO_VM.md` (EN/PT-BR) links the kit.
