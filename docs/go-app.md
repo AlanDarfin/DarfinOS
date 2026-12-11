@@ -288,3 +288,8 @@ Sem caminho, export escreve JSON no stdout. O arquivo usa schema 2 e não conté
 ## CLI nativo de manutenção
 
 `darfinos maintenance`, `darfinos maintenance report` e `darfinos maintenance list` exibem o inventário local em JSON. `darfinos maintenance plan` gera uma ordem de revisão não executável para Topgrade, Arch-Update e arquivos de configuração pendentes. A coleta usa somente argumentos fixos, sem shell ou sudo, com timeout de oito segundos e saída limitada a 64 KiB por sondagem. A política estável exige Arch Linux upstream em host local; derivados, convidados e ambientes móveis não executam sondagens desta trilha. Nenhum atualizador, pacdiff em modo de aplicação ou transação de pacotes é iniciado.
+
+
+### Relatórios do sistema e configurações
+
+Os relatórios nativos usam somente sondagens de leitura com executáveis e argumentos em allowlist, timeout de 5 segundos e saída limitada a 6 KiB por comando. Não usam shell, `sudo` nem argumentos fornecidos pelo usuário. Comandos fora da lista são recusados. A inspeção de bootloader e keymap só é consultada quando o init detectado é systemd.
