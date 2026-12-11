@@ -96,3 +96,28 @@ func TestSelectiveStyleUndoRemainsReadOnly(t *testing.T) {
 		t.Fatalf("expected a blocked read-only plan: %+v", plan)
 	}
 }
+
+
+func TestStyleUndoRejectsNonCanonicalIndices(t *testing.T) {
+	home, read, list := fixtureStyleRuns(t)
+	for _, selection := range []string{
+		"i3-compacto-abcd1234:0junk",
+		"i3-compacto-abcd1234:+0",
+		"i3-compacto-abcd1234:00",
+		"i3-compacto-abcd1234:-0",
+	} {
+		if _, err := buildStyleFileUndoPlan(home, suite.Platform{ID: "arch"}, []string{selection}, read, list); err == nil {
+			t.Fatalf("non-canonical index accepted: %q", selection)
+		}
+	}
+}
+
+func TestLegacyStyleUndoCatalogIgnoresUnmanagedManifestPaths(t *testing.T) {
+	home := t.TempDir()
+	root := filepath.Join(home, ".local/state/darfinos-customization", "i3-compacto-abcd1234")
+	if err := os.MkdirAll(root, 0o700); err != nil { t.Fatal(err) }
+	manifest := `{"profile":"i3-compacto","files":{"../../.ssh/authorized_keys":{"backup":"0"}}}`
+	if err := os.WriteFile(filepath.Join(root, "manifest.json"), []byte(manifest), 0o600); err != nil { t.Fatal(err) }
+	c := buildLegacyStyleUndoCatalog(home, suite.Platform{ID:"arch"}, os.ReadFile, hostStyleRunList)
+	if len(c.Steps) != 0 { t.Fatalf("unmanaged path surfaced in legacy catalog: %+v", c.Steps) }
+}
