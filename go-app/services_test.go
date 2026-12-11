@@ -107,6 +107,9 @@ func TestNativeServicePlanDoesNotAuthorizeUnsupportedHost(t *testing.T) {
 	if got.err != nil || got.plan.Denied == "" {
 		t.Fatalf("unsupported host must remain blocked: %+v", got)
 	}
+	if len(got.plan.Commands) != 0 {
+		t.Fatalf("unsupported host must not receive service command suggestions: %#v", got.plan.Commands)
+	}
 }
 
 
