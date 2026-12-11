@@ -38,7 +38,7 @@ func TestNavigation(t *testing.T) {
 	}
 }
 func TestNestedCompletions(t *testing.T) {
-	for _, want := range []string{"browsh", "update", "upgrade", "--apply", "portable-plan", "labs", "services", "list", "plan", "networkmanager"} {
+	for _, want := range []string{"browsh", "update", "upgrade", "--apply", "portable-plan", "labs", "services", "list", "plan", "networkmanager", "maintenance", "report"} {
 		if !strings.Contains(bashCompletion, want) || !strings.Contains(fishCompletion, want) || !strings.Contains(zshCompletion, want) {
 			t.Fatalf("completion missing %q", want)
 		}
