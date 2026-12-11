@@ -1,5 +1,7 @@
 ## Não lançado
 
+- Adicionado `scripts/install-go-app.sh --parallel`: o checkout pode ser instalado como `darfinos-dev` sem substituir um launcher `darfinos` alheio. O instalador verifica colisões antes de compilar e mantém separados os ponteiros de snapshot das instalações paralelas.
+
 - `darfinos control status` e `control xfce-look` agora são relatório/prévia nativos em Go, somente leitura; sem bridge Python nessas rotas do dashboard.
 
 - Catálogo e plano das ferramentas do Workspace agora são builders Go somente leitura a partir do registro local; sem bridge Python nessa consulta.
