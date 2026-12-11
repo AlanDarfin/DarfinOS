@@ -313,7 +313,7 @@ Base 164f769: todos os 12 workflows main aprovados. Auditoria confirma que catá
 | Serviços | inventário e planos start/stop por init, relatório de sistema | autorização e execução, hostname/timezone/locale/keymap, timer |
 | Pacotes/Indie/Desktop | prévia nativa e catálogo | execução produtiva libalpm, AUR, Flatpak, dependências, serviços, workflows e tweaks; não delegar a TUI antiga |
 | Termux | menu próprio, perfis, inventário PRoot e recursos/diagnósticos | instalação, configuração e controle de PRoot/X11, Mobile Home completo, funções pendentes do PR #25; testar dispositivo físico |
-| Manutenção | diagnóstico e auditoria de uso | Topgrade, Arch-Update, recuperação completa, integração desktop e shell, notificações |
+| Manutenção | diagnóstico e auditoria de uso; CLI Go `maintenance report/list/plan`, sondagens fixas com timeout/limite de saída e revisão não executável | execução Topgrade/Arch-Update, recuperação completa, integração desktop e shell, notificações |
 | Distribuição | binário regular 0.1.0 não alterado | instalador com atualização autenticada em lugar, release nova e documentação/site após CI |
 
 PR #20: reflow/inspeção antiga já reconciliados; #25: funções de Termux ainda requerem análise por delta, sem cherry-pick indiscriminado. PRs antigos #34–49 já integram main via #50; não reaplicar. A homologação anterior reportada pelo mantenedor não cobre novos fluxos. Nenhum commit de pacotes no host é habilitado nesta entrega.
