@@ -43,8 +43,19 @@ func TestGoStyleFileUndoCatalogAndPlan(t *testing.T) {
 	if _, err := buildStyleFileUndoPlan(home, p, []string{"i3-compacto-abcd1234:9"}, read, list); err == nil {
 		t.Fatal("out-of-range index accepted")
 	}
-	if _, err := buildStyleFileUndoPlan(home, suite.Platform{ID: "termux"}, []string{"i3-compacto-abcd1234:0"}, read, list); err == nil {
-		t.Fatal("termux accepted")
+	for _, platform := range []suite.Platform{
+		{ID: "termux", Mobile: true},
+		{ID: "cachyos"},
+		{ID: "omarchy"},
+		{ID: "artix"},
+		{ID: "fedora"},
+	} {
+		if _, err := buildStyleFileUndoPlan(home, platform, []string{"i3-compacto-abcd1234:0"}, read, list); err == nil {
+			t.Fatalf("non-Arch host accepted: %+v", platform)
+		}
+		if got := buildStyleFileUndoCatalog(home, platform, read, list); len(got.Steps) != 0 {
+			t.Fatalf("non-Arch catalog exposed: %+v / %+v", platform, got.Steps)
+		}
 	}
 }
 
