@@ -10,7 +10,7 @@ const bashCompletion = `_darfinos_complete() {
   case "${COMP_WORDS[1]}" in
     darsh) words="start status install uninstall help --minimal --plain --no-history --confirm" ;;
     upgrade) words="--check --plan --apply --help" ;;
-    install|maintenance|status|usage|snapshot) words="" ;;
+    install|status|usage|snapshot) words="" ;;\n    maintenance) words="report list plan help" ;;
     workspace) words="list search git obsidian note tool suggest help" ;;
     labs) words="list plan help" ;;
     services) words="list plan help" ;;
@@ -42,7 +42,7 @@ complete -F _darfinos_complete darfinos
 `
 
 const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'install doctor status maintenance usage snapshot suite indie control recommended performance services ui update upgrade completion integrate darsh workspace obsidian native packages labs tui legacy'
-complete -c darfinos -f -n '__fish_seen_subcommand_from upgrade' -a '--check --plan --apply --help'
+complete -c darfinos -f -n '__fish_seen_subcommand_from maintenance' -a 'report list plan help'\ncomplete -c darfinos -f -n '__fish_seen_subcommand_from upgrade' -a '--check --plan --apply --help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian note tool suggest help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace; and __fish_seen_subcommand_from tool' -a 'gitui lnav jless browsh'
