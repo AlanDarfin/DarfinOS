@@ -22,6 +22,11 @@ DarfinOS · homologação em VM descartável
 As verificações são locais; a suíte Go será executada sem acesso à rede.
 BANNER
 
+if [[ "${DARFINOS_VM_DISPOSABLE:-}" != "1" ]]; then
+  read -rp "Digite DESCARTAVEL para confirmar VM disposable com snapshot: " answer
+  [[ "${answer,,}" == "descartavel" || "${answer,,}" == "descartável" ]] || { echo "Cancelado."; exit 2; }
+fi
+
 mkdir -p "$OUT"
 LOG="$OUT/homologation-$(date +%Y%m%d-%H%M%S).log"
 FAILURES=0
@@ -49,21 +54,6 @@ run() {
   fi
   return 0
 }
-
-cat <<'BANNER'
-DarfinOS · homologação em VM descartável
-=======================================
-1) Confirme que você está numa VM/sessão descartável COM SNAPSHOT.
-2. Confirme que este checkout está no commit a ser homologado.
-3. Rode como usuário comum. Este kit não pede sudo nem instala nada.
-
-As verificações abaixo são somente leitura/offline. Evidências gravadas em arquivo.
-BANNER
-
-if [[ "${DARFINOS_VM_DISPOSABLE:-}" != "1" ]]; then
-  read -rp "Digite DESCARTAVEL para confirmar VM disposable com snapshot: " answer
-  [[ "${answer,,}" == "descartavel" || "${answer,,}" == "descartável" ]] || { echo "Cancelado."; exit 2; }
-fi
 
 echo "commit: $(git rev-parse HEAD 2>/dev/null || echo 'sem git')" | tee -a "$LOG"
 echo "distro:" | tee -a "$LOG"
