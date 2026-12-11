@@ -1,8 +1,10 @@
 package main
+
 import (
- "fmt"
- "os"
+	"fmt"
+	"os"
 )
+
 const bashCompletion = `_darfinos_complete() {
   local cur="${COMP_WORDS[COMP_CWORD]}" words=""
   case "${COMP_WORDS[1]}" in
@@ -13,14 +15,13 @@ const bashCompletion = `_darfinos_complete() {
     labs) words="list plan help" ;;
     services) words="list plan help" ;;
     packages) words="readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help" ;;
-    services) words="list plan help" ;;
     native) words="list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile" ;;
     update) words="check install --check --install rollback pause resume bootstrap --preview --help" ;;
     ui) words="theme layout icons background art" ;;
     performance) words="list plan apply game energy" ;;
     integrate) words="desktop bash fish zsh" ;;
     completion) words="bash fish zsh" ;;
-    *) words="install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages services labs tui legacy" ;;
+    *) words="install doctor status maintenance usage snapshot suite indie control recommended performance services ui update upgrade completion integrate darsh workspace obsidian native packages labs tui legacy" ;;
   esac
   if [[ "${COMP_WORDS[1]} ${COMP_WORDS[2]}" == "workspace tool" ]] && (( COMP_CWORD == 3 )); then words="gitui lnav jless browsh"; fi
   if (( COMP_CWORD == 3 )); then
@@ -38,7 +39,8 @@ const bashCompletion = `_darfinos_complete() {
 }
 complete -F _darfinos_complete darfinos
 `
-const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages services tui legacy'
+
+const fishCompletion = `complete -c darfinos -f -n '__fish_use_subcommand' -a 'install doctor status maintenance usage snapshot suite indie control recommended performance services ui update upgrade completion integrate darsh workspace obsidian native packages labs tui legacy'
 complete -c darfinos -f -n '__fish_seen_subcommand_from upgrade' -a '--check --plan --apply --help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from darsh' -a 'start status install uninstall help --minimal --plain --no-history --confirm'
 complete -c darfinos -f -n '__fish_seen_subcommand_from workspace' -a 'list search git obsidian note tool suggest help'
@@ -53,15 +55,14 @@ complete -c darfinos -f -n '__fish_seen_subcommand_from services' -a 'list plan 
 complete -c darfinos -f -n '__fish_seen_subcommand_from packages' -a 'readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help'
 complete -c darfinos -f -n '__fish_seen_subcommand_from native' -a 'list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile'
 complete -c darfinos -f -n '__fish_seen_subcommand_from update' -a 'check install --check --install rollback pause resume bootstrap --preview --help'
-complete -c darfinos -f -n '__fish_seen_subcommand_from ui' -a 'theme layout icons background art'
-complete -c darfinos -f -n '__fish_seen_subcommand_from icons' -a 'nerd ascii off'
-complete -c darfinos -f -n '__fish_seen_subcommand_from performance' -a 'list plan apply game energy balanced gaming laptop workstation minimal'
+complete -c darfinos -f -n '__fish_seen_subcommand_from performance' -a 'list plan apply game energy balanced gaming laptop workstation minimal performance power-saver'
 complete -c darfinos -f -n '__fish_seen_subcommand_from completion integrate' -a 'bash fish zsh desktop'
 `
+
 const zshCompletion = `#compdef darfinos
 _darfinos() {
   if (( CURRENT == 2 )); then
-    _values 'command' install doctor status maintenance usage snapshot suite indie control recommended performance ui update upgrade completion integrate darsh workspace obsidian native packages tui legacy
+    _values 'command' install doctor status maintenance usage snapshot suite indie control recommended performance services ui update upgrade completion integrate darsh workspace obsidian native packages labs tui legacy
   else
     case "$words[2]" in
       darsh) _values 'Darsh' start status install uninstall help --minimal --plain --no-history --confirm ;;
@@ -69,9 +70,8 @@ _darfinos() {
         if [[ "$words[3]" == "tool" ]]; then _values 'Workspace tool' gitui lnav jless browsh
         else _values 'Workspace' list search git obsidian note tool suggest help
         fi ;;
-
       labs) _values 'Labs' list plan help ;;
-      services) _values 'Services' list plan help ;;\n      services) _values 'Services' list plan help ;;
+      services) _values 'Services' list plan help ;;
       packages) _values 'Packages' readiness authorize-capabilities review-authorized config search installed plan sudo-plan sudo-apply help ;;
       native) _values 'Native' list platform plan apply history undo-plan undo portable-list portable-plan export review-profile apply-profile ;;
       update) _values 'action' check install --check --install rollback pause resume bootstrap --preview ;;
@@ -85,7 +85,21 @@ _darfinos() {
 }
 _darfinos "$@"
 `
+
 func completionCLI(args []string) int {
- if len(args)!=1 { fmt.Fprintln(os.Stderr,"darfinos completion bash|fish|zsh");return 2 }
- switch args[0] {case "bash":fmt.Print(bashCompletion);case "fish":fmt.Print(fishCompletion);case "zsh":fmt.Print(zshCompletion);default:return 2};return 0
+	if len(args) != 1 {
+		fmt.Fprintln(os.Stderr, "darfinos completion bash|fish|zsh")
+		return 2
+	}
+	switch args[0] {
+	case "bash":
+		fmt.Print(bashCompletion)
+	case "fish":
+		fmt.Print(fishCompletion)
+	case "zsh":
+		fmt.Print(zshCompletion)
+	default:
+		return 2
+	}
+	return 0
 }
