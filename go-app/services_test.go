@@ -58,16 +58,14 @@ func TestNativeServiceCatalogBlocksGuestAndMobile(t *testing.T) {
 	}
 }
 
-func TestNativeServiceCatalogSupportsArtixOpenRCMetadata(t *testing.T) {
-	p := suite.Platform{ID: "artix", Init: "openrc-init"}
-	c := buildServiceCatalog(context.Background(), p, func(_ context.Context, got suite.Platform, item serviceDefinition) string {
-		if got.Init != "openrc-init" || item.openRCName == "" {
-			t.Fatalf("OpenRC service mapping missing: %+v", item)
+func TestNativeServiceCatalogBlocksOtherDistributions(t *testing.T) {
+	for _, p := range []suite.Platform{{ID: "cachyos", Init: "systemd"}, {ID: "omarchy", Init: "systemd"}, {ID: "artix", Init: "openrc-init"}} {
+		calls := 0
+		c := buildServiceCatalog(context.Background(), p, func(context.Context, suite.Platform, serviceDefinition) string { calls++; return "Ativo" })
+		if calls != 0 { t.Fatalf("non-Arch host inspected: %+v", p) }
+		for _, row := range c.Steps {
+			if row.Blocked == "" { t.Fatalf("non-Arch host exposed service inventory: %+v", row) }
 		}
-		return "Ativo"
-	})
-	if len(c.Steps) != len(darfinOSServices) || c.Steps[0].Group != "openrc-init" {
-		t.Fatalf("unexpected OpenRC catalog: %+v", c)
 	}
 }
 
