@@ -2161,6 +2161,400 @@
       "note": "Não troca drivers; vulkaninfo --summary para inspeção.",
       "display_title": "Vulkan Tools · Diagnóstico de suporte Vulkan",
       "example": "vulkaninfo --summary."
+    },
+    {
+      "id": "bat",
+      "title": "Bat",
+      "display_title": "Bat · Leitura com cor",
+      "description": "Leitura de arquivos com realce e paginação.",
+      "group": "Terminal",
+      "arch": [
+        "bat"
+      ],
+      "termux": [
+        "bat"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/sharkdp/bat",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Nenhum arquivo é alterado.",
+      "example": "bat README.md"
+    },
+    {
+      "id": "eza",
+      "title": "Eza",
+      "display_title": "Eza · Listagem moderna",
+      "description": "Listagem de diretórios com ícones, árvore e cores.",
+      "group": "Terminal",
+      "arch": [
+        "eza"
+      ],
+      "termux": [
+        "eza"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/eza-community/eza",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Aliases são opcionais; não substitui comandos do sistema.",
+      "example": "eza -la"
+    },
+    {
+      "id": "fd",
+      "title": "fd",
+      "display_title": "fd · Busca rápida",
+      "description": "Busca de arquivos com regex e ignorando arquivos ocultos por padrão.",
+      "group": "Terminal",
+      "arch": [
+        "fd"
+      ],
+      "termux": [
+        "fd"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/sharkdp/fd",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Somente leitura; revise os caminhos antes de agir.",
+      "example": "fd \"relatorio\""
+    },
+    {
+      "id": "fzf",
+      "title": "fzf",
+      "display_title": "fzf · Seletor fuzzy",
+      "description": "Seletor interativo para listas, arquivos e histórico.",
+      "group": "Terminal",
+      "arch": [
+        "fzf"
+      ],
+      "termux": [
+        "fzf"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/junegunn/fzf",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Nenhuma integração de shell é aplicada automaticamente.",
+      "example": "fzf"
+    },
+    {
+      "id": "zoxide",
+      "title": "Zoxide",
+      "display_title": "Zoxide · Navegação por diretórios",
+      "description": "Salta para diretórios frequentemente usados.",
+      "group": "Terminal",
+      "arch": [
+        "zoxide"
+      ],
+      "termux": [
+        "zoxide"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/ajeetdsouza/zoxide",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "A inicialização no shell é opt-in; histórico fica no HOME do usuário.",
+      "example": "zoxide init fish | source"
+    },
+    {
+      "id": "lazygit",
+      "title": "Lazygit",
+      "display_title": "Lazygit · Git no terminal",
+      "description": "Interface de terminal para operações Git revisáveis.",
+      "group": "Control",
+      "arch": [
+        "lazygit"
+      ],
+      "termux": [
+        "lazygit"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/jesseduffield/lazygit",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Não executa push/pull automaticamente; revise cada ação.",
+      "example": "lazygit"
+    },
+    {
+      "id": "yazi",
+      "title": "Yazi",
+      "display_title": "Yazi · Gerenciador de arquivos",
+      "description": "Gerenciador de arquivos em terminal com prévia e navegação rápida.",
+      "group": "Terminal",
+      "arch": [
+        "yazi"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/sxyazi/yazi",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Operações de escrita dependem de confirmação dentro da ferramenta.",
+      "example": "yazi"
+    },
+    {
+      "id": "tldr",
+      "title": "tldr",
+      "display_title": "tldr · Ajuda compacta",
+      "description": "Exemplos práticos de comandos, sem páginas longas.",
+      "group": "Terminal",
+      "arch": [
+        "tldr"
+      ],
+      "termux": [
+        "tldr"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/tealdeer-linux/tealdeer",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Conteúdo de terceiros; não substitui a documentação oficial.",
+      "example": "tldr tar"
+    },
+    {
+      "id": "jq",
+      "title": "jq",
+      "display_title": "jq · JSON",
+      "description": "Consulta e transformação de JSON na linha de comando.",
+      "group": "Terminal",
+      "arch": [
+        "jq"
+      ],
+      "termux": [
+        "jq"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/jqlang/jq",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Somente leitura quando usado com arquivos; evite escrever sobre original sem revisão.",
+      "example": "jq \".nome\" arquivo.json"
+    },
+    {
+      "id": "dive",
+      "title": "Dive",
+      "display_title": "Dive · Camadas de imagem",
+      "description": "Inspeciona camadas de imagens de contêiner.",
+      "group": "Control",
+      "arch": [
+        "dive"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/wagoodman/dive",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Somente inspeção; nenhuma imagem é removida ou reconstruída.",
+      "example": "dive imagem:tag"
+    },
+    {
+      "id": "lazydocker",
+      "title": "Lazydocker",
+      "display_title": "Lazydocker · Contêineres",
+      "description": "Interface de terminal para Docker/Podman.",
+      "group": "Control",
+      "arch": [
+        "lazydocker"
+      ],
+      "termux": [],
+      "aur": [],
+      "upstream": "https://github.com/jesseduffield/lazydocker",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Ações sobre contêineres exigem confirmação explícita.",
+      "example": "lazydocker"
+    },
+    {
+      "id": "btop",
+      "title": "btop",
+      "display_title": "btop · Monitor de recursos",
+      "description": "Monitor de CPU, memória, disco e rede no terminal.",
+      "group": "Control",
+      "arch": [
+        "btop"
+      ],
+      "termux": [
+        "btop"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/aristocratos/btop",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Somente leitura; nenhum processo é terminado.",
+      "example": "btop"
+    },
+    {
+      "id": "ncdu",
+      "title": "ncdu",
+      "display_title": "ncdu · Uso de disco",
+      "description": "Inspeção interativa do uso de disco por diretório.",
+      "group": "Terminal",
+      "arch": [
+        "ncdu"
+      ],
+      "termux": [
+        "ncdu"
+      ],
+      "aur": [],
+      "upstream": "https://dev.yorhel.nl/ncdu",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Somente leitura até que uma exclusão seja confirmada dentro da ferramenta.",
+      "example": "ncdu DIRETORIO"
+    },
+    {
+      "id": "starship",
+      "title": "Starship",
+      "display_title": "Starship · Prompt",
+      "description": "Prompt cross-shell com módulos configuráveis.",
+      "group": "Ricing",
+      "arch": [
+        "starship"
+      ],
+      "termux": [
+        "starship"
+      ],
+      "aur": [],
+      "upstream": "https://starship.rs/",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Não altera o shell padrão nem configurações existentes automaticamente.",
+      "example": "starship init fish | source"
+    },
+    {
+      "id": "tmux",
+      "title": "tmux",
+      "display_title": "tmux · Sessões persistentes",
+      "description": "Multiplexador de terminal com sessões e painéis.",
+      "group": "Terminal",
+      "arch": [
+        "tmux"
+      ],
+      "termux": [
+        "tmux"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/tmux/tmux",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Nenhuma sessão é criada ou restaurada automaticamente.",
+      "example": "tmux new -s darfinos"
+    },
+    {
+      "id": "fastfetch",
+      "title": "Fastfetch",
+      "display_title": "Fastfetch · Informações do sistema",
+      "description": "Exibição de informações do sistema no terminal.",
+      "group": "Ricing",
+      "arch": [
+        "fastfetch"
+      ],
+      "termux": [
+        "fastfetch"
+      ],
+      "aur": [],
+      "upstream": "https://github.com/fastfetch-cli/fastfetch",
+      "mode": "package",
+      "distros": [
+        "arch",
+        "cachyos",
+        "omarchy",
+        "termux"
+      ],
+      "requires": [],
+      "note": "Somente leitura; nenhuma configuração existente é sobrescrita.",
+      "example": "fastfetch"
     }
   ]
 }

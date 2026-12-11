@@ -1,5 +1,7 @@
 ## Não lançado
 
+- Catálogo Indie ganhou 16 ferramentas genéricas de terminal/controle observadas no host do mantenedor (bat, eza, fd, fzf, zoxide, lazygit, yazi, jq, dive, lazydocker, btop, ncdu, starship, tmux, fastfetch, tldr). Entradas com escopo Arch, somente leitura e links upstream; nenhum caminho ou dado pessoal foi copiado. Diagnóstico do Darsh agora lista essas ferramentas como opcionais.
+
 - Adicionado `scripts/install-go-app.sh --parallel`: o checkout pode ser instalado como `darfinos-dev` sem substituir um launcher `darfinos` alheio. O instalador verifica colisões antes de compilar e mantém separados os ponteiros de snapshot das instalações paralelas.
 - Catálogos/planejamentos Indie, desktop/setup e repositório agora são nativos em Go a partir de JSON/tabelas/inventário local; somente leitura e escopo Arch. Apenas o catálogo genérico legado ainda usa o bridge Python.
 

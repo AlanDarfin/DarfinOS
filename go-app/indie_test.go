@@ -38,6 +38,23 @@ func TestGoIndieCatalogFromManifest(t *testing.T) {
 	}
 }
 
+func TestGoIndieTerminalToolEntries(t *testing.T) {
+	data, err := readIndieCatalog("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]indieTool{}
+	for _, item := range data.Tools {
+		byID[item.ID] = item
+	}
+	for _, id := range []string{"bat", "eza", "fd", "fzf", "zoxide", "lazygit", "yazi", "jq", "btop", "ncdu", "starship", "tmux", "fastfetch"} {
+		item, ok := byID[id]
+		if !ok || item.Mode != "package" || !strings.HasPrefix(item.Upstream, "https://") || len(item.Arch) == 0 {
+			t.Fatalf("missing/invalid indie entry %s: %+v", id, item)
+		}
+	}
+}
+
 func TestGoIndieRejectsBadManifest(t *testing.T) {
 	dir := t.TempDir()
 	bad := filepath.Join(dir, "indie-catalog.json")

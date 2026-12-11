@@ -24,7 +24,7 @@ type darshReport struct {
 	Profiles               []string
 }
 
-var darshTools = []string{"bash", "starship", "fzf", "zoxide", "eza", "bat", "fd", "rg", "yazi", "nvim", "glow", "lazygit", "obsidian", "flatpak", "chafa"}
+var darshTools = []string{"bash", "starship", "fzf", "zoxide", "eza", "bat", "fd", "rg", "yazi", "nvim", "glow", "lazygit", "obsidian", "flatpak", "chafa", "btop", "jq", "tldr", "tmux", "ncdu", "dive", "lazydocker"}
 
 func darshEligible(p suite.Platform) bool {
 	if p.Guest {
