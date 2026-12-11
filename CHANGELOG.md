@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Workspace tool catalog and plan are Go-native read-only builders from the local tool registry; no Python bridge for that view.
+
 - Native style previews now truncate at valid UTF-8 boundaries. Selective legacy restore catalogs expose only paths from the profile allowlist, and malformed/non-canonical file indices are rejected before planning.
 
 - Readable report formatting now truncates long values at valid UTF-8 boundaries, preserving the byte budget and avoiding malformed terminal text.

@@ -1,5 +1,7 @@
 ## Não lançado
 
+- Catálogo e plano das ferramentas do Workspace agora são builders Go somente leitura a partir do registro local; sem bridge Python nessa consulta.
+
 - As prévias nativas de aparência agora truncam em limites UTF-8 válidos. Catálogos de restauração legada exibem somente caminhos da allowlist do perfil, e índices de arquivo malformados/não canônicos são recusados antes do planejamento.
 
 - A formatação dos relatórios agora trunca valores longos em limites UTF-8 válidos, preservando o limite de bytes e evitando texto corrompido no terminal.

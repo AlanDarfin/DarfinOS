@@ -116,6 +116,9 @@ func loadCatalogQuery(root, kind, search string) tea.Cmd {
 			c := buildRecommendedCatalog(hostRecommendedFacts())
 			return catalogMsg{c, nil}
 		}
+		if kind == "workspace" {
+			return catalogMsg{buildWorkspaceCatalog(suite.Detect(context.Background()), exec.LookPath), nil}
+		}
 		if kind == "labs" {
 			entries, e := hostLabs(root)
 			if e != nil {
@@ -176,6 +179,10 @@ func requestCatalogPlan(root, kind string, ids []string) tea.Cmd {
 		}
 		if kind == "recommended" {
 			p, e := buildRecommendedPlan(hostRecommendedFacts(), ids)
+			return planMsg{p, e}
+		}
+		if kind == "workspace" {
+			p, e := buildWorkspacePlan(ids, suite.Detect(context.Background()), exec.LookPath)
 			return planMsg{p, e}
 		}
 		if kind == "labs" {
