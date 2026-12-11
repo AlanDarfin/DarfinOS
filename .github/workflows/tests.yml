@@ -39,6 +39,7 @@ jobs:
           bash -n install.sh
           bash -n install-suite.sh
           bash -n scripts/termux.sh
+          bash -n scripts/vm_homologation.sh
 
       - name: Verificar compilação Python
         run: |
@@ -92,6 +93,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Gerar candidato local (sem publicar)
-        run: bash scripts/package_release.sh 1.0.0-rc1
+        run: bash scripts/package_release.sh 1.1.0-rc1
       - name: Verificar pacote SHA256
-        run: (cd dist && sha256sum -c darfinos-1.0.0-rc1.tar.gz.sha256)
+        run: (cd dist && sha256sum -c darfinos-1.1.0-rc1.tar.gz.sha256)
