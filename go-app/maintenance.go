@@ -203,6 +203,7 @@ func buildMaintenanceReview(reportRaw string) map[string]any {
 	tools := report["tools"]
 	config := report["config_review"]
 	timers := report["user_timers"]
+	snapshots := object(report["snapshots"])
 	return map[string]any{
 		"schema": 1, "distribution": report["distribution"],
 		"executable": false,
@@ -212,10 +213,14 @@ func buildMaintenanceReview(reportRaw string) map[string]any {
 			"arch_update_tray_available": object(tools)["arch-update-tray"],
 			"pending_config_review": object(config)["pending"],
 			"arch_update_user_timer": object(timers)["arch_update_detected"],
+			"root_filesystem": snapshots["root_filesystem"],
+			"snapper_root_config_detected": snapshots["snapper_root_config_detected"],
+			"automatic_snapshot": snapshots["automatic_snapshot"],
 		},
 		"review_order": []string{
 			"Revisar arquivos pacnew/pacsave no fluxo Arch-Update, se a detecção estiver disponível.",
 			"Confirmar manualmente os repositórios e ferramentas de atualização configurados.",
+			"Verificar o provedor e a cobertura real dos snapshots; presença de Snapper não comprova backup do HOME.",
 			"Executar o atualizador escolhido fora deste plano, após revisar as alterações.",
 		},
 		"denied": "Plano somente leitura. Topgrade, Arch-Update, pacdiff e operações de pacotes não são executados pelo comando.",
