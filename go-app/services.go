@@ -60,7 +60,7 @@ func inspectService(ctx context.Context, p suite.Platform, item serviceDefinitio
 	if err != nil {
 		message := value
 		if len(message) > 180 {
-			message = message[:180]
+			message = truncateUTF8(message, 180)
 		}
 		if message == "" {
 			message = err.Error()
@@ -77,7 +77,7 @@ func inspectService(ctx context.Context, p suite.Platform, item serviceDefinitio
 		return "Estado não informado"
 	}
 	if len(value) > 180 {
-		value = value[:180]
+		value = truncateUTF8(value, 180)
 	}
 	return value
 }
