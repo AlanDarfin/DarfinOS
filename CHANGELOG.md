@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Hardened native system/settings reports: fixed read-only command allowlist, 5-second timeout, 6 KiB output cap, and regression tests for rejected commands and truncation.
+
 - Portable preview in the native installer panel and the legacy style-undo catalog are now built in Go from local manifests/profiles; no Python bridge for those read-only views.
 
 - Dashboard routes for system overview and configuration now use the Go-native read-only builders, so `python3` is no longer required for those reports.
