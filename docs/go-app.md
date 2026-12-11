@@ -278,3 +278,8 @@ Sem caminho, export escreve JSON no stdout. O arquivo usa schema 2 e não conté
 - Em Workspace, X abre jless para JSON ou lnav para logs regulares quando instalados. CLI: `darfinos workspace tool jless ARQUIVO`, `darfinos workspace tool lnav ARQUIVO` ou `darfinos workspace tool gitui`. Sem instalar nada. `darfinos workspace suggest logs` só imprime uma referência local.
 - `darfinos performance status` consulta o host suportado. `darfinos performance energy performance -- PROGRAMA` usa a concessão temporária do daemon existente durante o processo, não altera o padrão permanentemente. `darfinos performance game -- PROGRAMA` delega ao GameMode já instalado. Nenhum comando é inventado pela Suite.
 - Em Manutenção e recuperação, a restauração seletiva se limita a arquivos independentes que a Suite registrou, mostra diff e exige nova revisão quando há divergência. A consulta de snapshot detecta ferramentas e, se acessível, a configuração Snapper de `/`; não confirma cobertura do HOME ou inicia criação/restauração de snapshot.
+
+
+## CLI nativo de serviços
+
+`darfinos services list` consulta o estado dos serviços conhecidos e imprime um catálogo JSON. `darfinos services plan SERVIÇO` produz uma prévia para um único serviço, com contexto do pacote e comandos fixos de referência. Os dois comandos são Go nativo e não exigem a bridge Python. A consulta usa somente `systemctl show` ou `rc-service status`; não inicia, para, habilita, desabilita ou instala nada. A política estável aceita exclusivamente Arch Linux upstream em host não móvel/não convidado. Outros ambientes recebem itens explicitamente bloqueados. A execução permanece indisponível até o executor de serviços ter revisão transacional, autorização e recuperação próprias.
