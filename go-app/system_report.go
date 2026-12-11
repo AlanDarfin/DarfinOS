@@ -16,15 +16,21 @@ const reportLimit = 6000
 const reportCommandTimeout = 5 * time.Second
 
 var allowedReportCommands = map[string]bool{
-	"uname -r": true,
-	"df -h /": true,
-	"free -h": true,
-	"lsblk -f": true,
-	"hostname": true,
-	"locale": true,
-	"date +%Z %z": true,
-	"localectl status": true,
+	"uname -r":                  true,
+	"df -h /":                   true,
+	"free -h":                   true,
+	"lsblk -f":                  true,
+	"hostname":                  true,
+	"locale":                    true,
+	"date +%Z %z":               true,
+	"localectl status":          true,
 	"bootctl status --no-pager": true,
+	"pacman -Qq":                true,
+	"findmnt -n -o FSTYPE /":    true,
+	"xfconf-query --channel xsettings --property /Net/ThemeName":       true,
+	"xfconf-query --channel xsettings --property /Net/IconThemeName":   true,
+	"xfconf-query --channel xsettings --property /Gtk/CursorThemeName": true,
+	"xfconf-query --channel xfwm4 --property /general/theme":           true,
 }
 
 // buildSystemReport is the read-only Go equivalent of system_report(). Every
@@ -124,6 +130,9 @@ func hostReportRunner(name string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	var output cappedBuffer
 	output.limit = reportLimit
+	if command == "pacman -Qq" {
+		output.limit = 64 * 1024
+	}
 	cmd.Stdout, cmd.Stderr = &output, &output
 	err := cmd.Run()
 	if ctx.Err() != nil {

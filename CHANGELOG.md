@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Fixed Go control status: the shared read-only runner now allows the fixed `pacman -Qq`, `findmnt` and `xfconf-query` probes, so installed count and filesystem are reported instead of "indisponível".
+
 - Indie catalog gained 16 generic terminal/control tools observed on the maintainer host (bat, eza, fd, fzf, zoxide, lazygit, yazi, jq, dive, lazydocker, btop, ncdu, starship, tmux, fastfetch, tldr). Entries are Arch-scoped, read-only and carry upstream links; no personal paths or user data were copied. Darsh diagnostics now report those tools as optional.
 
 - Added `scripts/install-go-app.sh --parallel`: source checkouts can be installed as `darfinos-dev` without replacing an unrelated `darfinos` launcher. The installer preflights collisions before building and keeps parallel snapshot pointers separate.

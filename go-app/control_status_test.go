@@ -41,6 +41,14 @@ func TestGoControlStatusReadOnly(t *testing.T) {
 	}
 }
 
+func TestGoControlStatusAllowsFixedProbes(t *testing.T) {
+	for _, probe := range [][]string{{"pacman", "-Qq"}, {"findmnt", "-n", "-o", "FSTYPE", "/"}} {
+		if _, err := hostReportRunner(probe[0], probe[1:]...); err != nil {
+			t.Fatalf("fixed probe rejected %v: %v", probe, err)
+		}
+	}
+}
+
 func TestGoXfcePreviewIsReadOnly(t *testing.T) {
 	home := t.TempDir()
 	for _, rel := range []string{
