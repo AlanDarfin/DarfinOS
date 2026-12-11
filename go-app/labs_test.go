@@ -63,10 +63,12 @@ func TestGoLabsCatalogAndPlan(t *testing.T) {
 	if !strings.Contains(plan.Warnings["lab_nscde"], "https://") {
 		t.Fatalf("warning missing URL: %+v", plan.Warnings)
 	}
-	// Termux and guest must block Labs without executing anything.
-	blocked := buildLabsCatalog(entries, suite.Platform{ID: "termux"})
-	if blocked.Steps[0].Blocked == "" {
-		t.Fatal("termux labs not blocked")
+	// Stable Labs are exclusive to upstream Arch Linux.
+	for _, platform := range []suite.Platform{{ID: "termux", Mobile: true}, {ID: "cachyos"}, {ID: "omarchy"}, {ID: "artix"}, {ID: "fedora"}} {
+		blocked := buildLabsCatalog(entries, platform)
+		if blocked.Steps[0].Blocked == "" {
+			t.Fatalf("non-Arch Labs not blocked: %+v", platform)
+		}
 	}
 }
 
