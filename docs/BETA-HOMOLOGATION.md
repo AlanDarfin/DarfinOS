@@ -4,7 +4,7 @@
 
 DarfinOS 1.1 is scoped to **Arch Linux (the upstream distribution)**. The core installer, presets, CI and release qualification target Arch Linux with systemd and pacman. Other distributions and Android/Termux integrations are kept outside the 1.1 support contract.
 
-## What is supported by the 1.0 core
+## What is supported by the 1.1 core
 
 - Upstream Arch Linux, x86_64, using pacman and systemd.
 - Read-only diagnostics, module inspection and plan generation.
@@ -36,7 +36,7 @@ Manual, virtual-desktop and hardware validation remains a separate beta activity
 - CachyOS and Omarchy disposable VMs, with native desktop/update components preserved.
 - Artix disposable VMs for each init system, only if this research continues.
 - Android ARM64 device and Termux:X11, independently of cross-compilation.
-- Manual virtual X11/i3 Notebook CI via `beta-graphical-homologation.yml`; it is not a release gate.\n- Physical 720p i3 Notebook checks: scaling, brightness, suspend, notifications, tray and GTK/Qt/Flatpak consistency.
+- Manual virtual X11/i3 Notebook CI via `beta-graphical-homologation.yml`; it is not a release gate.- Physical 720p i3 Notebook checks: scaling, brightness, suspend, notifications, tray and GTK/Qt/Flatpak consistency.
 - Manual graphical login, reboot, snapshot restoration and recovery for experimental desktop presets.
 
 Record the exact commit, image/VM, hardware, commands, logs and result before claiming a test passed. Keep credentials, private signing keys and personal data out of artifacts.
