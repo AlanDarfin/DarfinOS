@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"errors"
 	"os"
 	"os/exec"
@@ -179,4 +180,64 @@ func combineMaintenanceSnapshot(maintenanceRaw, snapshotRaw string) string {
 
 func maintenanceReportJSON() string {
 	return combineMaintenanceSnapshot(maintenanceJSON(), snapshotStatusJSON())
+}
+
+
+func buildMaintenanceReview(reportRaw string) map[string]any {
+	var report map[string]any
+	if err := json.Unmarshal([]byte(reportRaw), &report); err != nil || report == nil {
+		return map[string]any{
+			"schema": 1, "executable": false,
+			"denied": "Relatório de manutenção inválido; nenhuma ação pode ser planejada.",
+		}
+	}
+	if report["blocked"] == true {
+		return map[string]any{
+			"schema": 1, "distribution": report["distribution"],
+			"executable": false, "denied": report["scope"],
+			"checks": map[string]any{},
+		}
+	}
+	tools := report["tools"]
+	config := report["config_review"]
+	timers := report["user_timers"]
+	return map[string]any{
+		"schema": 1, "distribution": "arch",
+		"executable": false,
+		"checks": map[string]any{
+			"topgrade_available": object(tools)["topgrade"],
+			"arch_update_available": object(tools)["arch-update"],
+			"arch_update_tray_available": object(tools)["arch-update-tray"],
+			"pending_config_review": object(config)["pending"],
+			"arch_update_user_timer": object(timers)["arch_update_detected"],
+		},
+		"review_order": []string{
+			"Revisar arquivos pacnew/pacsave no fluxo Arch-Update, se a detecção estiver disponível.",
+			"Confirmar manualmente os repositórios e ferramentas de atualização configurados.",
+			"Executar o atualizador escolhido fora deste plano, após revisar as alterações.",
+		},
+		"denied": "Plano somente leitura. Topgrade, Arch-Update, pacdiff e operações de pacotes não são executados pelo comando.",
+	}
+}
+
+func maintenanceCLI(args []string) int {
+	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
+		fmt.Println("darfinos maintenance [report|list|plan]\n\nreport/list: inventário somente leitura. plan: ordem de revisão não executável.")
+		return 0
+	}
+	if len(args) > 1 {
+		fmt.Fprintln(os.Stderr, "uso: darfinos maintenance [report|list|plan]")
+		return 2
+	}
+	switch {
+	case len(args) == 0, args[0] == "report", args[0] == "list":
+		fmt.Println(maintenanceReportJSON())
+		return 0
+	case args[0] == "plan":
+		fmt.Println(suiteReportJSON(buildMaintenanceReview(maintenanceReportJSON())))
+		return 0
+	default:
+		fmt.Fprintln(os.Stderr, "uso: darfinos maintenance [report|list|plan]")
+		return 2
+	}
 }
