@@ -84,7 +84,7 @@ func buildLegacyStyleUndoCatalog(home string, p suite.Platform,
 	read func(string) ([]byte, error), list func(string) ([]string, error)) moduleCatalog {
 	c := moduleCatalog{Schema: 1, Distribution: p.ID,
 		Note: "Histórico legado de aparência lido dos manifests privados; a aplicação exige revisão separada."}
-	if p.Guest || p.ID != "arch" {
+	if !p.OfficialArchHost() {
 		return c
 	}
 	root := filepath.Join(home, ".local/state/darfinos-customization")
