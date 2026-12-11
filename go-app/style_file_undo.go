@@ -173,8 +173,8 @@ func buildStyleFileUndoPlan(home string, p suite.Platform, ids []string,
 	if len(parts) != 2 || !styleRunRE.MatchString(parts[0]) {
 		return modulePlan{}, fmt.Errorf("registro de arquivo inválido")
 	}
-	index := 0
 	parsed, err := strconv.Atoi(parts[1])
+	index := parsed
 	if err != nil || parsed < 0 || strconv.Itoa(parsed) != parts[1] {
 		return modulePlan{}, fmt.Errorf("índice inválido")
 	}
