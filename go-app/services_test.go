@@ -108,3 +108,61 @@ func TestNativeServicePlanDoesNotAuthorizeUnsupportedHost(t *testing.T) {
 		t.Fatalf("unsupported host must remain blocked: %+v", got)
 	}
 }
+
+
+func TestServicesCommandListAndPlanAreReadOnly(t *testing.T) {
+	p := suite.Platform{ID: "arch", Init: "systemd"}
+	calls := 0
+	inspect := func(context.Context, suite.Platform, serviceDefinition) string {
+		calls++
+		return "Ativo"
+	}
+	listed, err := servicesCommand(context.Background(), []string{"list"}, p, inspect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, ok := listed.(moduleCatalog)
+	if !ok || len(catalog.Steps) != len(darfinOSServices) {
+		t.Fatalf("unexpected services list: %#v", listed)
+	}
+	if calls != len(darfinOSServices) {
+		t.Fatalf("list should inspect each known service exactly once, got %d", calls)
+	}
+	calls = 0
+	planned, err := servicesCommand(context.Background(), []string{"plan", "networkmanager"}, p, inspect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, ok := planned.(modulePlan)
+	if !ok || plan.Token == "" || plan.Denied == "" {
+		t.Fatalf("plan must be reviewable and non-executable: %#v", planned)
+	}
+	if calls != len(darfinOSServices) {
+		t.Fatalf("plan inspection count changed: %d", calls)
+	}
+}
+
+func TestServicesCommandRejectsMalformedAndUnknownRequests(t *testing.T) {
+	p := suite.Platform{ID: "arch", Init: "systemd"}
+	inspect := func(context.Context, suite.Platform, serviceDefinition) string { return "Ativo" }
+	for _, args := range [][]string{{}, {"help", "extra"}, {"list", "extra"}, {"plan"}, {"plan", "networkmanager", "sshd"}, {"plan", "unknown"}, {"start", "sshd"}} {
+		if _, err := servicesCommand(context.Background(), args, p, inspect); err == nil {
+			t.Fatalf("invalid services command accepted: %#v", args)
+		}
+	}
+}
+
+func TestServicesCommandKeepsUnsupportedHostsBlocked(t *testing.T) {
+	p := suite.Platform{ID: "cachyos", Init: "systemd"}
+	calls := 0
+	value, err := servicesCommand(context.Background(), []string{"list"}, p, func(context.Context, suite.Platform, serviceDefinition) string {
+		calls++
+		return "Ativo"
+	})
+	if err != nil { t.Fatal(err) }
+	catalog := value.(moduleCatalog)
+	if calls != 0 { t.Fatalf("unsupported host inspected services: %d", calls) }
+	for _, row := range catalog.Steps {
+		if row.Blocked == "" { t.Fatalf("unsupported host exposed service: %+v", row) }
+	}
+}
