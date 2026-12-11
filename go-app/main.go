@@ -720,6 +720,17 @@ func (m model) rawView() string {
 	return b.String()
 }
 
+func rootIndependentCommand(args []string) bool {
+	if len(args) == 1 && args[0] == "doctor" {
+		return true
+	}
+	if len(args) == 2 && args[0] == "suite" && args[1] == "settings" {
+		return true
+	}
+	return len(args) > 1 && args[0] == "performance" &&
+		(args[1] == "list" || args[1] == "plan")
+}
+
 func run(args []string) int {
 	if len(args) > 0 && (args[0] == "--help" || args[0] == "help") {
 		fmt.Println("darfinos [install|doctor|status|maintenance|usage|snapshot|suite|indie|control|recommended|performance|services|ui|update|upgrade|completion|integrate|darsh|workspace|obsidian|native|packages|labs|tui] [argumentos]\ninstall abre o instalador Go/Bubble Tea; update atualiza somente o app; upgrade planeja a atualização do Arch. Use darfinos <comando> --help para detalhes.\nSem argumentos: abre o dashboard Bubble Tea.")
@@ -745,6 +756,20 @@ func run(args []string) int {
 	}
 	if len(args) > 0 && args[0] == "completion" {
 		return completionCLI(args[1:])
+	}
+	// These read-only/native commands do not need the legacy Python backend.
+	// Keep them usable from a standalone Go installation.
+	if rootIndependentCommand(args) {
+		switch args[0] {
+		case "doctor":
+			jsonReport(buildSystemReport(suite.Detect(context.Background()), hostReportRunner))
+			return 0
+		case "suite":
+			jsonReport(buildSettingsReport(suite.Detect(context.Background()), hostReportRunner))
+			return 0
+		case "performance":
+			return performanceCLI(args[1:])
+		}
 	}
 	if len(args) > 0 && args[0] == "ui" {
 		return uiCLI(args[1:])
@@ -798,17 +823,6 @@ func run(args []string) int {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
-		return 0
-	}
-	if len(args) > 1 && args[0] == "performance" && (args[1] == "list" || args[1] == "plan") {
-		return performanceCLI(args[1:])
-	}
-	if len(args) == 1 && args[0] == "doctor" {
-		jsonReport(buildSystemReport(suite.Detect(context.Background()), hostReportRunner))
-		return 0
-	}
-	if len(args) == 2 && args[0] == "suite" && args[1] == "settings" {
-		jsonReport(buildSettingsReport(suite.Detect(context.Background()), hostReportRunner))
 		return 0
 	}
 	if len(args) > 0 {
