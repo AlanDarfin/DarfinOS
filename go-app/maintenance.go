@@ -230,7 +230,10 @@ func maintenanceCLI(args []string) int {
 		return 2
 	}
 	switch {
-	case len(args) == 0, args[0] == "report", args[0] == "list":
+	case len(args) == 0:
+		fmt.Println(maintenanceReportJSON())
+		return 0
+	case args[0] == "report", args[0] == "list":
 		fmt.Println(maintenanceReportJSON())
 		return 0
 	case args[0] == "plan":
