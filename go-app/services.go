@@ -139,11 +139,13 @@ func buildNativeServicePlan(ctx context.Context, p suite.Platform, ids []string,
 		row.Description = fmt.Sprintf("Pacote: %s · Estado: %s", item.packageName, state)
 	}
 	commands := []string{}
-	switch strings.ToLower(p.Init) {
-	case "systemd":
-		commands = []string{"systemctl start " + item.systemdUnit, "systemctl stop " + item.systemdUnit}
-	case "openrc":
-		commands = []string{"rc-service " + item.openRCName + " start", "rc-service " + item.openRCName + " stop"}
+	if p.OfficialArchHost() {
+		switch strings.ToLower(p.Init) {
+		case "systemd":
+			commands = []string{"systemctl start " + item.systemdUnit, "systemctl stop " + item.systemdUnit}
+		case "openrc":
+			commands = []string{"rc-service " + item.openRCName + " start", "rc-service " + item.openRCName + " stop"}
+		}
 	}
 	denied := "Execução de serviços ainda não foi migrada para o executor Go; nenhum comando será executado."
 	if row.Blocked != "" {
