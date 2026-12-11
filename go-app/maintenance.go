@@ -1,13 +1,70 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
+
+	"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
 )
+
+const maintenanceCommandTimeout = 8 * time.Second
+const maintenanceOutputLimit = 64 * 1024
+
+// cappedBuffer prevents a broken or noisy optional system tool from consuming
+// unbounded memory. It keeps the process contract intact while discarding tail
+// output once the diagnostic limit is reached.
+type cappedBuffer struct {
+	buffer bytes.Buffer
+	limit  int
+}
+
+func (b *cappedBuffer) Write(p []byte) (int, error) {
+	n := len(p)
+	remaining := b.limit - b.buffer.Len()
+	if remaining > 0 {
+		if remaining > n {
+			remaining = n
+		}
+		_, _ = b.buffer.Write(p[:remaining])
+	}
+	return n, nil
+}
+
+func (b *cappedBuffer) String() string { return b.buffer.String() }
+
+// runMaintenanceProbe accepts only the fixed read-only probes used by the
+// maintenance and snapshot inventories. No shell, sudo, or caller-provided
+// executable is permitted.
+func runMaintenanceProbe(name string, args ...string) (string, error) {
+	allowed := map[string]map[string]bool{
+		"systemctl": {"--user list-timers --all --no-pager --no-legend": true},
+		"pacdiff":   {"--output": true},
+		"findmnt":   {"-n -o FSTYPE --target /": true},
+		"snapper":   {"--csvout --no-headers list-configs --columns config,subvolume": true},
+	}
+	if !allowed[name][strings.Join(args, " ")] {
+		return "", errors.New("sondagem não permitida")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), maintenanceCommandTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	var output cappedBuffer
+	output.limit = maintenanceOutputLimit
+	cmd.Stdout, cmd.Stderr = &output, &output
+	err := cmd.Run()
+	if ctx.Err() != nil {
+		return output.String(), ctx.Err()
+	}
+	return output.String(), err
+}
 
 // readOnlyRunner mirrors the Python _read_only helper: fixed argv, no shell,
 // no sudo. Tests inject a fake so no process is started offline.
@@ -78,16 +135,23 @@ func buildMaintenanceReport(home string, look func(string) (string, error), run 
 	}
 }
 
+func maintenanceReportForPlatform(home string, p suite.Platform, look func(string) (string, error), run readOnlyRunner) map[string]any {
+	if !p.OfficialArchHost() {
+		return map[string]any{
+			"scope": "Manutenção estável restrita ao Arch Linux upstream em host local. Nenhuma ferramenta ou serviço foi sondado.",
+			"blocked": true,
+			"distribution": p.ID,
+		}
+	}
+	return buildMaintenanceReport(home, look, run)
+}
+
 func maintenanceJSON() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = ""
 	}
-	run := func(name string, args ...string) (string, error) {
-		out, err := exec.Command(name, args...).CombinedOutput()
-		return string(out), err
-	}
-	raw, err := json.Marshal(buildMaintenanceReport(home, exec.LookPath, run))
+	raw, err := json.Marshal(maintenanceReportForPlatform(home, suite.Detect(context.Background()), exec.LookPath, runMaintenanceProbe))
 	if err != nil {
 		return `{"note":"Não foi possível gerar o relatório de manutenção."}`
 	}
