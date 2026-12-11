@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"testing"\n\n "github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
+	"testing"\n\n\t"github.com/AlanDarfin/DarfinOS/go-app/internal/suite"
 )
 
 func TestGoMaintenanceReportIsReadOnly(t *testing.T) {
