@@ -246,9 +246,13 @@ class RecoveryTests(unittest.TestCase):
     def test_unknown_event_ignored(self):
         path, data = TUI.prepare_run(BASH, ['base'], self.folder / 'run.log')
         TUI.update_run(path, data, 'STEP_DONE:other')
-        TUI.update_run(path, data, 'PROMPT_CONFIRM:n:hello')
+        TUI.update_run(path, data, 'BOGUS:line')
         self.assertEqual(data['statuses']['base'], 'PEND')
         self.assertEqual(data['events'], [])
+        TUI.update_run(path, data, 'PKG:pacman:base-devel')
+        TUI.update_run(path, data, 'PROMPT_CONFIRM:n:hello')
+        self.assertEqual([e['event'] for e in data['events']],
+                         ['PKG:pacman:base-devel', 'PROMPT_CONFIRM:n:hello'])
 
     def test_resume_only_incomplete_and_skip_done_dependencies(self):
         record = {'script_sha256': TUI.sha(BASH),
@@ -303,6 +307,20 @@ class ProfilesTests(unittest.TestCase):
             self.assertTrue(st.yes)
             with self.assertRaises(ValueError):
                 TUI.save_named(st, '../fora')
+            # Unhashable JSON entries must raise ValueError, not TypeError.
+            (Path(tmp) / 'ruim.json').write_text('{"selected": [{}], "yes": false}', encoding='utf-8')
+            with self.assertRaises(ValueError):
+                TUI.load_named(st, 'ruim')
+
+    def test_filtered_search_is_cached_and_consistent(self):
+        st = TUI.State(TUI.parse_script(BASH), 'test')
+        st.search = 'gerenciador'
+        first = st.filtered()
+        second = st.filtered()
+        self.assertEqual([s.name for s in first], [s.name for s in second])
+        self.assertIs(first[0], second[0])
+        st.selected.add(first[0].name)
+        self.assertEqual([s.name for s in st.filtered()], [s.name for s in first])
 
 class CliTests(unittest.TestCase):
     def test_help_and_runs_are_noninteractive(self):

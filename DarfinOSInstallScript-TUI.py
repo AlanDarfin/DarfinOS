@@ -763,9 +763,14 @@ def diagnose_script(script: Path) -> dict:
     except ValueError as exc:
         errors.append('Catálogo Labs inválido: ' + str(exc))
     if shutil.which('bash'):
-        result = subprocess.run(['bash', '-n', str(script)], capture_output=True, text=True)
-        if result.returncode:
-            errors.append('Sintaxe Bash inválida: ' + result.stderr.strip()[:350])
+        try:
+            result = subprocess.run(['bash', '-n', str(script)], capture_output=True, text=True,
+                                    timeout=20, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            errors.append('Não foi possível validar a sintaxe Bash: ' + str(exc)[:200])
+        else:
+            if result.returncode:
+                errors.append('Sintaxe Bash inválida: ' + result.stderr.strip()[:350])
     else:
         warnings.append('Bash indisponível para validação de sintaxe.')
     for program in ('pacman', 'sudo', 'git', 'curl'):
@@ -868,9 +873,27 @@ class State:
                     stack.append(dep)
         self.message = "Dependências conhecidas incluídas na seleção."
 
+    def _search_text(self, index: int, step: Step) -> str:
+        """Normalized searchable text cached per step to avoid work on every key."""
+        cache = getattr(self, '_search_cache', None)
+        if cache is None:
+            cache = {}
+            self._search_cache = cache
+        key = (index, step.name, self.distribution, self.yes)
+        text = cache.get(key)
+        if text is None:
+            fields = (step.name, step_title(step), display_title(self, step), step.desc,
+                      step.group, step.detail, *display_explanation(self, step))
+            text = normalize_search(" ".join(fields))
+            cache[key] = text
+        return text
+
     def filtered(self):
         """Busca por nome, grupo ou descrição; tolera pequenos erros de digitação."""
         query = normalize_search(self.search).strip()
+        if getattr(self, '_cache_query', None) != query or not hasattr(self, '_fuzzy_cache'):
+            self._cache_query = query
+            self._fuzzy_cache = {}
         matches = []
         for index, step in enumerate(self.steps):
             if not self.show_blocked and step.name in self.blocked:
@@ -882,8 +905,7 @@ class State:
             if not query:
                 matches.append((0, index))
                 continue
-            fields = (step.name, step_title(step), display_title(self, step), step.desc, step.group, step.detail, *display_explanation(self, step))
-            joined = normalize_search(" ".join(fields))
+            joined = self._search_text(index, step)
             if step.name.casefold() == query:
                 score = 100
             elif step.name.casefold().startswith(query):
@@ -891,9 +913,12 @@ class State:
             elif query in joined:
                 score = 85
             elif len(query) >= 3:
-                words = re.findall(r"[\w-]+", joined)
-                score = round(70 * max((difflib.SequenceMatcher(None, query, word).ratio()
-                                        for word in words), default=0))
+                score = self._fuzzy_cache.get((index, query))
+                if score is None:
+                    words = re.findall(r"[\w-]+", joined)
+                    score = round(70 * max((difflib.SequenceMatcher(None, query, word).ratio()
+                                            for word in words), default=0))
+                    self._fuzzy_cache[(index, query)] = score
                 if score < 48:
                     continue
             else:
@@ -1065,7 +1090,11 @@ def package_match_score(query: str, name: str):
 def load_package_preview(st: State, script: Path) -> None:
     """Prévia estática e parcial; a instalação depende de escolhas e condições."""
     if st.distribution == 'termux':
+        # --fetch stores only DarfinOSInstallScript.sh in CACHE; resolve the
+        # Termux metadata from the original checkout when the snapshot is cached.
         backend = script.parent / 'scripts' / 'termux.sh'
+        if not backend.is_file():
+            backend = LOCAL.parent / 'scripts' / 'termux.sh'
         st.packages = {}
         try:
             rows = block(backend.read_text(encoding='utf-8'), 'TERMUX_PACKAGES')
@@ -1221,17 +1250,23 @@ def fetch_version() -> tuple[Path, str, str]:
     target = CACHE / NAME
     versions = CACHE / 'versions'
     versions.mkdir(exist_ok=True)
-    previous = target.read_bytes() if target.exists() else b''
     try:
-        req = urllib.request.Request(RAW, headers={'User-Agent': 'DarfinOS-TUI/3.0',
+        previous = target.read_bytes() if target.exists() else b''
+    except OSError as exc:
+        raise RuntimeError(f'Cache local ilegível: {exc}') from exc
+    deadline = time.monotonic() + 45
+    try:
+        req = urllib.request.Request(RAW, headers={'User-Agent': 'DarfinOS-TUI/6.0',
                                                    'Cache-Control': 'no-cache'})
         with urllib.request.urlopen(req, timeout=18) as response:
             data = response.read(MAX_DOWNLOAD + 1)
-        if len(data) > MAX_DOWNLOAD or not data.lstrip().startswith(b'#!'):
+        if len(data) > MAX_DOWNLOAD or not data.lstrip().startswith(b'#'):
             raise ValueError('Resposta inválida ou arquivo grande demais')
-    except Exception as exc:
-        # Only download/validation failures mean "offline"; local bookkeeping
-        # errors below must surface with their real cause.
+        if time.monotonic() > deadline:
+            raise TimeoutError('Tempo total de download excedido')
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        # Only transport/download failures mean "offline"; a bad positive
+        # response (or a local parse error) must surface with its real cause.
         if target.exists():
             parse_script(target)
             return target, f'CACHE OFFLINE · {exc}', 'offline'
@@ -1287,7 +1322,8 @@ def load_named(st: State, name: str) -> None:
     if not re.fullmatch(r'[\w-]{1,40}', name):
         raise ValueError('Nome inválido; use letras, números, _ ou -')
     data = read_json(PROFILE_DIR / f'{name}.json', None)
-    if not isinstance(data, dict) or not isinstance(data.get('selected'), list):
+    if (not isinstance(data, dict) or not isinstance(data.get('selected'), list)
+            or not all(isinstance(x, str) for x in data['selected'])):
         raise ValueError('Perfil não encontrado ou inválido')
     st.selected = set(data['selected']) & set(st.lookup)
     st.yes = bool(data.get('yes', False))
@@ -1319,12 +1355,17 @@ def prepare_run(script: Path, names: list[str], log: Path, parent: str | None = 
 def update_run(path: Path, data: dict, event: str | None = None, code: int | None = None):
     if event:
         parts = event.split(':', 2)
-        if len(parts) >= 2 and parts[0] in ('STEP_START','STEP_DONE','STEP_ALREADY','STEP_FAIL','STEP_SKIP'):
-            name = parts[1]
-            if name in data['statuses']:
-                data['statuses'][name] = {'STEP_START':'RUN','STEP_DONE':'DONE',
-                    'STEP_ALREADY':'ALREADY','STEP_FAIL':'FAIL','STEP_SKIP':'SKIP'}[parts[0]]
-                data['events'].append({'time':datetime.now(timezone.utc).isoformat(), 'event':event})
+        status_map = {'STEP_START':'RUN','STEP_DONE':'DONE',
+                      'STEP_ALREADY':'ALREADY','STEP_FAIL':'FAIL','STEP_SKIP':'SKIP'}
+        known_step = parts[0] in status_map and parts[1] in data['statuses']
+        if known_step:
+            data['statuses'][parts[1]] = status_map[parts[0]]
+        # Record protocol events (including PKG and PROMPT_*) while ignoring
+        # unknown lines; bounded to keep the journal small.
+        if (known_step or parts[0] in ('PKG', 'PROMPT_CONFIRM', 'PROMPT_CHOOSE')):
+            events = data.setdefault('events', [])
+            if len(events) < 4000:
+                events.append({'time':datetime.now(timezone.utc).isoformat(), 'event':event[:1000]})
     if code is not None:
         data['exit_code'] = code
         data['finished_at'] = datetime.now(timezone.utc).isoformat()
@@ -1403,6 +1444,9 @@ def line(win, y, ch="─"):
 def prompt(win, title: str, initial: str = "") -> str | None:
     h, w = win.getmaxyx()
     if h < 12 or w < 36:
+        put(win, max(0, min(h - 1, 2)), 2, 'Amplie o terminal (mínimo 36x12) para responder.', colors('yellow'))
+        try: win.refresh()
+        except curses.error: pass
         return None
     box_w = min(w - 6, 70)
     box = curses.newwin(5, box_w, (h - 5) // 2, (w - box_w) // 2)
@@ -1512,7 +1556,11 @@ def _modal(win, title, detail, choices=None, secret=False, allowed=None, default
     """Modal responsivo; nunca escreve conteúdo secreto no terminal ou log."""
     h,w=win.getmaxyx()
     width=min(max(34,w-8),86); height=9 if choices else 8
-    if h<height+2 or w<40: return None
+    if h<height+2 or w<40:
+        put(win, max(0, min(h - 1, 2)), 2, 'Terminal pequeno: use T para responder no modo terminal.', colors('yellow'))
+        try: win.refresh()
+        except curses.error: pass
+        return None
     box=curses.newwin(height,width,(h-height)//2,(w-width)//2)
     box.keypad(True)
     value=''
@@ -1828,7 +1876,9 @@ def ui_v3(win, st: State, digest: str, allow_updates: bool = True) -> str:
         key = win.getch()
         if key == curses.KEY_RESIZE: continue
         if key in (ord('q'), ord('Q')): return 'quit'
-        if installer_small(h,w): continue
+        if installer_small(h,w):
+            if mode == 'review' and key in (27, curses.KEY_LEFT): mode = 'list'
+            continue
         if key == curses.KEY_MOUSE:
             event=mouse_event()
             if mode=='review':
@@ -2217,24 +2267,36 @@ def audit_screen(win, st: State) -> None:
 
 def maintenance_screen(win) -> None:
     items = maintenance_items()
-    index = 0
+    index = top = 0
     while True:
         h, w = win.getmaxyx()
         win.erase()
         put(win, 0, 2, '◆ CENTRAL DE MANUTENÇÃO  ·  somente leitura',
             curses.A_BOLD | colors('pink'))
         line(win, 1)
-        for i, (title, desc, _) in enumerate(items):
+        if h < 10 or w < 36:
+            put(win, 3, 2, 'Amplie o terminal (mínimo 36x10). Q sai.', colors('yellow'))
+            put(win, h - 2, 2, 'Esc voltar · Q sair', colors('muted'))
+            win.refresh()
+            key = win.getch()
+            if key in (27, ord('q'), ord('Q')): return
+            continue
+        visible = max(1, (h - 4) // 2)
+        top = max(0, min(top, max(0, len(items) - visible)))
+        if index < top: top = index
+        if index >= top + visible: top = index - visible + 1
+        for slot, (title, desc, _) in enumerate(items[top:top + visible]):
+            i = top + slot
             attr = curses.A_REVERSE if i == index else 0
-            put(win, 3 + i * 2, 3, ('▶ ' if i == index else '  ') + title, attr)
-            put(win, 4 + i * 2, 6, desc, colors('muted'))
+            put(win, 3 + slot * 2, 3, ('▶ ' if i == index else '  ') + title, attr)
+            put(win, 4 + slot * 2, 6, desc, colors('muted'))
         put(win, h - 2, 2, 'Enter consultar · ↑↓ navegar · Esc voltar', colors('muted'))
         win.refresh()
         key = win.getch()
-        if key in (27, ord('q')): return
+        if key in (27, ord('q'), ord('Q')): return
         if key in (curses.KEY_DOWN, ord('j')): index = min(len(items)-1, index+1)
         if key in (curses.KEY_UP, ord('k')): index = max(0, index-1)
-        if key in (10, 13):
+        if key in (10, 13) and items:
             title, _, cmd = items[index]
             scroll_screen(win, title + '  ·  ' + shlex.join(cmd), safe_maintenance(cmd))
 
@@ -2413,7 +2475,7 @@ def _install_draw(win, names, status, current, tail, elapsed, log_mode, count, w
     line(win, 6)
     available = max(1, h-11)
     if log_mode:
-        put(win, 7, 2, 'LOG AO VIVO  /  L VOLTA AO PAINEL', curses.A_BOLD | colors('pink'))
+        put(win, 7, 2, 'LOG AO VIVO  /  L VOLTA  /  T RESPONDE PROMPTS', curses.A_BOLD | colors('pink'))
         display = [(str(t), 'muted') for t in list(tail)[-available:]]
     else:
         put(win, 7, 2, 'ESTADO DAS ETAPAS  /  L MOSTRA LOGS', curses.A_BOLD | colors('pink'))
@@ -2466,9 +2528,23 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
     packages=set(); current=''; log_mode=False; waiting=False
     started=time.monotonic(); event_buf=b''; output_buf=''
     active_fds={master,er}
+    def feed_master(data: bytes) -> None:
+        """Write to a nonblocking PTY without aborting on EAGAIN/EIO."""
+        view=memoryview(data)
+        while view:
+            try:
+                written=os.write(master,view)
+                view=view[written:]
+            except BlockingIOError:
+                select.select([],[master],[],0.05)
+            except OSError:
+                return
     def run(win):
         nonlocal current,log_mode,waiting,event_buf,output_buf
-        curses.curs_set(0);win.keypad(True);win.nodelay(True)
+        try: curses.curs_set(0)
+        except curses.error: pass
+        try: win.keypad(True);win.nodelay(True)
+        except curses.error: pass
         init_darfinos_palette()
         with logfile.open('wb') as log:
             while True:
@@ -2493,7 +2569,7 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
                                 waiting=True;_install_draw(win,step_names,statuses,current,tail,time.monotonic()-started,log_mode,0,waiting,packages)
                                 response=_modal(win,'Confirmação do instalador',question,'s' if default=='s' else 'n')
                                 if response is not None:
-                                    os.write(master,(response+'\n').encode()); waiting=False
+                                    feed_master((response+'\n').encode()); waiting=False
                                 else: log_mode=True
                             elif typ=='PROMPT_CHOOSE' and len(parts)==3:
                                 opts=parts[2].split(':',1)
@@ -2501,7 +2577,7 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
                                 waiting=True
                                 response=_modal(win,'Escolha uma opção',question+'  ['+opts[0]+']',allowed=opts[0],default=default)
                                 if response is not None:
-                                    os.write(master,(response+'\n').encode()); waiting=False
+                                    feed_master((response+'\n').encode()); waiting=False
                                 else:log_mode=True
                     else:
                         try:chunk=os.read(master,65536)
@@ -2522,7 +2598,7 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
                                 waiting=True
                                 password=_modal(win,'Senha do sudo','Digite a senha para autenticar o instalador.',secret=True)
                                 if password is not None:
-                                    os.write(master,(password+'\n').encode()); waiting=False
+                                    feed_master((password+'\n').encode()); waiting=False
                                 else:log_mode=True
                                 output_buf=''
                 try:key=win.getch()
@@ -2544,7 +2620,7 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
                                 if b'\x03' in data:
                                     try:os.killpg(proc.pid,signal.SIGINT)
                                     except ProcessLookupError:pass
-                                elif data:os.write(master,data)
+                                elif data:feed_master(data)
                             if master in ready:
                                 try:chunk=os.read(master,65536)
                                 except OSError:chunk=b''
@@ -2573,6 +2649,11 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
                 if proc.poll() is not None:
                     # Drain pending output/events before leaving.
                     if not active_fds or not select.select(list(active_fds),[],[],0.15)[0]:break
+            while b'\n' in event_buf:
+                raw,event_buf=event_buf.split(b'\n',1)
+                evt=raw.decode('utf-8','replace').strip()
+                if journal is not None: update_run(journal, run_data, event=evt)
+                apply_event(evt,statuses,packages,current)
             for n in step_names:
                 if statuses[n]=='RUN':statuses[n]='FAIL'
             _install_draw(win,step_names,statuses,current,tail,time.monotonic()-started,True,0,False,packages)
@@ -2588,7 +2669,10 @@ def stream_install_v4(cmd: list[str], step_names: list[str], logfile: Path, jour
             try:os.killpg(proc.pid,signal.SIGINT)
             except ProcessLookupError:pass
             try:proc.wait(timeout=3)
-            except subprocess.TimeoutExpired:proc.kill();proc.wait()
+            except subprocess.TimeoutExpired:
+                try:os.killpg(proc.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+                proc.kill();proc.wait()
     result = proc.wait()
     if journal is not None: update_run(journal, run_data, code=result)
     return result
@@ -2636,9 +2720,22 @@ def main() -> int:
                     help='Compara dois presets sem modificar o sistema')
     ap.add_argument('--plan', action='store_true', help='Mostra as etapas de um preset sem executar')
     args = ap.parse_args()
-    if args.distribution:
-        script = (args.script or LOCAL).expanduser().resolve()
+
+    def cli_script():
+        """Resolve the Bash backend for interactive and non-interactive flags."""
+        if args.script:
+            script = args.script.expanduser().resolve()
+            if not script.is_file(): ap.error(f'Não encontrado: {script}')
+            return script
+        if args.fetch and not args.local:
+            try: return fetch_version()[0]
+            except (OSError, RuntimeError, ValueError) as exc: ap.error(str(exc))
+        script = LOCAL.expanduser().resolve()
         if not script.is_file(): ap.error(f'Não encontrado: {script}')
+        return script
+
+    if args.distribution:
+        script = cli_script()
         distro, blocked, warnings = distribution_compatibility(script)
         print(json.dumps({'distribution': distro, 'blocked': blocked, 'warnings': warnings}, ensure_ascii=False, indent=2))
         return 0
@@ -2646,8 +2743,7 @@ def main() -> int:
         print(KEY_HELP)
         return 0
     if args.list_steps or args.explain:
-        script = (args.script or LOCAL).expanduser().resolve()
-        if not script.is_file(): ap.error(f'Não encontrado: {script}')
+        script = cli_script()
         try:
             steps = parse_script(script)
             if args.list_steps:
@@ -2674,8 +2770,7 @@ def main() -> int:
         except (OSError, ValueError) as exc:
             ap.error(str(exc))
     if args.check_modules:
-        script = (args.script or LOCAL).expanduser().resolve()
-        if not script.is_file(): ap.error(f'Não encontrado: {script}')
+        script = cli_script()
         try:
             checks = module_checks(script)
             print(json.dumps({'schema': 1, 'modules': checks,
@@ -2689,8 +2784,7 @@ def main() -> int:
         print(json.dumps(control.system_status(), ensure_ascii=False, indent=2))
         return 0
     if args.labs or args.lab_info:
-        script = (args.script or LOCAL).expanduser().resolve()
-        if not script.is_file(): ap.error(f'Não encontrado: {script}')
+        script = cli_script()
         try:
             projects = labs_catalog(script)
             if args.lab_info:
@@ -2707,13 +2801,11 @@ def main() -> int:
             print(f'{name:<12} {description}')
         return 0
     if args.manifest:
-        script = (args.script or LOCAL).expanduser().resolve()
-        if not script.is_file(): ap.error(f'Não encontrado: {script}')
+        script = cli_script()
         print(json.dumps(build_manifest(script), ensure_ascii=False, indent=2))
         return 0
     if args.compare_presets:
-        script = (args.script or LOCAL).expanduser().resolve()
-        if not script.is_file(): ap.error(f'Não encontrado: {script}')
+        script = cli_script()
         try:
             report = compare_presets(parse_script(script), *args.compare_presets)
             print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -2721,8 +2813,7 @@ def main() -> int:
         except (OSError, ValueError) as exc:
             ap.error(str(exc))
     if args.audit:
-        script = (args.script or LOCAL).expanduser().resolve()
-        if not script.is_file(): ap.error(f'Não encontrado: {script}')
+        script = cli_script()
         try:
             steps = parse_script(script)
             distro, blocked, warnings = distribution_compatibility(script)
@@ -2741,9 +2832,7 @@ def main() -> int:
         except (OSError, ValueError) as exc:
             ap.error(str(exc))
     if args.doctor or args.doctor_json or args.plan:
-        script = (args.script or LOCAL).expanduser().resolve()
-        if not script.is_file():
-            ap.error(f'Não encontrado: {script}')
+        script = cli_script()
         try:
             if args.doctor or args.doctor_json:
                 report = diagnose_script(script)
@@ -2812,14 +2901,9 @@ def main() -> int:
     except locale.Error:
         pass
     os.environ.setdefault('ESCDELAY', '25')
-    if args.script or args.local or (LOCAL.is_file() and not args.fetch):
-        script = (args.script or LOCAL).expanduser().resolve()
-        origin = 'Arquivo local'
-        if not script.is_file(): ap.error(f'Não encontrado: {script}')
-        parse_script(script)
-    else:
-        try: script, origin, _ = fetch_version()
-        except (OSError, RuntimeError, ValueError) as exc: ap.error(str(exc))
+    script = cli_script()
+    origin = 'GitHub/main' if args.fetch and not args.script and not args.local else 'Arquivo local'
+    parse_script(script)
     previous_state = None
     previous_digest = None
     while True:

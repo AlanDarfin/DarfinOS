@@ -1,5 +1,6 @@
 ## Não lançado
 
+- Endurecida a TUI Python curses: validação de perfis malformados, telas e modais para terminal pequeno com aviso, escritas não bloqueantes na PTY, journal limitado de eventos do protocolo, tempo limite total e classificação de erros no `--fetch`, `--fetch` em todas as flags CLI, prévia Termux a partir de snapshots em cache, busca fuzzy cacheada e timeout no `bash -n`.\n
 - Corrigido deadlock de prompts no instalador Go: respostas de `PROMPT_CONFIRM`/`PROMPT_CHOOSE` e senha do sudo agora são encaminhadas à PTY, com validação de opções e aviso visível.
 - Endurecidos `Wait` da PTY (recolher processo antes de drenar e forçar fechamento), cancelamento do sudo opt-in (escalada para SIGKILL), resolução do script na auditoria de uso, validação do binário de reinício e segurança do redutor de eventos.
 

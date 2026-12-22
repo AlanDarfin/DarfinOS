@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Hardened the Python curses TUI: malformed profile validation, small-terminal guards with feedback, nonblocking PTY writes, bounded journal of protocol events, total fetch timeout and error classification, `--fetch` on every CLI flag, Termux preview from cached snapshots, cached fuzzy search, and a timeout on `bash -n`.\n
 - Fixed Go installer prompt deadlock: structured `PROMPT_CONFIRM`/`PROMPT_CHOOSE` answers and sudo password keystrokes are now forwarded to the PTY, with choice validation and a visible sudo notice.
 - Hardened PTY `Wait` (reap child before draining, force-close descriptors), opt-in sudo cancellation (SIGKILL escalation), usage audit script root resolution, restart binary trust check, and nil-map safety in the event reducer.
 
