@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/AlanDarfin/DarfinOS/go-app/internal/install"
 	tea "github.com/charmbracelet/bubbletea"
@@ -18,6 +19,9 @@ type installOutputMsg struct {
 	line string
 }
 
+// installSudoMsg signals that a native sudo password prompt appeared on the PTY.
+type installSudoMsg struct{ id int64 }
+
 // installDoneMsg is emitted once the child exits and both readers drained.
 type installDoneMsg struct {
 	id  int64
@@ -27,18 +31,23 @@ type installDoneMsg struct {
 // installRunner is a Bubble Tea view of one legacy installer execution driven
 // entirely from Go. It never starts libalpm or Polkit itself.
 type installRunner struct {
-	id      int64
-	ch      <-chan tea.Msg
-	session *install.Session
-	names   []string
-	state   install.State
-	prompt  string
-	output  []string
-	done    bool
-	err     error
-	width   int
-	height  int
-	prefs   uiPrefs
+	id            int64
+	ch            <-chan tea.Msg
+	session       *install.Session
+	names         []string
+	state         install.State
+	prompt        string
+	promptKind    string
+	promptDefault string
+	promptOptions []string
+	promptBuf     string
+	sudoPrompt    bool
+	output        []string
+	done          bool
+	err           error
+	width         int
+	height        int
+	prefs         uiPrefs
 }
 
 // beginInstall starts the existing Bash backend on a Go-owned PTY. The caller
@@ -70,6 +79,12 @@ func beginInstall(root string, ids []string, w, h int, prefs uiPrefs) (installRu
 				case ch <- installOutputMsg{id: id, line: strings.TrimRight(line, "\r")}:
 				default:
 				}
+			}
+		},
+		Prompt: func() {
+			select {
+			case ch <- installSudoMsg{id: id}:
+			default:
 			}
 		},
 	}
@@ -105,9 +120,24 @@ func (r installRunner) update(msg tea.Msg) (installRunner, tea.Cmd, bool) {
 		}
 		if v.event.Kind == install.PromptConfirm || v.event.Kind == install.PromptChoose {
 			r.prompt = v.event.Question
+			r.promptKind = v.event.Kind
+			r.promptDefault = v.event.Default
+			r.promptBuf = ""
+			r.promptOptions = nil
+			if v.event.Kind == install.PromptChoose {
+				for _, opt := range strings.Split(v.event.Options, "/") {
+					if opt = strings.TrimSpace(opt); opt != "" {
+						r.promptOptions = append(r.promptOptions, opt)
+					}
+				}
+			}
 		} else {
 			r.state.Ensure(v.event.Step)
 			r.state.Apply(v.event)
+		}
+	case installSudoMsg:
+		if v.id == r.id {
+			r.sudoPrompt = true
 		}
 	case installOutputMsg:
 		if v.id == r.id {
@@ -121,6 +151,8 @@ func (r installRunner) update(msg tea.Msg) (installRunner, tea.Cmd, bool) {
 			r.done = true
 			r.err = v.err
 			r.prompt = ""
+			r.promptKind = ""
+			r.sudoPrompt = false
 			return r, nil, false
 		}
 	case tea.WindowSizeMsg:
@@ -132,11 +164,95 @@ func (r installRunner) update(msg tea.Msg) (installRunner, tea.Cmd, bool) {
 		if r.done && (v.String() == "esc" || v.String() == "q" || v.String() == "enter") {
 			return r, nil, true
 		}
+		if r.done {
+			break
+		}
+		if r.promptKind != "" {
+			r.answerPrompt(v)
+		} else if r.session != nil {
+			r.forwardTerminalKey(v)
+		}
 	}
 	if !r.done {
 		return r, r.next(), false
 	}
 	return r, nil, false
+}
+
+func (r *installRunner) forwardTerminalKey(key tea.KeyMsg) {
+	switch key.String() {
+	case "enter":
+		_ = r.session.Feed([]byte("\r"))
+		r.sudoPrompt = false
+	case "backspace":
+		_ = r.session.Feed([]byte("\x7f"))
+	case "tab":
+		_ = r.session.Feed([]byte("\t"))
+	case "up":
+		_ = r.session.Feed([]byte("\x1b[A"))
+	case "down":
+		_ = r.session.Feed([]byte("\x1b[B"))
+	case "right":
+		_ = r.session.Feed([]byte("\x1b[C"))
+	case "left":
+		_ = r.session.Feed([]byte("\x1b[D"))
+	default:
+		if key.Type == tea.KeyRunes {
+			_ = r.session.Feed([]byte(string(key.Runes)))
+		}
+	}
+}
+
+// answerPrompt writes the structured answer to the installer's PTY so Bash's
+// read -rp in confirm()/choose() can continue. Invalid choices are rejected
+// without sending anything; Enter alone uses the declared default.
+func (r *installRunner) answerPrompt(key tea.KeyMsg) {
+	switch key.String() {
+	case "backspace":
+		if len(r.promptBuf) > 0 {
+			_, size := utf8.DecodeLastRuneInString(r.promptBuf)
+			r.promptBuf = r.promptBuf[:len(r.promptBuf)-size]
+		}
+		return
+	case "enter":
+		answer := strings.TrimSpace(r.promptBuf)
+		if answer == "" {
+			answer = r.promptDefault
+		}
+		if r.promptKind == install.PromptChoose && len(r.promptOptions) > 0 {
+			valid := false
+			for _, option := range r.promptOptions {
+				if strings.EqualFold(answer, option) {
+					answer = option
+					valid = true
+					break
+				}
+			}
+			if !valid {
+				r.output = append(r.output, "Opções válidas: "+strings.Join(r.promptOptions, " / "))
+				r.promptBuf = ""
+				return
+			}
+		} else if r.promptKind == install.PromptConfirm {
+			lower := strings.ToLower(answer)
+			switch lower {
+			case "s", "sim", "y", "yes", "n", "nao", "não", "no":
+			default:
+				r.output = append(r.output, "Responda s/sim/y/yes ou n/não/no (Enter usa o padrão).")
+				r.promptBuf = ""
+				return
+			}
+		}
+		_ = r.session.Feed([]byte(answer + "\n"))
+		r.prompt, r.promptKind, r.promptDefault, r.promptOptions, r.promptBuf = "", "", "", nil, ""
+	case "esc":
+		r.promptBuf = ""
+		r.output = append(r.output, "Esc não responde ao instalador; use Enter para o padrão ou Ctrl+C para interromper.")
+	default:
+		if key.Type == tea.KeyRunes && len(r.promptBuf) < 160 {
+			r.promptBuf += string(key.Runes)
+		}
+	}
 }
 
 func (r installRunner) view() string {
@@ -150,7 +266,10 @@ func (r installRunner) view() string {
 	b.WriteString(fit(strings.Repeat("=", filled)+strings.Repeat("-", max(1, min(18, w-10))-filled), w) + "\n")
 	if r.prompt != "" {
 		b.WriteString(p.title().Render(fit("AGUARDANDO RESPOSTA: "+r.prompt, w)) + "\n")
-		b.WriteString(p.muted().Render(fit("Ctrl+C interrompe o grupo de processos.", w)) + "\n")
+		b.WriteString(fit("> "+r.promptBuf, w) + "\n")
+		b.WriteString(p.muted().Render(fit("Enter envia / usa padrão · Ctrl+C interrompe.", w)) + "\n")
+	} else if r.sudoPrompt {
+		b.WriteString(p.title().Render(fit("[sudo] senha necessária: digite no terminal (não é lida pelo Go).", w)) + "\n")
 	}
 	limit := max(1, r.height-7)
 	for _, name := range r.names {

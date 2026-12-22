@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 	"unicode"
 
@@ -592,7 +593,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, func() tea.Msg { return result{formatReport(r, maintenanceReportJSON()), nil} }
 			}
 			if r.file == "darfinos_control.py" && len(r.args) > 0 && r.args[0] == "usage" {
-				return m, func() tea.Msg { return result{formatReport(r, usageJSON()), nil} }
+				return m, func() tea.Msg { return result{formatReport(r, usageJSON(m.root)), nil} }
 			}
 			if r.file == "darfinos_suite.py" && len(r.args) == 1 {
 				switch r.args[0] {
@@ -765,7 +766,8 @@ func run(args []string) int {
 		return maintenanceCLI(args[1:])
 	}
 	if len(args) == 1 && args[0] == "usage" {
-		fmt.Println(usageJSON())
+		backend, _ := backendRoot()
+		fmt.Println(usageJSON(backend))
 		return 0
 	}
 	if len(args) == 1 && args[0] == "snapshot" {
@@ -910,7 +912,7 @@ func run(args []string) int {
 			return 0
 		}
 		if args[0] == "control" && len(args) == 2 && args[1] == "usage" {
-			fmt.Println(usageJSON())
+			fmt.Println(usageJSON(root))
 			return 0
 		}
 		if args[0] == "control" && len(args) == 2 && args[1] == "maintenance" {
@@ -942,7 +944,7 @@ func run(args []string) int {
 			}
 			if json.Unmarshal(raw, &state) == nil {
 				notice = safeText(state.Message)
-				if state.Restart != "" && filepath.IsAbs(state.Restart) {
+				if trustedRestart(state.Restart) {
 					next := exec.Command(state.Restart)
 					next.Env = append(os.Environ(), "DARFINOS_UPDATE_RESTART=1")
 					next.Stdin, next.Stdout, next.Stderr = os.Stdin, os.Stdout, os.Stderr
@@ -962,6 +964,48 @@ func run(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// trustedRestart accepts only the current executable or a DarfinOS-managed
+// version binary owned by this user with no symlinks or group/world write bits.
+func trustedRestart(path string) bool {
+	if path == "" || !filepath.IsAbs(path) || filepath.Base(path) != "darfinos" {
+		return false
+	}
+	clean := filepath.Clean(path)
+	current, err := os.Executable()
+	if err == nil {
+		if resolved, err := filepath.EvalSymlinks(current); err == nil && clean == resolved {
+			return true
+		}
+		if clean == current {
+			return true
+		}
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return false
+	}
+	versions := filepath.Join(home, ".local/share/darfinos-app/versions") + string(os.PathSeparator)
+	if !strings.HasPrefix(clean, versions) {
+		return false
+	}
+	parent := home
+	for _, part := range strings.Split(strings.TrimPrefix(clean, parent+string(os.PathSeparator)), string(os.PathSeparator)) {
+		parent = filepath.Join(parent, part)
+		info, err := os.Lstat(parent)
+		if err != nil || info.Mode()&os.ModeSymlink != 0 {
+			return false
+		}
+	}
+	info, err := os.Lstat(clean)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o022 != 0 {
+		return false
+	}
+	if stat, ok := info.Sys().(*syscall.Stat_t); !ok || stat.Uid != uint32(os.Geteuid()) {
+		return false
+	}
+	return true
 }
 
 func main() { _ = os.Setenv("PYTHONDONTWRITEBYTECODE", "1"); os.Exit(run(os.Args[1:])) }

@@ -1,5 +1,8 @@
 ## Não lançado
 
+- Corrigido deadlock de prompts no instalador Go: respostas de `PROMPT_CONFIRM`/`PROMPT_CHOOSE` e senha do sudo agora são encaminhadas à PTY, com validação de opções e aviso visível.
+- Endurecidos `Wait` da PTY (recolher processo antes de drenar e forçar fechamento), cancelamento do sudo opt-in (escalada para SIGKILL), resolução do script na auditoria de uso, validação do binário de reinício e segurança do redutor de eventos.
+
 - Corrigido o status nativo: o runner somente leitura agora permite as sondas fixas `pacman -Qq`, `findmnt` e `xfconf-query`, exibindo contagem de pacotes e filesystem em vez de "indisponível".
 
 - Catálogo Indie ganhou 16 ferramentas genéricas de terminal/controle observadas no host do mantenedor (bat, eza, fd, fzf, zoxide, lazygit, yazi, jq, dive, lazydocker, btop, ncdu, starship, tmux, fastfetch, tldr). Entradas com escopo Arch, somente leitura e links upstream; nenhum caminho ou dado pessoal foi copiado. Diagnóstico do Darsh agora lista essas ferramentas como opcionais.

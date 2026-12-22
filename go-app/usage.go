@@ -171,14 +171,16 @@ func isCriticalPackage(name string) bool {
 		strings.HasSuffix(name, "-meta") || strings.Contains(name, "firmware")
 }
 
-func usageJSON() string {
+func usageJSON(root string) string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = ""
 	}
 	script := ""
-	if raw, err := os.ReadFile("DarfinOSInstallScript.sh"); err == nil {
-		script = string(raw)
+	if root != "" {
+		if raw, err := os.ReadFile(filepath.Join(root, "DarfinOSInstallScript.sh")); err == nil {
+			script = string(raw)
+		}
 	}
 	run := func(name string, args ...string) (string, error) {
 		out, err := exec.Command(name, args...).CombinedOutput()

@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"sync"
 	"syscall"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -175,13 +176,16 @@ func (s *Session) Resize(rows, cols int) error {
 
 // Feed writes bytes to the child's terminal stdin.
 func (s *Session) Feed(p []byte) error {
+	if s == nil || s.master == nil {
+		return nil
+	}
 	_, err := s.master.Write(p)
 	return err
 }
 
 // Signal sends a signal to the child's process group (sudo may spawn children).
 func (s *Session) Signal(sig os.Signal) error {
-	if s.cmd.Process == nil {
+	if s == nil || s.cmd.Process == nil {
 		return errors.New("processo não iniciado")
 	}
 	sysSig, ok := sig.(syscall.Signal)
@@ -191,14 +195,50 @@ func (s *Session) Signal(sig os.Signal) error {
 	return syscall.Kill(-s.cmd.Process.Pid, sysSig)
 }
 
-// Wait drains the background readers and returns the child's exit status.
-func (s *Session) Wait() error {
-	s.wg.Wait()
-	err := s.cmd.Wait()
+// Close forces the PTY and event pipe closed, unblocking reader goroutines.
+func (s *Session) Close() {
+	if s == nil {
+		return
+	}
 	s.closeOnce.Do(func() {
-		s.master.Close()
-		s.eventRead.Close()
-		s.eventWrite.Close()
+		if s.master != nil {
+			_ = s.master.Close()
+		}
+		if s.eventRead != nil {
+			_ = s.eventRead.Close()
+		}
+		if s.eventWrite != nil {
+			_ = s.eventWrite.Close()
+		}
 	})
+}
+
+// Kill sends SIGKILL to the whole process group and closes the PTY. Used only
+// after a graceful interrupt deadline expires.
+func (s *Session) Kill() {
+	if s == nil {
+		return
+	}
+	_ = s.Signal(syscall.SIGKILL)
+	s.Close()
+}
+
+// Wait reaps the direct child first, then briefly drains readers and forcibly
+// closes the descriptors. Grandchildren inheriting the PTY or event FD cannot
+// deadlock the UI by keeping the readers open forever.
+func (s *Session) Wait() error {
+	err := s.cmd.Wait()
+	done := make(chan struct{})
+	go func() {
+		s.wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(300 * time.Millisecond):
+		s.Close()
+		<-done
+	}
+	s.Close()
 	return err
 }

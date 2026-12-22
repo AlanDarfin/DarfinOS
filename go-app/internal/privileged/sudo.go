@@ -132,22 +132,29 @@ func Execute(ctx context.Context, req Request, confirmation string, onLine func(
 	}
 	done := make(chan error, 1)
 	go func() { done <- session.Wait() }()
+	cancelGroup := func() error {
+		_ = session.Signal(os.Interrupt)
+		select {
+		case err := <-done:
+			return err
+		case <-time.After(5 * time.Second):
+			// Root pacman may hold db.lck and ignore SIGINT: escalate.
+			session.Kill()
+			select {
+			case <-done:
+			case <-time.After(3 * time.Second):
+			}
+			return nil
+		}
+	}
 	select {
 	case err := <-done:
 		return err
 	case <-ctx.Done():
-		_ = session.Signal(os.Interrupt)
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-		}
+		_ = cancelGroup()
 		return ctx.Err()
 	case <-time.After(Deadline):
-		_ = session.Signal(os.Interrupt)
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-		}
+		_ = cancelGroup()
 		return fmt.Errorf("tempo limite de %s excedido", Deadline)
 	}
 }

@@ -173,6 +173,9 @@ func (s *State) Apply(e Event) string {
 			s.Current = e.Step
 		}
 	case Pkg:
+		if s.Packages == nil {
+			s.Packages = map[Package]struct{}{}
+		}
 		for _, name := range e.Packages {
 			s.Packages[Package{Manager: e.Manager, Name: name}] = struct{}{}
 		}

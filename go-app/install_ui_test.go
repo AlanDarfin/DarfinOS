@@ -41,6 +41,38 @@ func TestInstallRunnerRendersLiveEvents(t *testing.T) {
 	}
 }
 
+func TestInstallRunnerAnswersStructuredPrompts(t *testing.T) {
+	r := installRunner{prompt: "Digite LABS", promptKind: install.PromptChoose,
+		promptDefault: "labs", promptOptions: []string{"labs", "n"}}
+	// Invalid choice is rejected without clearing the prompt.
+	next, _, _ := r.update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")})
+	r = next
+	next, _, _ = r.update(tea.KeyMsg{Type: tea.KeyEnter})
+	r = next
+	if r.promptKind == "" || !strings.Contains(strings.Join(r.output, " "), "labs / n") {
+		t.Fatalf("invalid choice not rejected: %+v", r)
+	}
+	next, _, _ = r.update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("LABS")})
+	r = next
+	next, _, _ = r.update(tea.KeyMsg{Type: tea.KeyEnter})
+	r = next
+	if r.promptKind != "" || r.prompt != "" || r.promptBuf != "" {
+		t.Fatalf("prompt not cleared after valid answer: %+v", r)
+	}
+	// Terminal echo remains visible in output; no session is required to test state.
+	if len(r.output) == 0 {
+		t.Fatal("missing feedback")
+	}
+}
+
+func TestInstallRunnerSudoNotice(t *testing.T) {
+	r := installRunner{id: 3, width: 60, height: 14}
+	next, _, _ := r.update(installSudoMsg{id: 3})
+	if !next.sudoPrompt || !strings.Contains(next.view(), "senha necessária") {
+		t.Fatalf("sudo notice missing: %s", next.view())
+	}
+}
+
 func TestLegacyPlanNeedsExplicitExecutionArm(t *testing.T) {
 	m := moduleModel{root: t.TempDir(), width: 80, height: 24,
 		plan:   &modulePlan{Schema: 1, Token: "token", Steps: []string{"base"}},
