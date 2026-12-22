@@ -317,10 +317,11 @@ class ProfilesTests(unittest.TestCase):
         st.search = 'gerenciador'
         first = st.filtered()
         second = st.filtered()
-        self.assertEqual([s.name for s in first], [s.name for s in second])
-        self.assertIs(first[0], second[0])
-        st.selected.add(first[0].name)
-        self.assertEqual([s.name for s in st.filtered()], [s.name for s in first])
+        self.assertEqual(first, second)
+        self.assertTrue(first)
+        name = st.steps[first[0]].name
+        st.selected.add(name)
+        self.assertEqual(st.filtered(), first)
 
 class CliTests(unittest.TestCase):
     def test_help_and_runs_are_noninteractive(self):
